@@ -466,7 +466,7 @@ App.TypingController = Em.Controller.extend({
 App.ConnectingController = Em.Controller.extend({
     userNameBinding: 'App.router.applicationController.userName',
     searching: null,
-    server_ip: null,
+    server_ip: location.hostname,
     findServers: function() {
        send_command('search_servers', this.get('searching'));
     }.observes('searching'),

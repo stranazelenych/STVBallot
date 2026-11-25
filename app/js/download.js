@@ -31,17 +31,10 @@ function envelope(c, ext) {
 }
 
 function save_file() {
-    var config = {type: 'saveFile', suggestedName: title + "." + extension};
-    chrome.fileSystem.chooseFile(config, function(writableEntry) {
-        var blob = new Blob([envelope(content, extension)], {type: 'text/plain'});
-        writableEntry.createWriter(function(writer) {
-                writer.onerror = function(e) {console.error(e);};
-                writer.onwriteend = function(e) {
-                    console.log(e);
-                };
-                writer.write(blob);
-            }, function(e) {console.error(e);});
-    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([envelope(content, extension)], {type: 'text/plain'}));
+    a.download = title + "." + extension;
+    a.click();
 }
 
 var mHandler = function(e) {
@@ -66,5 +59,5 @@ window.addEventListener('load', function() {
         document.getElementById("save").onclick = function() {
             save_file();
         };
-        mHandler({data: window.config});
+        mHandler({data: window.opener.download_config});
     }, false);

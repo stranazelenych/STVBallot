@@ -16,135 +16,51 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-var socket = chrome.socket || chrome.experimental.socket;
-var find_servers_running = false;
-var client_socket = null;
+// Talks to the stvballot server (main.go): messages arrive as Server-Sent
+// Events and are sent with POST /send.
+var member_es = null;
+var member_id = null;
+var member_name = null;
 
-function start_server(requesting_window) {
-    //  START SERVICE
-    socket.create('tcp', {}, function(createInfo) {
-        var server_socket = createInfo.socketId;
-        socket.listen(server_socket, '0.0.0.0', 42424, function (result) {
-            if (result < 0) console.error(result);
-            var accept_func;
-            accept_func = function(acceptInfo) {
-                var read_func;
-                var message = "";
-                read_func = function(readInfo) {
-                    console.log(readInfo.resultCode);
-                    message += ab2string(readInfo.data);
-                    var m = message.split("\n");
-                    console.log(m);
-                    while (m.length > 1) {
-                        var mstruct = JSON.parse(m[0]);
-                        mstruct.sid = acceptInfo.socketId;
-                        requesting_window.postMessage({command: 'client_request', message: mstruct}, '*');
-                        m.shift();
-                    }
-                    message = m[0];
-                    socket.read(acceptInfo.socketId, read_func);
-                };
-                socket.read(acceptInfo.socketId, read_func);
-                socket.accept(server_socket, accept_func);
-            };
-            socket.accept(server_socket, accept_func);
-        });
-        chrome.runtime.onSuspend.addListener(function(){
-            socket.destroy(server_socket);
-            console.log("server socket released");
-        });
-    });
-    // PUBLISH SERVICE
-    /*
-    socket.create('udp', {}, function(createInfo) {
-        var publish_socket = createInfo.socketId;
-        socket.bind(publish_socket, '255.255.255.255', 42425, function (result) {
-            if (result < 0) console.error(result);
-            var rfunc = function(recvFromInfo) {
-                console.warn(recvFromInfo);
-                socket.recvFrom(publish_socket, rfunc);
-            };
-            socket.recvFrom(publish_socket, rfunc);
-        });
-        chrome.runtime.onSuspend.addListener(function(){
-            socket.destroy(publish_socket);
-            console.log("publish socket released");
-        });
-    });
-    */
+function post(query, data) {
+    fetch('/send?' + query, {method: 'POST', body: JSON.stringify(data)})
+        .then(function(r) { if (!r.ok) console.error(query, r.status); });
 }
 
-function find_servers(requesting_window) {
-    /*
-    socket.create('udp', {}, function(socketInfo) {
-       var socketId = socketInfo.socketId;
-       socket.bind(socketId, "0.0.0.0", 0, function(res) {
-           if(res !== 0) {
-            throw('cannot bind socket');
-           }
-           socket.sendTo(socketId, struct2ab({command: "discovering"}), '225.255.255.255', 42425, function(writeInfo) {
-               if (writeInfo.bytesWritten < 0) console.error(writeInfo);
-               console.log(writeInfo);
-           });
-       });
-       chrome.runtime.onSuspend.addListener(function(){
-           socket.destroy(socketId);
-           console.log("search socket released");
-       });
-    });
-    */
+function start_server(requesting_window) {
+    var es = new EventSource('/events?role=chair');
+    es.onmessage = function(e) {
+        var m = JSON.parse(e.data);
+        m.msg.sid = m.sid;
+        requesting_window.postMessage({command: 'client_request', message: m.msg}, '*');
+    };
 }
 
 function join_server(requesting_window, data) {
-    socket.create('tcp', {}, function(socketInfo) {
-       client_socket = socketInfo.socketId;
-       socket.connect(client_socket, data.server_ip, 42424, function(result) {
-           if (result < 0) console.error(result);
-           socket.write(client_socket, struct2ab({command: "hand_shake", name: data.name}), function(writeInfo) {
-               if (writeInfo.bytesWritten < 0) console.error(writeInfo);
-           });
-           var read_func;
-           var message = "";
-           read_func = function(readInfo) {
-               console.log(readInfo.resultCode);
-               if (readInfo.resultCode > 0) {
-                   message += ab2string(readInfo.data);
-                   var m = message.split("\n");
-                   console.log(m);
-                   while (m.length > 1) {
-                       requesting_window.postMessage({command: 'server_request', message: JSON.parse(m[0])}, '*');
-                       m.shift();
-                   }
-                   message = m[0];
-                   socket.read(client_socket, read_func);
-               }
-           };
-           socket.read(client_socket, read_func);
-       });
-       chrome.runtime.onSuspend.addListener(function(){
-           socket.destroy(client_socket);
-           console.log("client socket released");
-       });
+    member_name = data.name;
+    if (member_es) {
+        if (member_id !== null)
+            post('from=' + member_id, {command: "hand_shake", name: member_name});
+        return;
+    }
+    var es = member_es = new EventSource('/events');
+    // A new id after a reconnect: the chair replaces a member of the same name.
+    es.addEventListener('id', function(e) {
+        member_id = e.data;
+        post('from=' + member_id, {command: "hand_shake", name: member_name});
     });
+    es.onmessage = function(e) {
+        requesting_window.postMessage({command: 'server_request', message: JSON.parse(e.data)}, '*');
+    };
 }
 
-function send_to_client(data) {
-   console.log("To client", data);
-   socket.write(data.client.sid, struct2ab(data.content), function(writeInfo) {
-       if (writeInfo.bytesWritten < 0) console.error(writeInfo);
-   });
-}
-
-function send_to_server(data) {
-   console.log("To server", data);
-   socket.write(client_socket, struct2ab(data), function(writeInfo) {
-       if (writeInfo.bytesWritten < 0) console.error(writeInfo);
-   });
+function display_data(config) {
+    window.download_config = config;
+    window.open('download.html');
 }
 
 var messageHandler = function(e) {
-    var command = e.data.command;
-    switch(command) {
+    switch (e.data.command) {
         case 'start_server':
             start_server(e.source);
             break;
@@ -152,47 +68,18 @@ var messageHandler = function(e) {
             join_server(e.source, e.data.data);
             break;
         case 'to_client':
-            send_to_client(e.data.data);
+            post('to=' + e.data.data.client.sid, e.data.data.content);
             break;
         case 'to_server':
-            send_to_server(e.data.data);
+            post('from=' + member_id, e.data.data);
             break;
         case 'download_data':
             display_data(e.data.data);
             break;
         case 'search_servers':
-            if (e.data.data) {
-                find_servers(e.source);
-            }
-            else {
-                find_servers_running = false;
-            }
             break;
         default:
             console.warn(e.data);
     }
 };
 window.addEventListener('message', messageHandler, false);
-
-function display_data(config) {
-  chrome.app.window.create('download.html', {
-    'width':  1000,
-    'height': 600
-  }, function(win) {
-       win.contentWindow.config = config;
-  });
-}
-
-function ab2string(buf) {
-  return String.fromCharCode.apply(null, new Uint16Array(buf));
-}
-
-function struct2ab(struct) {
-  var str = JSON.stringify(struct) + "\n";
-  var buf = new ArrayBuffer(str.length*2);
-  var bufView = new Uint16Array(buf);
-  for (var i=0, strLen=str.length; i<strLen; i++) {
-    bufView[i] = str.charCodeAt(i);
-  }
-  return buf;
-}

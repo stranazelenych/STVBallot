@@ -1,18 +1,15 @@
 STVBallot
 ==========
 
-STV ballot desktop LAN application
+STV ballot LAN application, running in any current web browser.
 
-Standalone Chrome packaged application
+The chair runs the `stvballot` server, which serves the app and relays
+messages between the browsers:
 
-Install:
+1. Build it with Go 1.22 or newer: `go build -o stvballot` (or `make dist` for
+   Linux, Windows and macOS binaries in `dist/`).
+1. The chair starts `stvballot` (`-port` changes the default 42424) and opens
+   the printed `localhost` address.
+1. Committee members open the printed `Members:` address in their browsers.
 
-Visit https://chrome.google.com/webstore/detail/stvballot/nckikmpbpcjagehockhckflmmflkifbo?hl=en
-
-Alternatively:
-
-1. download here: https://github.com/losomo/STVBallot/zipball/master and unpack
-1. Go to Tools - Extensions
-1. Enable "Developer mode"
-1. Press "Load unpacked extension"
-1. select the "app" subdirectory
+The chair's page must be opened on the computer running the server.
