@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>STVBallot: manuál</title>
+        <link rel="stylesheet" type="text/css" href="../app/css/style.css">
+        <link rel="stylesheet" type="text/css" href="../css/style.css">
+        <style>
+            p {margin: 10px;}
+        </style>
+    </head>
+    <body>
+    <div style="max-width: 60em; margin: 10px;">
+    <a href="index.html">STVBallot: Manuál</a> • <a href="../inner.html">Návrat do aplikace</a>
+<h2 id="příprava-pro-práci-v-komisi">Příprava pro práci v komisi</h2>
+<h3 id="zapojení-počítačů-do-sítě">Zapojení počítačů do sítě</h3>
+<p>Pro zapojení je třeba mít síťové ethernetové kabely a router. Všechny
+počítače se zapojují do zdířek routeru označených jako
+<strong><code>LAN</code></strong>. Zdířka routeru s označením
+<strong><code>WAN</code></strong> (obvykle jen jediná a barevně
+odlišená) zůstává nezapojena. Počítač předsedy komise je zapojen stejně
+jako počítače ostatních členů.</p>
+<p>Router musí být zapojen v elektrické síti.</p>
+<p>V případě, že počet počítačů převyšuje počet zdířek <code>LAN</code>,
+je možné síť rozšířit o <em>switch</em>. Jeho libovolný výstup se
+propojí s libovolnou zdířkou <code>LAN</code> na routeru a počítače se
+pak připojí k dalším zdířkám switche.</p>
+<h3 id="nastavení-sítě">Nastavení sítě</h3>
+<p>Pro fungování aplikace je nutné u počítače předsedy nastavit případný
+<em>firewall</em> tak, aby propouštěl příchozí spojení na port
+<strong>42424</strong>. Pro všechny počítače zapojené do sítě platí, že
+musí být umožněno odchozí spojení na tomto portu, což obvykle nebývá
+takový problém.</p>
+<p>Nastavení firewallu je závislé na použitém operačním systému a
+firewallu, a není proto možné sem sepsat přesné instrukce.</p>
+<p>V okamžiku, kdy členové komise mají nainstalovanou aplikaci,
+nepotřebují přístup k Internetu a je vhodné před připojením k routeru na
+počítačích vypnout bezdrátové sítě, aby nedocházelo k problémům
+způsobeným pokusy o komunikaci přes bezdrátovou síť.</p>
+<h3 id="zjištění-ip-adresy-předsedy-komise">Zjištění IP adresy předsedy
+komise</h3>
+<p>Členové komise musejí při připojení zadat IP adresu počítače
+předsedy. To jsou 4 čísla v rozmezí 0-255 oddělená tečkami, například
+<code>168.192.1.100</code><br />
+Předseda komise může tuto adresu zjistit na příkazové řádce spuštěním
+příkazu <code>ifconfig</code> (v prostředí Mac / Linux / Unix) resp.
+<code>ipconfig</code> (v prostředí MS Windows).</p>
+    </div>
+    </body>
+</html>
