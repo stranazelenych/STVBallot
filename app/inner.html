@@ -191,14 +191,18 @@
                </div>
            {{/each}}
            </div>
-           <button class="btn lbtn" title="{{t "_Shuffle candidates_tip"}}" {{action shuffle }} {{bindAttr disabled="cantShuffle"}}>{{t "_Shuffle candidates"}}</button>
-           <button class="btn rbtn" title="{{t "_Launch ballot_tip"}}" {{action launch }} {{bindAttr disabled="launchState"}}>{{t "_Launch ballot"}}</button>
-           {{#unless shuffled}}
-               <p class="shuffle_note">{{t "_Shuffle note"}}</p>
-           {{/unless}}
-           {{#if App.router.applicationController.isServerMode}}
-               <p class="launch_warning">{{t "_Launch warning"}}</p>
-           {{/if}}
+           <div class="lcol">
+               <button class="btn" title="{{t "_Shuffle candidates_tip"}}" {{action shuffle }} {{bindAttr disabled="cantShuffle"}}>{{t "_Shuffle candidates"}}</button>
+               {{#unless shuffled}}
+                   <p class="shuffle_note">{{t "_Shuffle note"}}</p>
+               {{/unless}}
+           </div>
+           <div class="rcol">
+               <button class="btn" title="{{t "_Launch ballot_tip"}}" {{action launch }} {{bindAttr disabled="launchState"}}>{{t "_Launch ballot"}}</button>
+               {{#if App.router.applicationController.isServerMode}}
+                   <p class="launch_warning">{{t "_Launch warning"}}</p>
+               {{/if}}
+           </div>
        </div>
        <table class="sform">
        <tr title="{{t "_Vote number_tip"}}"><td><label>{{t "_Vote number"}}</label></td>          <td>{{view Em.TextField valueBinding="voteNo"}}</td></tr>
