@@ -41,7 +41,7 @@ Ember.STRINGS = {
     '_Vote number_tip'            : 'Libovolný název volby, objeví se v protokolu, např. „Volba členů ÚRK“.',
     '_Number of candidates_tip'   : 'Kolik lidí v této volbě kandiduje. Podle toho se vpravo vytvoří seznam kandidátů.',
     '_Number of mandates_tip'     : 'Kolik lidí má být zvoleno.',
-    '_Number of ballots_tip'      : 'Počet oprávněných voličů. Určuje, kolik lístků se vytiskne, a ukazuje postup sčítání. Na výsledek vliv nemá.',
+    '_Number of ballots_tip'      : 'Počet oprávněných voličů. Určuje, kolik lístků se vytiskne, a ukazuje postup sčítání. Na výsledek vliv nemá; nevadí, když se všechny lístky nevrátí.',
     '_Maximal no. of men_tip'     : 'Nejvýše tolik mužů smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.',
     '_Maximal no. of women_tip'   : 'Nejvýše tolik žen smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.',
     '_Number of ordered positions_tip' : 'U kolika prvních mandátů záleží na pořadí, např. 2 pro předsedu a 1. místopředsedu; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.',
