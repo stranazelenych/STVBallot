@@ -65,9 +65,14 @@ func isLocal(r *http.Request) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// clientIP trusts the proxy's headers when hosted: the server is then only
+// reachable through it.
 func (h *hub) clientIP(r *http.Request) string {
-	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" && isLocal(r) {
+	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" {
 		return ip
+	}
+	if ips := r.Header.Get("X-Forwarded-For"); h.hosted && ips != "" {
+		return strings.TrimSpace(strings.Split(ips, ",")[0])
 	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	return host
@@ -348,6 +353,7 @@ func openBrowser(u string) {
 func main() {
 	port := flag.Int("port", 42424, "TCP port to listen on")
 	hosted := flag.Bool("hosted", false, "run on a server behind a web server, listening on localhost only")
+	addr := flag.String("addr", "", "address to listen on, e.g. :42424 in a container")
 	open := flag.Bool("open", true, "open the browser (local mode)")
 	flag.Parse()
 
@@ -378,11 +384,13 @@ func main() {
 		mux.ServeHTTP(w, r)
 	})
 
-	addr := fmt.Sprintf(":%d", *port)
-	if *hosted {
-		addr = fmt.Sprintf("127.0.0.1:%d", *port)
+	if *addr == "" {
+		*addr = fmt.Sprintf(":%d", *port)
+		if *hosted {
+			*addr = fmt.Sprintf("127.0.0.1:%d", *port)
+		}
 	}
-	ln, err := net.Listen("tcp", addr)
+	ln, err := net.Listen("tcp", *addr)
 	local := fmt.Sprintf("http://localhost:%d/", *port)
 	if err != nil && !*hosted && *open {
 		if resp, e := http.Get(local + "parent.html"); e == nil && resp.StatusCode == http.StatusOK {
@@ -394,7 +402,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if *hosted {
-		fmt.Printf("Listening on %s for the web server in front\n", addr)
+		fmt.Printf("Listening on %s for the web server in front\n", *addr)
 	} else {
 		fmt.Printf("Open %s (quits after 10 minutes unused)\n", local)
 		if *open {

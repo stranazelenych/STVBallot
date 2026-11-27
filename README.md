@@ -43,4 +43,11 @@ and a systemd service to keep it running:
     [Install]
     WantedBy=multi-user.target
 
+Or in a container behind any reverse proxy that passes `Host`,
+`X-Forwarded-Proto` and `X-Real-IP` or `X-Forwarded-For`, and does not buffer
+responses (the app uses Server-Sent Events):
+
+    docker build -t stvballot .
+    docker run -d --restart unless-stopped -p 127.0.0.1:42424:42424 stvballot
+
 Anyone can start an election there, under a code that is not in use.
