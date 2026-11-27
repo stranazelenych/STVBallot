@@ -103,6 +103,15 @@ Ballot = Em.Object.extend({
     checkNumbers: function() {
         this.set('touched', !this.get('entries').everyProperty('order', ''));
     }.observes('entries.@each.order'),
+    // The pile only notices added ballots, so tell the chair about edits too.
+    announceEdit: function() {
+        if (App.router.get('applicationController').get('appMode') != 'client') return;
+        clearTimeout(window.announce_timer);
+        window.announce_timer = setTimeout(function() {
+            var p = App.router.get('typingController').get('currentPile');
+            if (p) send_command('to_server', {command: "pile_change", data: {pile: STVDataPile.fromGUI(p)}});
+        }, 300);
+    }.observes('entries.@each.order', 'invalid', 'empty'),
     addVoteAt: function (i) {
         var maxOrder = this.get('entries').reduce(function(p,e){
             return e.get('order') > p ? e.get('order') : p;
@@ -1000,9 +1009,10 @@ function handle_server_message(data) {
             var pgs = tc.get('pileGroups');
             var newPile = STVDataPile.toGUI(data.content);
             pgs.pushObject(PileGroup.create({content: [newPile]}));
-            //pgs.set('currentPile', newPile);
-            tc.set('currentPileCaption', newPile.get('desc'));
-            tc.get('currentPile').addBallot();
+            // Start on the member's own pile, not the one to check.
+            if (!newPile.get('note') || !tc.get('currentPile'))
+                tc.set('currentPileCaption', newPile.get('desc'));
+            newPile.addBallot();
             App.router.get('applicationController').set('appState', 2);
             break;
         case 'reopen_pile':
