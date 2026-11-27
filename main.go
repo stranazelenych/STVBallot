@@ -344,19 +344,22 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tidy drops elections whose chair left 10 minutes ago and, locally, quits
-// when nothing has been used for 24 hours.
+// tidy drops hosted elections whose chair left 10 minutes ago and, locally,
+// quits when no chair is connected and nothing has been used for 24 hours.
+// A local election stays until then.
 func (h *hub) tidy() {
 	for range time.Tick(time.Minute) {
 		h.mu.Lock()
 		clear(h.fails)
+		chairs := 0
 		for c, rm := range h.rooms {
-			if rm.chairs == 0 && time.Since(rm.idleSince) > 10*time.Minute {
+			chairs += rm.chairs
+			if h.hosted && rm.chairs == 0 && time.Since(rm.idleSince) > 10*time.Minute {
 				close(rm.done)
 				delete(h.rooms, c)
 			}
 		}
-		if !h.hosted && len(h.rooms) == 0 && time.Since(h.lastUsed) > 24*time.Hour {
+		if !h.hosted && chairs == 0 && time.Since(h.lastUsed) > 24*time.Hour {
 			os.Exit(0)
 		}
 		h.mu.Unlock()
