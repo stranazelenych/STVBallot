@@ -1,5 +1,17 @@
 ## Předseda volební komise: nastavení a průběh volby
 
+### Zahájení
+
+Předseda vyplní své jméno, případně si zvolí kód volby (např. `praha-2026`,
+jinak se vytvoří sám, např. `lipa-472`) a stiskne *Předseda komise*. V levém
+panelu se objeví kód volby a odkaz pro členy komise, které jim předseda pošle
+nebo přečte.
+
+V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
+počítači. Na serveru nesmí kód patřit jiné právě probíhající volbě.
+
+Zavřením okna aplikace předseda volbu ukončí a rozpracovaná data se ztratí.
+
 ### Nastavení volby
 
 - *Připojení*: Zde se průběžně ukazují členové komise, kterým se podařilo úspěšně připojit. Červeným tlačítkem vedle jejich jména je možné je v této fázi odpojit.

@@ -1,5 +1,7 @@
 ## Příprava pro práci v komisi
 
+Tato kapitola se týká jen práce v místní síti; při práci přes server stačí připojení k internetu.
+
 ### Zapojení počítačů do sítě
 
 Pro zapojení je třeba mít síťové ethernetové kabely a router. Všechny počítače
@@ -15,22 +17,17 @@ rozšířit o *switch*. Jeho libovolný výstup se propojí s libovolnou zdířk
 
 ### Nastavení sítě
 
-Pro fungování aplikace je nutné u počítače předsedy nastavit případný
-*firewall* tak, aby propouštěl příchozí spojení na port **42424**. Pro všechny
-počítače zapojené do sítě platí, že musí být umožněno odchozí spojení na tomto
-portu, což obvykle nebývá takový problém.
+Počítač předsedy komise musí přijímat spojení na portu **42424**, takže je třeba
+případný *firewall* nastavit tak, aby je propouštěl (Windows se na to při
+prvním spuštění programu `stvballot` zeptá samo). Počítače členů komise žádné
+nastavení nepotřebují.
 
-Nastavení firewallu je závislé na použitém operačním systému a firewallu, a není
-proto možné sem sepsat přesné instrukce.
+Pro práci v místní síti není potřeba přístup k Internetu. Je vhodné před
+připojením k routeru na počítačích vypnout bezdrátové sítě, aby nedocházelo
+k problémům způsobeným pokusy o komunikaci přes bezdrátovou síť.
 
-V okamžiku, kdy členové komise mají nainstalovanou aplikaci, nepotřebují
-přístup k Internetu a je vhodné před připojením k routeru na počítačích vypnout
-bezdrátové sítě, aby nedocházelo k problémům způsobeným pokusy o komunikaci
-přes bezdrátovou síť.
+### Kód volby
 
-### Zjištění IP adresy předsedy komise
-
-Členové komise musejí při připojení zadat IP adresu počítače předsedy. To jsou
-4 čísla v rozmezí 0-255 oddělená tečkami, například `168.192.1.100`  
-Předseda komise může tuto adresu zjistit na příkazové řádce spuštěním příkazu `ifconfig`
-(v prostředí Mac / Linux / Unix) resp. `ipconfig` (v prostředí MS Windows).
+Členové komise se k předsedovi připojují pomocí kódu volby nebo odkazu, které
+předseda uvidí po zahájení v levém panelu aplikace. IP adresu předsedy není
+třeba zjišťovat.

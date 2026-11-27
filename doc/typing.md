@@ -1,10 +1,16 @@
 ## Člen volební komise: zadávání hlasovacích lístků
 
-### Připojení člena komise do sítě
+### Připojení člena komise
 
-Po spuštění aplikace a vyplnění jména člena komise je třeba zadat IP adresu počítače předsedy komise. Tu je třeba zjistit od něj.
+Člen komise se připojí jedním z těchto způsobů:
 
-Dokud je tlačítko *Připojit* aktivní, připojení se nezdařilo.
+1. Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne *Člen komise*.
+1. Otevře aplikaci (na serveru její adresu), vyplní jméno a kód volby od předsedy a stiskne *Člen komise*.
+1. V místní síti si spustí program `stvballot`, vyplní jméno a kód volby a stiskne *Člen komise*. Program sám najde počítač předsedy.
+
+Na diakritice a velkých písmenech v kódu nezáleží. Pokud předseda volbu ještě
+nezahájil, objeví se *Volba zatím nebyla nalezena, zkouším to znovu…*
+a aplikace se připojí, jakmile to půjde.
 
 Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit volbu*, měl by se aktivovat vyplňovací formulář.
 
@@ -40,12 +46,12 @@ Prázdné lístky je vždy nutné označit jako *Prázdný*, nestačí nechat č
 
 ### Řešení problémů
 
-Při problémech s připojením je dobré zjistit, zda připojení na některé straně nebrání firewall.
+Při problémech s připojením v místní síti je dobré zjistit, zda spojení s počítačem předsedy nebrání firewall.
 
-Pokud se po nějakém problému nedaří členu komise připojit, může pomoci vypnutí prohlížeče Chrome a opětovné spuštění.
+Pokud se po nějakém problému nedaří členu komise připojit, může pomoci znovu načíst stránku (F5).
 
 Pokud během vyplňování dojde k přerušení spojení, například někdo omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze zásuvky, je možné se znovu k předsedovi připojit a pokračovat v rozdělané práci, při připojování je však třeba zadat *naprosto shodné* jméno člena komise jako při prvním přihlášení.
 
-Pokud dojde k výpadku routeru, může se změnit IP adresa předsedy a je nutné ji znovu zjistit.
+Pokud dojde k výpadku routeru, může se změnit adresa předsedy a jeho odkaz přestane fungovat. Pak stačí zadat kód volby ve spuštěném programu `stvballot`, nebo si od předsedy vzít nový odkaz.
 
-Pokud u některého člena komise přetrvávají problémy s připojením (stalo se nám, že se přeneslo vždycky jen prvních 12 lístků a další ne), je možné se nouzově připojit pod stejným jménem z jiného stroje nebo dokonce ze stroje jiného člena komise. V prohlížeči Chrome je možné pustit aplikaci vícekrát a tak je možné na jednom stroji zpracovávat i víc hromádek.
+Pokud u některého člena komise přetrvávají problémy s připojením (stalo se nám, že se přeneslo vždycky jen prvních 12 lístků a další ne), je možné se nouzově připojit pod stejným jménem z jiného stroje nebo dokonce ze stroje jiného člena komise. Aplikaci je možné otevřít ve více záložkách prohlížeče a tak je možné na jednom stroji zpracovávat i víc hromádek.

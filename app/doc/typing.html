@@ -14,12 +14,20 @@
     <a href="index.html">STVBallot: Manuál</a> • <a href="../inner.html">Návrat do aplikace</a>
 <h2 id="člen-volební-komise-zadávání-hlasovacích-lístků">Člen volební
 komise: zadávání hlasovacích lístků</h2>
-<h3 id="připojení-člena-komise-do-sítě">Připojení člena komise do
-sítě</h3>
-<p>Po spuštění aplikace a vyplnění jména člena komise je třeba zadat IP
-adresu počítače předsedy komise. Tu je třeba zjistit od něj.</p>
-<p>Dokud je tlačítko <em>Připojit</em> aktivní, připojení se
-nezdařilo.</p>
+<h3 id="připojení-člena-komise">Připojení člena komise</h3>
+<p>Člen komise se připojí jedním z těchto způsobů:</p>
+<ol type="1">
+<li>Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne
+<em>Člen komise</em>.</li>
+<li>Otevře aplikaci (na serveru její adresu), vyplní jméno a kód volby
+od předsedy a stiskne <em>Člen komise</em>.</li>
+<li>V místní síti si spustí program <code>stvballot</code>, vyplní jméno
+a kód volby a stiskne <em>Člen komise</em>. Program sám najde počítač
+předsedy.</li>
+</ol>
+<p>Na diakritice a velkých písmenech v kódu nezáleží. Pokud předseda
+volbu ještě nezahájil, objeví se <em>Volba zatím nebyla nalezena,
+zkouším to znovu…</em> a aplikace se připojí, jakmile to půjde.</p>
 <p>Po úspěšném připojení okno zšedne a objeví se nápis <em>Čekám na
 zadání</em>. Jakmile předseda komise stiskne <em>Zahájit volbu</em>, měl
 by se aktivovat vyplňovací formulář.</p>
@@ -71,23 +79,24 @@ stejně nebere ohled.</p>
 <p>Prázdné lístky je vždy nutné označit jako <em>Prázdný</em>, nestačí
 nechat čísla nevyplněná.</p>
 <h3 id="řešení-problémů">Řešení problémů</h3>
-<p>Při problémech s připojením je dobré zjistit, zda připojení na
-některé straně nebrání firewall.</p>
+<p>Při problémech s připojením v místní síti je dobré zjistit, zda
+spojení s počítačem předsedy nebrání firewall.</p>
 <p>Pokud se po nějakém problému nedaří členu komise připojit, může
-pomoci vypnutí prohlížeče Chrome a opětovné spuštění.</p>
+pomoci znovu načíst stránku (F5).</p>
 <p>Pokud během vyplňování dojde k přerušení spojení, například někdo
 omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze
 zásuvky, je možné se znovu k předsedovi připojit a pokračovat v
 rozdělané práci, při připojování je však třeba zadat <em>naprosto
 shodné</em> jméno člena komise jako při prvním přihlášení.</p>
-<p>Pokud dojde k výpadku routeru, může se změnit IP adresa předsedy a je
-nutné ji znovu zjistit.</p>
+<p>Pokud dojde k výpadku routeru, může se změnit adresa předsedy a jeho
+odkaz přestane fungovat. Pak stačí zadat kód volby ve spuštěném programu
+<code>stvballot</code>, nebo si od předsedy vzít nový odkaz.</p>
 <p>Pokud u některého člena komise přetrvávají problémy s připojením
 (stalo se nám, že se přeneslo vždycky jen prvních 12 lístků a další ne),
 je možné se nouzově připojit pod stejným jménem z jiného stroje nebo
-dokonce ze stroje jiného člena komise. V prohlížeči Chrome je možné
-pustit aplikaci vícekrát a tak je možné na jednom stroji zpracovávat i
-víc hromádek.</p>
+dokonce ze stroje jiného člena komise. Aplikaci je možné otevřít ve více
+záložkách prohlížeče a tak je možné na jednom stroji zpracovávat i víc
+hromádek.</p>
     </div>
     </body>
 </html>
