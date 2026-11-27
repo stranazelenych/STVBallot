@@ -45,7 +45,7 @@ Candidate = Em.Object.extend({
         a.clear();
         if (om > 0) {
             for (var i = 0; i <= om; i++) {
-                a.pushObject(Ember.Object.create({"accepted": true}));
+                a.pushObject(Ember.Object.create({"accepted": true, title: position_title(i, om)}));
             }
         }
     },
@@ -126,7 +126,7 @@ Pile = Em.Object.extend({
         var ccount = App.router.get('applicationController').get('clients').content.length || 1;
         var total = App.router.get('voteSetupController').get('ballotCount');
         var ret = this.get('pileClosed') ? "background: #DDD;" : "";
-        ret += "width: " + Math.round((this.get('ballots').content.length - 1) / (total / ccount) * 100) + "%;";
+        ret += "width: " + Math.min(100, Math.round((this.get('ballots').content.length - 1) / (total / ccount) * 100)) + "%;";
         return ret;
     }.property('ballots', 'ballots.@each', 'pileClosed'),
     announceProgress: function() {
@@ -1186,7 +1186,9 @@ function restore_vote(v) {
     var genders = vsc.get('genders');
     vsc.set('candidates', Candidates.create({content: s.candidates.map(function(c, i) {
         var cand = Candidate.create({name: c.name, gender: genders.findProperty('code', c.gender) || genders[0], index: i});
-        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a) { return Em.Object.create({accepted: a}); }));
+        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a, i) {
+            return Em.Object.create({accepted: a, title: position_title(i, s.orderedCount)});
+        }));
         return cand;
     })}));
     vsc.set('gconstraints', GConstraints.create({content: s.gconstraints.map(STVDataGConstraint.toGUI).concat([GConstraint.create()])}));
@@ -1215,4 +1217,11 @@ function restore_vote(v) {
         send_command('start_server', v.room);
     }
     App.router.transitionTo(v.state == 1 ? 'voteSetup' : 'voteRunning');
+}
+
+// Names the checkbox of a candidate's i-th position: "První pozice"…
+function position_title(i, ordered) {
+    if (i == ordered) return '_Other positions'.loc();
+    var words = '_ordinals'.loc().split(',');
+    return (i < words.length ? words[i] : (i + 1) + '.') + ' ' + '_position'.loc();
 }
