@@ -37,7 +37,7 @@
     <script data-template-name="connections" type="text/x-handlebars">
       <div id="connections">
           {{#if roomCode}}
-              <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a></div>
+              <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br>{{t "_Link for members"}}<br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a></div>
           {{/if}}
           {{#if firewall}}
               <div class="firewall">{{firewall}}<br><code>{{firewallFix}}</code></div>
@@ -193,6 +193,9 @@
            </div>
            <button class="btn lbtn" {{action shuffle }} {{bindAttr disabled="cantShuffle"}}>{{t "_Shuffle candidates"}}</button>
            <button class="btn rbtn" {{action launch }} {{bindAttr disabled="launchState"}}>{{t "_Launch ballot"}}</button>
+           {{#if App.router.applicationController.isServerMode}}
+               <p class="launch_warning">{{t "_Launch warning"}}</p>
+           {{/if}}
        </div>
        <table class="sform">
        <tr><td><label>{{t "_Vote number"}}</label></td>          <td>{{view Em.TextField valueBinding="voteNo"}}</td></tr>

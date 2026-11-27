@@ -143,6 +143,7 @@ b {font-weight: bold}
 #connections {margin-right: 20px; float: left; height: 450px; min-width: 140px; padding: 3px; overflow: auto; border: solid #CCCCCC 1px; margin-bottom: 5px;}
 .cheader {text-align: center; border-bottom: solid #CCC 1px; padding-bottom: 5px;}
 .room_link {font-size: small; word-break: break-all;}
+.launch_warning {clear: both; text-align: right; color: #B00; font-size: small;}
 .firewall {font-size: small; color: #B00; max-width: 16em; padding: 3px 0; border-bottom: solid #CCC 1px;}
 .firewall code {color: black; word-break: break-all; user-select: all;}
 #tabpane {padding: 3px;}
