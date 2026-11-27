@@ -36,14 +36,13 @@ Po výpadku serveru se předseda i členové připojí znovu sami.
 
    Příklad 2: u volby PSZ bude *Pozic s pořadím* 2 a *Počet mandátů* 5, protože na pořadí záleží jen pro stanovení 2. a 3. místopředsedy SZ, další 3 mandáty jsou rovnocenné
 
-- *Na **A**. až **B**. pozici je nejvyšší možný počet mužů **M** a žen **Ž***: Omezení pohlaví dle čl. 10 stanov na pozicích **A** až **B**. Po vyplnění řádku se objeví další, řádky se mohou překrývat a platí všechny zároveň. Omezení platí jen pro pozice s pořadím, takže **B** nesmí být větší než *Pozic s pořadím*. Když počet některého pohlaví není omezen, zadejte délku rozmezí.
+- *Na **A**. až **B**. pozici je nejvyšší možný počet mužů **M** a žen **Ž***: Omezení pohlaví dle čl. 10 stanov na pozicích **A** až **B**. Po vyplnění řádku se objeví další. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. Omezení platí jen pro pozice s pořadím, takže **B** nesmí být větší než *Pozic s pořadím*. Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).
 
-   Příklad: Kandidátní listina o 9 lidech podle čl. 10 odst. 4 stanov (v první dvojici alespoň jedna žena, v první třetině alespoň ⅓ žen, v první pětici alespoň dvě ženy, celkem každé pohlaví alespoň ⅓):
+   Příklad: Kandidátní listina o 9 lidech podle čl. 10 odst. 4 stanov (v první dvojici alespoň jedna žena, v první pětici alespoň dvě ženy, celkem každé pohlaví alespoň ⅓; požadavek alespoň ⅓ žen v první třetině, tj. na prvních třech místech, už splňuje první řádek):
 
    <table class="griddy">
    <tr><th> A </th><th> B </th><th> M </th><th> Ž </th></tr>
    <tr><td> 1 </td><td> 2 </td><td> 1 </td><td> 2 </td></tr>
-   <tr><td> 1 </td><td> 3 </td><td> 2 </td><td> 3 </td></tr>
    <tr><td> 1 </td><td> 5 </td><td> 3 </td><td> 5 </td></tr>
    <tr><td> 1 </td><td> 9 </td><td> 6 </td><td> 6 </td></tr>
    </table>

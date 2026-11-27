@@ -201,18 +201,18 @@
            {{/if}}
        </div>
        <table class="sform">
-       <tr><td><label title="{{t "_Vote number_tip"}}">{{t "_Vote number"}}</label></td>          <td>{{view Em.TextField valueBinding="voteNo"}}</td></tr>
-       <tr><td><label title="{{t "_Number of candidates_tip"}}">{{t "_Number of candidates"}}</label></td> <td>{{view Em.TextField valueBinding="candidateCount"}}</td></tr>
-       <tr><td><label title="{{t "_Number of mandates_tip"}}">{{t "_Number of mandates"}}</label></td>   <td>{{view Em.TextField valueBinding="mandateCount"}}</td></tr>
-       <tr><td><label title="{{t "_Number of ballots_tip"}}">{{t "_Number of ballots"}}</label></td>    <td>{{view Em.TextField valueBinding="ballotCount"}}</td></tr>
-       <tr><td><label title="{{t "_Maximal no. of men_tip"}}">{{t "_Maximal no. of men"}}</label></td>   <td>{{view Em.TextField valueBinding="m_max"}}</td></tr>
-       <tr><td><label title="{{t "_Maximal no. of women_tip"}}">{{t "_Maximal no. of women"}}</label></td> <td>{{view Em.TextField valueBinding="f_max"}}</td></tr>
-       <tr><td><label title="{{t "_Number of ordered positions_tip"}}">{{t "_Number of ordered positions"}}</label></td> <td>{{view Em.TextField valueBinding="orderedCount"}}</td></tr>
+       <tr title="{{t "_Vote number_tip"}}"><td><label>{{t "_Vote number"}}</label></td>          <td>{{view Em.TextField valueBinding="voteNo"}}</td></tr>
+       <tr title="{{t "_Number of candidates_tip"}}"><td><label>{{t "_Number of candidates"}}</label></td> <td>{{view Em.TextField valueBinding="candidateCount"}}</td></tr>
+       <tr title="{{t "_Number of mandates_tip"}}"><td><label>{{t "_Number of mandates"}}</label></td>   <td>{{view Em.TextField valueBinding="mandateCount"}}</td></tr>
+       <tr title="{{t "_Number of ballots_tip"}}"><td><label>{{t "_Number of ballots"}}</label></td>    <td>{{view Em.TextField valueBinding="ballotCount"}}</td></tr>
+       <tr title="{{t "_Maximal no. of men_tip"}}"><td><label>{{t "_Maximal no. of men"}}</label></td>   <td>{{view Em.TextField valueBinding="m_max"}}</td></tr>
+       <tr title="{{t "_Maximal no. of women_tip"}}"><td><label>{{t "_Maximal no. of women"}}</label></td> <td>{{view Em.TextField valueBinding="f_max"}}</td></tr>
+       <tr title="{{t "_Number of ordered positions_tip"}}"><td><label>{{t "_Number of ordered positions"}}</label></td> <td>{{view Em.TextField valueBinding="orderedCount"}}</td></tr>
        </table>
        <div class="sform typing">
            {{#each c in gconstraints}}
-               <div class="gconstraint">
-               <label title="{{t "_Constraint_tip"}}">{{t "_Constraint from"}}</label>
+               <div class="gconstraint" title="{{t "_Constraint_tip"}}">
+               <label>{{t "_Constraint from"}}</label>
                {{view Em.TextField valueBinding="c.from"}}{{t "_to"}}
                {{view Em.TextField valueBinding="c.to"}}{{t "_Max. men"}}
                {{view Em.TextField valueBinding="c.mmax"}} {{t "_Max. women"}}
