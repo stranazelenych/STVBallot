@@ -159,7 +159,8 @@ STVDataBallot.aggregateFirstPreferences = function(aggregatedBallots, setup, tie
             tindex[STVDataSetup.parseNum(to[1])] = i;
         });
     }
-    return merge_sort(ret, function(a,b){return (STVDataSetup.parseNum(b[0]) - STVDataSetup.parseNum(a[0]) == 0) ? (STVDataSetup.parseNum(tindex[a[1]]) - STVDataSetup.parseNum(tindex[b[1]])) : (STVDataSetup.parseNum(b[0]) - STVDataSetup.parseNum(a[0]))});
+    // Counts equal but for rounding errors are tied.
+    return merge_sort(ret, function(a,b){var d = STVDataSetup.parseNum(b[0]) - STVDataSetup.parseNum(a[0]); return Math.abs(d) < 1e-9 ? (STVDataSetup.parseNum(tindex[a[1]]) - STVDataSetup.parseNum(tindex[b[1]])) : d});
 };
 
 STVDataBallot.get_most_preferred = function(ab) {
