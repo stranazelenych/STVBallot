@@ -285,7 +285,7 @@ App.AppSetupController = Em.Controller.extend({
     ],
     userNameBinding: 'App.router.applicationController.userName',
     btnState: function() {
-        return (this.get('userName') && this.get('userName').length > 2) ? false : "disabled";
+        return this.get('userName') ? false : "disabled";
     }.property('userName')
 });
 App.VoteSetupController = Em.Controller.extend({
