@@ -81,11 +81,13 @@ func (h *hub) clientIP(r *http.Request) string {
 var plain = strings.NewReplacer("á", "a", "č", "c", "ď", "d", "é", "e", "ě", "e", "í", "i",
 	"ň", "n", "ó", "o", "ř", "r", "š", "s", "ť", "t", "ú", "u", "ů", "u", "ý", "y", "ž", "z")
 
-// normCode turns "Spolupředseda 2" into "spolupredseda-2".
+// normCode turns "Bříza-822" or "briza 822" into "briza822".
 func normCode(s string) (string, bool) {
-	s = plain.Replace(strings.Join(strings.Fields(strings.ToLower(s)), "-"))
+	s = plain.Replace(strings.Join(strings.FieldsFunc(strings.ToLower(s), func(c rune) bool {
+		return unicode.IsSpace(c) || c == '-'
+	}), ""))
 	for _, c := range s {
-		if !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != '-' {
+		if !unicode.IsLetter(c) && !unicode.IsDigit(c) {
 			return "", false
 		}
 	}
@@ -98,7 +100,7 @@ var words = strings.Fields(`lipa dub buk jasan javor bříza smrk jedle olše vr
 
 func (h *hub) newCode() string {
 	for {
-		c := plain.Replace(fmt.Sprintf("%s-%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900)))
+		c := plain.Replace(fmt.Sprintf("%s%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900)))
 		if h.rooms[c] == nil {
 			return c
 		}
@@ -164,7 +166,7 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		code, ok = normCode(c)
 	}
 	if !ok {
-		http.Error(w, "kód smí obsahovat jen písmena, číslice a pomlčky", http.StatusBadRequest)
+		http.Error(w, "kód smí obsahovat jen písmena a číslice", http.StatusBadRequest)
 		return
 	}
 	key := r.URL.Query().Get("key")

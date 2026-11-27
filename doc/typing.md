@@ -8,7 +8,7 @@
 1. Otevře aplikaci (na serveru její adresu), vyplní jméno, stiskne *Člen komise* a zadá kód volby od předsedy.
 1. V místní síti si spustí program `stvballot`, vyplní jméno, stiskne *Člen komise* a zadá kód volby. Program sám najde počítač předsedy.
 
-Na diakritice a velkých písmenech v kódu nezáleží. Pokud předseda volbu ještě
+Na diakritice, velkých písmenech, mezerách ani pomlčkách v kódu nezáleží. Pokud předseda volbu ještě
 nezahájil, objeví se *Volba zatím nebyla nalezena, zkouším to znovu…*
 a aplikace se připojí, jakmile to půjde.
 

@@ -1143,7 +1143,7 @@ fetch('/chair').then(function(r) { App.router.get('applicationController').set('
 var member = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
 if (member && !params.get('name')) {
     App.router.get('applicationController').set('userName', member.name);
-    if (params.get('join') && params.get('join') == member.code.toLowerCase())
+    if (params.get('join') && norm_code(params.get('join')) == norm_code(member.code))
         params.set('name', member.name);
 }
 if (params.get('join') && params.get('name'))
@@ -1248,4 +1248,9 @@ function position_title(i, ordered) {
     if (i == ordered) return '_Other positions'.loc();
     var words = '_ordinals'.loc().split(',');
     return (i < words.length ? words[i] : (i + 1) + '.') + ' ' + '_position'.loc();
+}
+
+// Like the server: "Bříza-822" is "briza822".
+function norm_code(c) {
+    return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s-]/g, '');
 }

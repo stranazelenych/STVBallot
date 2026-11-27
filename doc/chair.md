@@ -3,7 +3,7 @@
 ### Zahájení
 
 Předseda vyplní své jméno a stiskne *Předseda komise*. Kód volby se vytvoří
-sám (např. `lipa-472`). V levém panelu se objeví kód volby a odkaz pro členy
+sám (např. `lipa472`). V levém panelu se objeví kód volby a odkaz pro členy
 komise, které jim předseda pošle nebo přečte.
 
 V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
