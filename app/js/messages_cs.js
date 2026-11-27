@@ -111,6 +111,7 @@ Ember.STRINGS = {
     '_status_searching'           : 'Hledám volbu…',
     '_status_not_found'           : 'Volba zatím nebyla nalezena, zkouším to znovu…',
     '_status_too_many'            : 'Příliš mnoho pokusů, chvíli počkám…',
+    '_room_error'                 : 'Volbu se nepodařilo zahájit',
     '_room_error_409'             : 'Tento kód volby už je použitý, zvolte jiný.',
     '_room_error_400'             : 'Kód volby smí obsahovat jen písmena, číslice a pomlčky (2 až 40 znaků).',
     '_room_error_403'             : 'Předseda musí aplikaci spustit na svém počítači.',

@@ -1023,7 +1023,8 @@ function handle_request (data) {
             });
             break;
         case 'room_error':
-            alert(('_room_error_' + data.message).loc());
+            var key = '_room_error_' + data.message;
+            alert(key.loc() != key ? key.loc() : '_room_error'.loc() + ' (' + data.message + ')');
             App.router.transitionTo('modeSetup');
             break;
         case 'status':

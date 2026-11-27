@@ -113,13 +113,13 @@ func (h *hub) room(w http.ResponseWriter, r *http.Request, code string) *room {
 	defer h.mu.Unlock()
 	ip := h.clientIP(r)
 	if h.hosted && h.fails[ip] >= 30 {
-		http.Error(w, "too many attempts, wait a minute", http.StatusTooManyRequests)
+		http.Error(w, "příliš mnoho pokusů, počkejte minutu", http.StatusTooManyRequests)
 		return nil
 	}
 	rm := h.rooms[code]
 	if rm == nil {
 		h.fails[ip]++
-		http.Error(w, "no election with this code", http.StatusNotFound)
+		http.Error(w, "volba s tímto kódem neexistuje", http.StatusNotFound)
 	}
 	return rm
 }
@@ -154,7 +154,7 @@ func lanNets() []*net.IPNet {
 // With its key, the chair takes the election back, e.g. after a restart.
 func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 	if !h.hosted && !isLocal(r) {
-		http.Error(w, "the chair must run on the server's computer", http.StatusForbidden)
+		http.Error(w, "předseda musí aplikaci spustit na počítači, kde běží program", http.StatusForbidden)
 		return
 	}
 	h.mu.Lock()
@@ -164,7 +164,7 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		code, ok = normCode(c)
 	}
 	if !ok {
-		http.Error(w, "the code may only contain letters, digits and dashes", http.StatusBadRequest)
+		http.Error(w, "kód smí obsahovat jen písmena, číslice a pomlčky", http.StatusBadRequest)
 		return
 	}
 	key := r.URL.Query().Get("key")
@@ -181,7 +181,7 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 			delete(h.rooms, c)
 		}
 	} else if h.rooms[code] != nil {
-		http.Error(w, "this code is already in use", http.StatusConflict)
+		http.Error(w, "tento kód už je použitý", http.StatusConflict)
 		return
 	}
 	rm := &room{key: key, chair: make(chan []byte, 1024),
@@ -233,7 +233,7 @@ func (h *hub) find(w http.ResponseWriter, r *http.Request) {
 	go func() { wg.Wait(); close(found) }()
 	base, ok := <-found
 	if !ok {
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, "nenalezeno", http.StatusNotFound)
 		return
 	}
 	json.NewEncoder(w).Encode(map[string]string{"url": base + "/?join=" + url.QueryEscape(code)})
@@ -253,7 +253,7 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 	if k := q.Get("key"); k != "" {
 		if subtle.ConstantTimeCompare([]byte(k), []byte(rm.key)) != 1 {
 			h.mu.Unlock()
-			http.Error(w, "forbidden", http.StatusForbidden)
+			http.Error(w, "přístup odepřen", http.StatusForbidden)
 			return
 		}
 		ch = rm.chair
@@ -305,7 +305,7 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 16<<20))
 	var msg bytes.Buffer
 	if err != nil || json.Compact(&msg, body) != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		http.Error(w, "neplatný JSON", http.StatusBadRequest)
 		return
 	}
 	q := r.URL.Query()
@@ -319,7 +319,7 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	if to := q.Get("to"); to != "" {
 		if subtle.ConstantTimeCompare([]byte(q.Get("key")), []byte(rm.key)) != 1 {
 			h.mu.Unlock()
-			http.Error(w, "forbidden", http.StatusForbidden)
+			http.Error(w, "přístup odepřen", http.StatusForbidden)
 			return
 		}
 		ch, out = rm.members[to], msg.Bytes()
@@ -328,13 +328,13 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	}
 	h.mu.Unlock()
 	if ch == nil {
-		http.Error(w, "recipient not connected", http.StatusNotFound)
+		http.Error(w, "příjemce není připojen", http.StatusNotFound)
 		return
 	}
 	select {
 	case ch <- out:
 	default:
-		http.Error(w, "recipient not reading", http.StatusServiceUnavailable)
+		http.Error(w, "příjemce nepřijímá zprávy", http.StatusServiceUnavailable)
 	}
 }
 
@@ -372,10 +372,24 @@ func openBrowser(u string) {
 }
 
 func main() {
-	port := flag.Int("port", 42424, "TCP port to listen on")
-	hosted := flag.Bool("hosted", false, "run on a server behind a web server, listening on localhost only")
-	addr := flag.String("addr", "", "address to listen on, e.g. :42424 in a container")
-	open := flag.Bool("open", true, "open the browser (local mode)")
+	port := flag.Int("port", 42424, "TCP port, na kterém program poslouchá")
+	hosted := flag.Bool("hosted", false, "běh na serveru za webovým serverem, poslouchá jen na localhost")
+	addr := flag.String("addr", "", "adresa, na které program poslouchá, např. :42424 v kontejneru")
+	open := flag.Bool("open", true, "otevřít prohlížeč (místní režim)")
+	flag.CommandLine.SetOutput(io.Discard) // its messages are in English
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Použití: %s [volby]\n", os.Args[0])
+		flag.VisitAll(func(f *flag.Flag) {
+			def := map[string]string{"true": "ano", "false": "ne"}[f.DefValue]
+			if def == "" {
+				def = f.DefValue
+			}
+			if def != "" {
+				def = " (výchozí " + def + ")"
+			}
+			fmt.Fprintf(os.Stderr, "  -%s\n    \t%s%s\n", f.Name, f.Usage, def)
+		})
+	}
 	flag.Parse()
 
 	h := &hub{hosted: *hosted, port: *port, rooms: map[string]*room{}, fails: map[string]int{}, lastUsed: time.Now()}
@@ -423,9 +437,9 @@ func main() {
 		log.Fatal(err)
 	}
 	if *hosted {
-		fmt.Printf("Listening on %s for the web server in front\n", *addr)
+		fmt.Printf("Poslouchám na %s pro webový server před programem\n", *addr)
 	} else {
-		fmt.Printf("Open %s (quits after 24 hours unused)\n", local)
+		fmt.Printf("Otevřete %s (program se ukončí po 24 hodinách nepoužívání)\n", local)
 		if *open {
 			openBrowser(local)
 		}
