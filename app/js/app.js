@@ -18,6 +18,11 @@
  */
 var App = Em.Application.create();
 var VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member';
+// Saved data is kept for a week.
+[VOTE_KEY, MEMBER_KEY].forEach(function(k) {
+    var v = JSON.parse(localStorage.getItem(k) || 'null');
+    if (v && !(Date.now() - v.time < 7 * 24 * 3600 * 1000)) localStorage.removeItem(k);
+});
 var params = new URLSearchParams(window.parent.location.search);
 var stv = new STV();
 
@@ -482,7 +487,7 @@ App.ConnectingController = Em.Controller.extend({
         // Read directly: the bindings may not have synced yet.
         var ac = App.router.get('applicationController');
         if (!ac.get('joinCode')) return;
-        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: ac.get('joinCode'), name: ac.get('userName')}));
+        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: ac.get('joinCode'), name: ac.get('userName'), time: Date.now()}));
         send_command('connect_to_host', {
             code: ac.get('joinCode'),
             name: ac.get('userName')
