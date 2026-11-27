@@ -100,6 +100,23 @@ Ballot = Em.Object.extend({
     errorMessage: function() {
         return stv.validate(STVDataBallot.fromGUI(this));
     }.property('empty', 'invalid', 'entries.@each.order'),
+    // Short enough for the column; the tooltip explains it.
+    status: function() {
+        var m = this.get('errorMessage'), n;
+        if (!this.get('touched') && !this.get('invalid') && !this.get('empty')) return {text: '', cls: '', title: ''};
+        if (m == 'ok') return {text: 'OK', cls: 'status_ok', title: '_status_ok_tip'.loc()};
+        if ((n = /^Chybí (\d+)/.exec(m))) {
+            var x = +n[1];
+            var after = Math.min.apply(null, this.get('entries').mapProperty('order').map(Number).filter(function(o) { return o > x; }));
+            return {text: 'Ch: ' + x, cls: 'status_bad',
+                    title: fill((x == 1 ? '_status_first_tip' : '_status_missing_tip').loc(), {x: x, before: x - 1, after: after})};
+        }
+        if ((n = /(\d+)$/.exec(m))) return {text: 'D: ' + n[1], cls: 'status_bad', title: fill('_status_dup_tip'.loc(), {x: n[1]})};
+        return {text: '', cls: '', title: ''};
+    }.property('errorMessage', 'touched'),
+    numberTitle: function() {
+        return fill('_Ballot number_tip'.loc(), {n: this.get('index') + 1});
+    }.property('index'),
     checkNumbers: function() {
         this.set('touched', !this.get('entries').everyProperty('order', ''));
     }.observes('entries.@each.order'),

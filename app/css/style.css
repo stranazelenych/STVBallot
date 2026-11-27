@@ -134,8 +134,10 @@ a:hover { color: #036; }
 
 td {padding-right: 1em;}
 b {font-weight: bold}
-.typing input {width: 2em}
-.typing td {padding: 0px;}
+.typing input {width: 2.6em}
+.typing td {padding: 0px; min-width: 3.6em; text-align: center;}
+.status_ok {background: #9d9;}
+.status_bad {background: #e99;}
 .typingwrapper {width: 600px; overflow-x:scroll; margin-top: 5px; margin-left:10em; overflow-y:visible; padding-bottom:1px;}
 .headcol { position:absolute; width:10em; left: 4px; top:auto;}
 .centeredVertical {width: 15em; margin-left: auto; margin-right: auto; display: block; margin-top: 1em;}
@@ -190,6 +192,8 @@ background-image: -webkit-linear-gradient(top, #BAE382 0px, #86C72D);
     }
 .btnfixedbr { position: fixed; bottom: 10px; right: 10px; }
 .btnfixedtr { position: fixed; top: 10px; right: 10px; }
+.print_box {max-width: 16em; text-align: right;}
+.print_note {font-size: small;}
 h2 {font-size: large; text-align: center;}
 .cprogrbr {width: 80px; height: 20px;}
 .addVoteFor {

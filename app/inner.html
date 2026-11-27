@@ -77,19 +77,19 @@
            <div class="typingwrapper">
                <table class="typing">
                <tbody>
-                   <tr> <td class="headcol">{{t "_Status"}}</td><!-- indicators row -->
+                   <tr> <td class="headcol" title="{{t "_Status_tip"}}">{{t "_Status"}}</td><!-- indicators row -->
                        {{#each b in currentPile.ballots}}
-                            <td style="padding-right: 5px;">{{b.errorMessage}}</td>
+                            <td {{bindAttr class="b.status.cls" title="b.status.title"}}>{{b.status.text}}</td>
                        {{/each}}
                    </tr>
-                   <tr> <td class="headcol">{{t "_Invalid"}}</td><!-- Invalid row -->
+                   <tr> <td class="headcol" title="{{t "_Invalid_tip"}}">{{t "_Invalid"}}</td><!-- Invalid row -->
                        {{#each b in currentPile.ballots}}
-                            <td>{{view Ember.Checkbox checkedBinding="b.invalid" disabledBinding="currentPile.pileClosed"}}</td>
+                            <td title="{{t "_Invalid_tip"}}">{{view Ember.Checkbox checkedBinding="b.invalid" disabledBinding="currentPile.pileClosed"}}</td>
                        {{/each}}
                    </tr>
-                   <tr>  <td class="headcol">{{t "_Empty"}}</td><!-- "Empty" row -->
+                   <tr>  <td class="headcol" title="{{t "_Empty_tip"}}">{{t "_Empty"}}</td><!-- "Empty" row -->
                        {{#each b in currentPile.ballots}}
-                            <td>{{view Ember.Checkbox checkedBinding="b.empty" disabledBinding="currentPile.pileClosed"}}</td>
+                            <td title="{{t "_Empty_tip"}}">{{view Ember.Checkbox checkedBinding="b.empty" disabledBinding="currentPile.pileClosed"}}</td>
                        {{/each}}
                    </tr>
                    <tr style="height: 5px;"><td></td></tr>
@@ -99,20 +99,20 @@
                        <td class="headcol"><button class="addVoteFor" {{action addVoteFor c}}{{bindAttr title="c.name"}}>{{c.name}}</button></td>
                        {{#each b in currentPile.ballots}}
                            {{#findBEntry c b}}
-                                <td>{{view Em.TextField tabindexBinding="computedindex" valueBinding="bentry.order" disabledBinding="currentPile.pileClosed"}}</td>
+                                <td {{bindAttr title="c.name"}}>{{view Em.TextField tabindexBinding="computedindex" valueBinding="bentry.order" disabledBinding="currentPile.pileClosed"}}</td>
                            {{/findBEntry}}
                        {{/each}}
                    </tr>
                    {{/each}}
                    <tr>
                       <td class="headcol">
-                       <button class="addBallot" {{ action addBallot }}{{bindAttr disabled="currentPile.pileClosed"}}>+</button>
+                       <button class="addBallot" title="{{t "_Add ballot_tip"}}" {{ action addBallot }}{{bindAttr disabled="currentPile.pileClosed"}}>+</button>
                    </td>
                        {{#each b in currentPile.ballots}}
                            {{#if b.highlighted}}
-                               <td><b>{{b.index_1}}</b></td>
+                               <td {{bindAttr title="b.numberTitle"}}><b>{{b.index_1}}</b></td>
                            {{else}}
-                               <td>{{b.index_1}}</td>
+                               <td {{bindAttr title="b.numberTitle"}}>{{b.index_1}}</td>
                            {{/if}}
                        {{/each}}
                    </tr>
@@ -134,7 +134,10 @@
        <br/>
        </div>
 
-       <button class="btn btnfixedtr" {{ action printBallots }}{{bindAttr style="printBtnStyle"}}>{{t "_Print ballots"}}</button>
+       <div class="btnfixedtr print_box">
+           <button class="btn" {{ action printBallots }}{{bindAttr style="printBtnStyle"}}>{{t "_Print ballots"}}</button>
+           <p class="print_note">{{t "_Print ballots note"}}</p>
+       </div>
        <div class="progress_table">
        <div>{{t "_Typing progress"}}:</div>
        <table>
