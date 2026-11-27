@@ -36,6 +36,9 @@
   <![endif]-->
     <script data-template-name="connections" type="text/x-handlebars">
       <div id="connections">
+          {{#if roomCode}}
+              <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a></div>
+          {{/if}}
           <div class="cheader">{{t "_Connections"}}</div>
           <table class="conn_tbl">
           {{#each c in clients}}
@@ -56,8 +59,9 @@
     </script>
     <script data-template-name="connecting" type="text/x-handlebars">
        <div>{{t "_Connecting"}}</div>
-       {{t "_Host IP address"}} {{view Em.TextField valueBinding="server_ip"}}
+       {{t "_Election code"}} {{view Em.TextField valueBinding="joinCode"}}
        <button {{ action joinSession }}>{{t "_Connect"}}</button>
+       <div>{{statusText}}</div>
     </script>
     <script data-template-name="typing" type="text/x-handlebars">
        <div class="typingOutlet">
@@ -214,6 +218,7 @@
     <script data-template-name="app-setup" type="text/x-handlebars">
        <div class="vote_control"><a href="doc/index.html">{{t "_Manual"}}</a></div>
        <div class="centeredVerticalWide">{{t "_Enter your name"}}: {{view Em.TextField valueBinding="userName"}}</div>
+       <div class="centeredVerticalWide">{{t "_Election code"}}: {{view Em.TextField valueBinding="joinCode"}}<br><small>{{t "_Election code hint"}}</small></div>
        {{#each btn in buttons}}
            <button class="centeredVertical" {{ action start btn.ba }} {{bindAttr disabled="btnState"}} >{{ btn.desc }}</button>
        {{/each}}

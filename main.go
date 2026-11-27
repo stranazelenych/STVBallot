@@ -1,30 +1,62 @@
 // Command stvballot serves the STV Ballot app and relays messages between
-// the chair's browser and the members' browsers on the local network.
+// the chair's browser and the members' browsers.
+//
+// Locally it runs one election and members on the same network can find it
+// by its code. With -hosted it runs behind a web server such as nginx and
+// holds any number of elections.
 package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
+	mrand "math/rand/v2"
 	"net"
 	"net/http"
-	"strconv"
+	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
 	"sync"
+	"time"
+	"unicode"
 )
 
 //go:embed app
 var embedded embed.FS
 
+// An election, found by its code.
+type room struct {
+	key       string // the chair's secret
+	chair     chan []byte
+	members   map[string]chan []byte
+	chairs    int       // open chair streams
+	idleSince time.Time // since when chairs == 0
+	done      chan struct{}
+}
+
 type hub struct {
-	mu      sync.Mutex
-	chair   chan []byte // queues messages until the chair's page connects
-	members map[int]chan []byte
-	nextID  int
+	mu       sync.Mutex
+	hosted   bool
+	port     int
+	rooms    map[string]*room
+	fails    map[string]int // unknown codes asked for per IP, this minute
+	lastUsed time.Time
+}
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 func isLocal(r *http.Request) bool {
@@ -33,48 +65,219 @@ func isLocal(r *http.Request) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// events streams messages to the chair (?role=chair, localhost only) or to a
-// member, whose first event is its id.
-func (h *hub) events(w http.ResponseWriter, r *http.Request) {
-	chair := r.URL.Query().Get("role") == "chair"
-	if chair && !isLocal(r) {
-		http.Error(w, "the chair must run on the server's computer", http.StatusForbidden)
-		return
+func (h *hub) clientIP(r *http.Request) string {
+	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" && isLocal(r) {
+		return ip
 	}
-	ch, id := h.chair, 0
-	if !chair {
-		ch = make(chan []byte, 1024)
-		h.mu.Lock()
-		h.nextID++
-		id = h.nextID
-		h.members[id] = ch
-		h.mu.Unlock()
-		defer func() {
-			h.mu.Lock()
-			delete(h.members, id)
-			h.mu.Unlock()
-		}()
-	}
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	return host
+}
 
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-store")
-	if !chair {
-		fmt.Fprintf(w, "event: id\ndata: %d\n\n", id)
+var plain = strings.NewReplacer("á", "a", "č", "c", "ď", "d", "é", "e", "ě", "e", "í", "i",
+	"ň", "n", "ó", "o", "ř", "r", "š", "s", "ť", "t", "ú", "u", "ů", "u", "ý", "y", "ž", "z")
+
+// normCode turns "Spolupředseda 2" into "spolupredseda-2".
+func normCode(s string) (string, bool) {
+	s = plain.Replace(strings.Join(strings.Fields(strings.ToLower(s)), "-"))
+	for _, c := range s {
+		if !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != '-' {
+			return "", false
+		}
 	}
-	w.(http.Flusher).Flush()
+	return s, len(s) >= 2 && len(s) <= 40
+}
+
+var words = strings.Fields(`lipa dub buk jasan javor bříza smrk jedle olše vrba
+	topol habr líska jeřáb trnka šípek mák len chmel jetel vlčí rys sova
+	čáp kos drozd sýkora datel liška jezevec`)
+
+func (h *hub) newCode() string {
 	for {
-		select {
-		case msg := <-ch:
-			fmt.Fprintf(w, "data: %s\n\n", msg)
-			w.(http.Flusher).Flush()
-		case <-r.Context().Done():
-			return
+		c := fmt.Sprintf("%s-%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900))
+		if h.rooms[c] == nil {
+			return c
 		}
 	}
 }
 
+// room returns the election with the given code or answers 404. Hosted,
+// guessing codes is limited per IP.
+func (h *hub) room(w http.ResponseWriter, r *http.Request, code string) *room {
+	code, _ = normCode(code)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ip := h.clientIP(r)
+	if h.hosted && h.fails[ip] >= 30 {
+		http.Error(w, "too many attempts, wait a minute", http.StatusTooManyRequests)
+		return nil
+	}
+	rm := h.rooms[code]
+	if rm == nil {
+		h.fails[ip]++
+		http.Error(w, "no election with this code", http.StatusNotFound)
+	}
+	return rm
+}
+
+// link is the address members open to join.
+func (h *hub) link(r *http.Request, code string) string {
+	base := "http://localhost:" + fmt.Sprint(h.port)
+	if h.hosted {
+		scheme := r.Header.Get("X-Forwarded-Proto")
+		if scheme == "" {
+			scheme = "http"
+		}
+		base = scheme + "://" + r.Host
+	} else if nets := lanNets(); len(nets) > 0 {
+		base = fmt.Sprintf("http://%s:%d", nets[0].IP, h.port)
+	}
+	return base + "/?join=" + url.QueryEscape(code)
+}
+
+func lanNets() []*net.IPNet {
+	var nets []*net.IPNet
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && n.IP.IsPrivate() {
+			nets = append(nets, n)
+		}
+	}
+	return nets
+}
+
+// create starts an election: POST /room?code=<wanted code, may be empty>.
+func (h *hub) create(w http.ResponseWriter, r *http.Request) {
+	if !h.hosted && !isLocal(r) {
+		http.Error(w, "the chair must run on the server's computer", http.StatusForbidden)
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	code, ok := h.newCode(), true
+	if c := r.URL.Query().Get("code"); c != "" {
+		code, ok = normCode(c)
+	}
+	if !ok {
+		http.Error(w, "the code may only contain letters, digits and dashes", http.StatusBadRequest)
+		return
+	}
+	if !h.hosted {
+		for c, rm := range h.rooms {
+			close(rm.done)
+			delete(h.rooms, c)
+		}
+	} else if h.rooms[code] != nil {
+		http.Error(w, "this code is already in use", http.StatusConflict)
+		return
+	}
+	rm := &room{key: randHex(16), chair: make(chan []byte, 1024),
+		members: map[string]chan []byte{}, idleSince: time.Now(), done: make(chan struct{})}
+	h.rooms[code] = rm
+	json.NewEncoder(w).Encode(map[string]string{"code": code, "key": rm.key, "link": h.link(r, code)})
+}
+
+// exists answers GET /room?code=: 200 if the election exists.
+func (h *hub) exists(w http.ResponseWriter, r *http.Request) {
+	h.room(w, r, r.URL.Query().Get("code"))
+}
+
+// find looks for the election on the local network: GET /find?code=.
+func (h *hub) find(w http.ResponseWriter, r *http.Request) {
+	code := r.URL.Query().Get("code")
+	client := http.Client{Timeout: time.Second}
+	found := make(chan string, 1)
+	var wg sync.WaitGroup
+	for _, n := range lanNets() {
+		ip := n.IP.To4()
+		for i := 1; i < 255; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				base := fmt.Sprintf("http://%d.%d.%d.%d:%d", ip[0], ip[1], ip[2], i, h.port)
+				resp, err := client.Get(base + "/room?code=" + url.QueryEscape(code))
+				if err == nil {
+					resp.Body.Close()
+					if resp.StatusCode == http.StatusOK {
+						select {
+						case found <- base:
+						default:
+						}
+					}
+				}
+			}()
+		}
+	}
+	go func() { wg.Wait(); close(found) }()
+	base, ok := <-found
+	if !ok {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]string{"url": base + "/?join=" + url.QueryEscape(code)})
+}
+
+// events streams messages to the chair (?key=) or to a member, whose first
+// event is its id.
+func (h *hub) events(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	rm := h.room(w, r, q.Get("room"))
+	if rm == nil {
+		return
+	}
+	var ch chan []byte
+	id := ""
+	h.mu.Lock()
+	if k := q.Get("key"); k != "" {
+		if subtle.ConstantTimeCompare([]byte(k), []byte(rm.key)) != 1 {
+			h.mu.Unlock()
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		ch = rm.chair
+		rm.chairs++
+		defer func() {
+			h.mu.Lock()
+			if rm.chairs--; rm.chairs == 0 {
+				rm.idleSince = time.Now()
+			}
+			h.mu.Unlock()
+		}()
+	} else {
+		id, ch = randHex(8), make(chan []byte, 1024)
+		rm.members[id] = ch
+		defer func() {
+			h.mu.Lock()
+			delete(rm.members, id)
+			h.mu.Unlock()
+		}()
+	}
+	h.mu.Unlock()
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	if id != "" {
+		fmt.Fprintf(w, "event: id\ndata: %s\n\n", id)
+	}
+	w.(http.Flusher).Flush()
+	ping := time.NewTicker(30 * time.Second)
+	defer ping.Stop()
+	for {
+		select {
+		case msg := <-ch:
+			fmt.Fprintf(w, "data: %s\n\n", msg)
+		case <-ping.C:
+			fmt.Fprint(w, ": ping\n\n")
+		case <-rm.done:
+			return
+		case <-r.Context().Done():
+			return
+		}
+		w.(http.Flusher).Flush()
+	}
+}
+
 // send relays a JSON message: from member ?from=<id> to the chair, or from
-// the chair to member ?to=<id>.
+// the chair (?key=) to member ?to=<id>.
 func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 16<<20))
 	var msg bytes.Buffer
@@ -83,20 +286,22 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	rm := h.room(w, r, q.Get("room"))
+	if rm == nil {
+		return
+	}
 	var ch chan []byte
 	var out []byte
 	h.mu.Lock()
 	if to := q.Get("to"); to != "" {
-		if !isLocal(r) {
+		if subtle.ConstantTimeCompare([]byte(q.Get("key")), []byte(rm.key)) != 1 {
 			h.mu.Unlock()
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		id, _ := strconv.Atoi(to)
-		ch, out = h.members[id], msg.Bytes()
-	} else {
-		id, _ := strconv.Atoi(q.Get("from"))
-		ch, out = h.chair, fmt.Appendf(nil, `{"sid":%d,"msg":%s}`, id, msg.Bytes())
+		ch, out = rm.members[to], msg.Bytes()
+	} else if from := q.Get("from"); rm.members[from] != nil {
+		ch, out = rm.chair, fmt.Appendf(nil, `{"sid":%q,"msg":%s}`, from, msg.Bytes())
 	}
 	h.mu.Unlock()
 	if ch == nil {
@@ -110,25 +315,92 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// tidy drops elections whose chair left 10 minutes ago and, locally, quits
+// when nothing has been used for 10 minutes.
+func (h *hub) tidy() {
+	for range time.Tick(time.Minute) {
+		h.mu.Lock()
+		clear(h.fails)
+		for c, rm := range h.rooms {
+			if rm.chairs == 0 && time.Since(rm.idleSince) > 10*time.Minute {
+				close(rm.done)
+				delete(h.rooms, c)
+			}
+		}
+		if !h.hosted && len(h.rooms) == 0 && time.Since(h.lastUsed) > 10*time.Minute {
+			os.Exit(0)
+		}
+		h.mu.Unlock()
+	}
+}
+
+func openBrowser(u string) {
+	switch runtime.GOOS {
+	case "windows":
+		exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
+	case "darwin":
+		exec.Command("open", u).Start()
+	default:
+		exec.Command("xdg-open", u).Start()
+	}
+}
+
 func main() {
 	port := flag.Int("port", 42424, "TCP port to listen on")
+	hosted := flag.Bool("hosted", false, "run on a server behind a web server, listening on localhost only")
+	open := flag.Bool("open", true, "open the browser (local mode)")
 	flag.Parse()
 
-	h := &hub{chair: make(chan []byte, 1024), members: map[int]chan []byte{}}
+	h := &hub{hosted: *hosted, port: *port, rooms: map[string]*room{}, fails: map[string]int{}, lastUsed: time.Now()}
+	mux := http.NewServeMux()
 	app, _ := fs.Sub(embedded, "app")
-	http.Handle("/", http.FileServerFS(app))
-	http.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/parent.html", http.StatusFound)
+	mux.Handle("/", http.FileServerFS(app))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/parent.html?"+r.URL.RawQuery, http.StatusFound)
 	})
-	http.HandleFunc("GET /events", h.events)
-	http.HandleFunc("POST /send", h.send)
+	mux.HandleFunc("POST /room", h.create)
+	mux.HandleFunc("GET /room", h.exists)
+	mux.HandleFunc("GET /events", h.events)
+	mux.HandleFunc("POST /send", h.send)
+	if !*hosted {
+		mux.HandleFunc("GET /find", func(w http.ResponseWriter, r *http.Request) {
+			if isLocal(r) {
+				h.find(w, r)
+			} else {
+				http.NotFound(w, r)
+			}
+		})
+	}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.mu.Lock()
+		h.lastUsed = time.Now()
+		h.mu.Unlock()
+		mux.ServeHTTP(w, r)
+	})
 
-	fmt.Printf("Chair:   http://localhost:%d/\n", *port)
-	addrs, _ := net.InterfaceAddrs()
-	for _, a := range addrs {
-		if ipn, ok := a.(*net.IPNet); ok && ipn.IP.To4() != nil && !ipn.IP.IsLoopback() {
-			fmt.Printf("Members: http://%s:%d/\n", ipn.IP, *port)
+	addr := fmt.Sprintf(":%d", *port)
+	if *hosted {
+		addr = fmt.Sprintf("127.0.0.1:%d", *port)
+	}
+	ln, err := net.Listen("tcp", addr)
+	local := fmt.Sprintf("http://localhost:%d/", *port)
+	if err != nil && !*hosted && *open {
+		if resp, e := http.Get(local + "parent.html"); e == nil && resp.StatusCode == http.StatusOK {
+			openBrowser(local) // already running
+			return
 		}
 	}
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", *port), nil))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *hosted {
+		fmt.Printf("Listening on %s for the web server in front\n", addr)
+	} else {
+		fmt.Printf("Open %s (quits after 10 minutes unused)\n", local)
+		if *open {
+			openBrowser(local)
+		}
+	}
+	go h.tidy()
+	log.Fatal(http.Serve(ln, handler))
 }

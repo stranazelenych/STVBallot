@@ -18,32 +18,74 @@
  */
 // Talks to the stvballot server (main.go): messages arrive as Server-Sent
 // Events and are sent with POST /send.
+var room_q = null; // identifies the election, and the chair by its key
 var member_es = null;
 var member_id = null;
 var member_name = null;
+var join_try = 0;
 
 function post(query, data) {
-    fetch('/send?' + query, {method: 'POST', body: JSON.stringify(data)})
+    fetch('/send?' + room_q + '&' + query, {method: 'POST', body: JSON.stringify(data)})
         .then(function(r) { if (!r.ok) console.error(query, r.status); });
 }
 
-function start_server(requesting_window) {
-    var es = new EventSource('/events?role=chair');
-    es.onmessage = function(e) {
-        var m = JSON.parse(e.data);
-        m.msg.sid = m.sid;
-        requesting_window.postMessage({command: 'client_request', message: m.msg}, '*');
-    };
+function start_server(requesting_window, data) {
+    fetch('/room?code=' + encodeURIComponent(data.code || ''), {method: 'POST'}).then(function(r) {
+        if (!r.ok)
+            return requesting_window.postMessage({command: 'room_error', message: r.status}, '*');
+        return r.json().then(function(room) {
+            room_q = 'room=' + encodeURIComponent(room.code) + '&key=' + room.key;
+            var es = new EventSource('/events?' + room_q);
+            es.onmessage = function(e) {
+                var m = JSON.parse(e.data);
+                m.msg.sid = m.sid;
+                requesting_window.postMessage({command: 'client_request', message: m.msg}, '*');
+            };
+            requesting_window.postMessage({command: 'room', code: room.code, link: room.link}, '*');
+        });
+    });
 }
 
+// Joins the election here, or finds it on the local network and goes there.
+// Retries until the chair appears.
 function join_server(requesting_window, data) {
+    var code = data.code, attempt = ++join_try;
     member_name = data.name;
+    function status(s) {
+        requesting_window.postMessage({command: 'status', message: s}, '*');
+    }
+    function retry() {
+        setTimeout(function() { if (attempt == join_try) join_server(requesting_window, data); }, 5000);
+    }
     if (member_es) {
         if (member_id !== null)
             post('from=' + member_id, {command: "hand_shake", name: member_name});
         return;
     }
-    var es = member_es = new EventSource('/events');
+    status('searching');
+    fetch('/room?code=' + encodeURIComponent(code)).then(function(r) {
+        if (r.ok) {
+            connect(requesting_window, code);
+        } else if (r.status == 429) {
+            status('too_many');
+            retry();
+        } else {
+            fetch('/find?code=' + encodeURIComponent(code)).then(function(r) {
+                if (!r.ok) {
+                    status('not_found');
+                    return retry();
+                }
+                r.json().then(function(f) {
+                    window.location = f.url + '&name=' + encodeURIComponent(member_name);
+                });
+            });
+        }
+    }).catch(retry);
+}
+
+function connect(requesting_window, code) {
+    room_q = 'room=' + encodeURIComponent(code);
+    var es = member_es = new EventSource('/events?' + room_q);
     // A new id after a reconnect: the chair replaces a member of the same name.
     es.addEventListener('id', function(e) {
         member_id = e.data;
@@ -51,6 +93,12 @@ function join_server(requesting_window, data) {
     });
     es.onmessage = function(e) {
         requesting_window.postMessage({command: 'server_request', message: JSON.parse(e.data)}, '*');
+    };
+    es.onerror = function() {
+        if (es.readyState == EventSource.CLOSED) { // the election has ended
+            member_es = member_id = null;
+            requesting_window.postMessage({command: 'server_request', message: {command: 'disconnect'}}, '*');
+        }
     };
 }
 
@@ -62,7 +110,7 @@ function display_data(config) {
 var messageHandler = function(e) {
     switch (e.data.command) {
         case 'start_server':
-            start_server(e.source);
+            start_server(e.source, e.data.data);
             break;
         case 'connect_to_host':
             join_server(e.source, e.data.data);
@@ -75,8 +123,6 @@ var messageHandler = function(e) {
             break;
         case 'download_data':
             display_data(e.data.data);
-            break;
-        case 'search_servers':
             break;
         default:
             console.warn(e.data);

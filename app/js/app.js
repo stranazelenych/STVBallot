@@ -17,6 +17,7 @@
  * under the License.
  */
 var App = Em.Application.create();
+var params = new URLSearchParams(window.parent.location.search);
 var stv = new STV();
 
 /*   MODELS  */
@@ -245,7 +246,10 @@ Client = Em.Object.extend({
 App.ApplicationController = Em.Controller.extend({
     appState: null, // 0: setup, 1: vote spec, 2: vote running, 3: vote finished
     appMode: null,
-    userName: '',
+    userName: params.get('name') || '',
+    joinCode: params.get('join') || '',
+    roomCode: null,
+    roomLink: null,
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
     popup_msg: null,
@@ -465,15 +469,19 @@ App.TypingController = Em.Controller.extend({
 
 App.ConnectingController = Em.Controller.extend({
     userNameBinding: 'App.router.applicationController.userName',
-    searching: null,
-    server_ip: location.hostname,
-    findServers: function() {
-       send_command('search_servers', this.get('searching'));
-    }.observes('searching'),
+    joinCodeBinding: 'App.router.applicationController.joinCode',
+    status: null,
+    statusText: function() {
+        var s = this.get('status');
+        return s ? ('_status_' + s).loc() : '';
+    }.property('status'),
     joinSession: function() {
+        // Read directly: the bindings may not have synced yet.
+        var ac = App.router.get('applicationController');
+        if (!ac.get('joinCode')) return;
         send_command('connect_to_host', {
-            server_ip: this.get('server_ip'),
-            name: this.get('userName')
+            code: ac.get('joinCode'),
+            name: ac.get('userName')
         });
     }
 });
@@ -797,7 +805,7 @@ App.Router = Em.Router.extend({
                 router.get('connectingController').joinSession();
             },
             enter: function(router) {
-                router.get('connectingController').set('searching', true);
+                router.get('connectingController').joinSession();
             },
             connectOutlets: function(router) {
                 router.get('applicationController').connectOutlet('connecting');
@@ -807,7 +815,7 @@ App.Router = Em.Router.extend({
             route: '/server_start',
             enter: function(router) {
                 console.log('Starting server');
-                send_command("start_server");
+                send_command("start_server", {code: router.get('applicationController').get('joinCode')});
             },
             redirectsTo: 'voteSetup'
         }),
@@ -901,7 +909,7 @@ function handle_server_message(data) {
     console.log("Message from server", data);
     switch(data.command) {
         case 'accepted':
-            App.router.get('connectingController').set('searching', false);
+            App.router.get('connectingController').set('status', null);
             App.router.transitionTo('typing');
             break;
         case 'create_pile':
@@ -952,6 +960,16 @@ function handle_request (data) {
             break;
         case 'server_request':
             handle_server_message(data.message);
+            break;
+        case 'room':
+            App.router.get('applicationController').setProperties({roomCode: data.code, roomLink: data.link});
+            break;
+        case 'room_error':
+            alert(('_room_error_' + data.message).loc());
+            App.router.transitionTo('modeSetup');
+            break;
+        case 'status':
+            App.router.get('connectingController').set('status', data.message);
             break;
         default:
             console.warn(data);
@@ -1038,3 +1056,5 @@ function print_ballots(setup, title) {
 
 window.addEventListener('message', messageHandler, false);
 App.initialize();
+if (params.get('join') && params.get('name'))
+    App.router.send('start', {context: 'client'});
