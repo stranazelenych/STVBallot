@@ -37,7 +37,8 @@
     <script data-template-name="connections" type="text/x-handlebars">
       <div id="connections">
           {{#if roomCode}}
-              <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br>{{t "_Link for members"}}<br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a></div>
+              <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br>{{t "_Link for members"}}<br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a><br>
+              <button {{action copyLink}}>{{#if linkCopied}}{{t "_Link copied"}}{{else}}{{t "_Copy link"}}{{/if}}</button></div>
           {{/if}}
           {{#if roomPort}}
               <div class="firewall">{{t "_Firewall hint 1"}} {{roomPort}}{{t "_Firewall hint 2"}}</div>

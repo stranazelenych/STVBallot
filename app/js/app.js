@@ -259,6 +259,7 @@ App.ApplicationController = Em.Controller.extend({
     roomKey: null,
     roomLink: null,
     roomPort: null,
+    linkCopied: false,
     savedVote: saved_vote_desc(),
     savedMember: saved_member_desc(),
     linkCode: params.get('join'), // opened the members' link
@@ -876,6 +877,13 @@ App.Router = Em.Router.extend({
             },
             redirectsTo: 'voteSetup'
         }),
+        copyLink: function(router) {
+            var ac = router.get('applicationController');
+            navigator.clipboard.writeText(ac.get('roomLink')).then(function() {
+                ac.set('linkCopied', true);
+                setTimeout(function() { ac.set('linkCopied', false); }, 2000);
+            });
+        },
         changeTab: function(router, newTab) {
             router.transitionTo(newTab.context);
         }

@@ -53,6 +53,8 @@ Ember.STRINGS = {
     '_Shuffle candidates_tip'     : 'Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.',
     '_Launch ballot_tip'          : 'Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.',
     '_Link for members'           : 'Odkaz pro ostatní členy komise:',
+    '_Copy link'                  : 'Zkopíruj odkaz',
+    '_Link copied'                : 'Zkopírováno',
     '_Shuffle note'               : 'Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.',
     '_Launch warning'             : 'Nezahajujte volbu, dokud se nepřipojili všichni členové komise!',
     '_Enter your name'            : 'Zadejte své jméno',
