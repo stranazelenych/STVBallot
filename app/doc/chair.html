@@ -60,17 +60,17 @@ délce kandidátky záleží na pořadí</p>
 <p>Příklad 2: u volby PSZ bude <em>Pozic s pořadím</em> 2 a <em>Počet
 mandátů</em> 5, protože na pořadí záleží jen pro stanovení 2. a 3.
 místopředsedy SZ, další 3 mandáty jsou rovnocenné</p></li>
-<li><p><em>Omezení od <strong>A</strong> do <strong>B</strong> mužů max.
-<strong>M</strong> žen max. <strong>Ž</strong></em>: Genderové omezení
-na určitý úsek voleného orgánu nebo kandidátky. Po vyplnění omezení se
-objeví možnost vyplnění dalšího, těchto omezení je možno zadávat víc.
-Omezení zajišťuje, aby na místech <strong>A</strong> až
-<strong>B</strong> nebylo více než <strong>M</strong> mužů a
-<strong>Ž</strong> žen. Nemusí být vyplněno. Pokud je omezení víc,
-výpočet bude probíhat tak, aby platila všechna zároveň.</p>
-<p>Příklad: Při volbě na kandidátku musí být v první dvojici zastoupena
-obě pohlaví a v každé další trojici také. Pokud chceme v jedné volbě
-zvolit kandidátku s 10 místy, zadáme tři omezení takto:</p>
+<li><p><em>Na <strong>A</strong>. až <strong>B</strong>. pozici je
+nejvyšší možný počet mužů <strong>M</strong> a žen
+<strong>Ž</strong></em>: Omezení pohlaví dle čl. 10 stanov na pozicích
+<strong>A</strong> až <strong>B</strong>. Po vyplnění řádku se objeví
+další, řádky se mohou překrývat a platí všechny zároveň. Omezení platí
+jen pro pozice s pořadím, takže <strong>B</strong> nesmí být větší než
+<em>Pozic s pořadím</em>. Když počet některého pohlaví není omezen,
+zadejte délku rozmezí.</p>
+<p>Příklad: Kandidátní listina o 9 lidech podle čl. 10 odst. 4 stanov (v
+první dvojici alespoň jedna žena, v první třetině alespoň ⅓ žen, v první
+pětici alespoň dvě ženy, celkem každé pohlaví alespoň ⅓):</p>
 <table class="griddy">
 <tr>
 <th>
@@ -97,35 +97,49 @@ zvolit kandidátku s 10 místy, zadáme tři omezení takto:</p>
 <p>1</p>
 </td>
 <td>
-<p>1</p>
+<p>2</p>
 </td>
 </tr>
 <tr>
+<td>
+<p>1</p>
+</td>
+<td>
+<p>3</p>
+</td>
+<td>
+<p>2</p>
+</td>
+<td>
+<p>3</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>1</p>
+</td>
+<td>
+<p>5</p>
+</td>
 <td>
 <p>3</p>
 </td>
 <td>
 <p>5</p>
 </td>
-<td>
-<p>2</p>
-</td>
-<td>
-<p>2</p>
-</td>
 </tr>
 <tr>
+<td>
+<p>1</p>
+</td>
+<td>
+<p>9</p>
+</td>
 <td>
 <p>6</p>
 </td>
 <td>
-<p>8</p>
-</td>
-<td>
-<p>2</p>
-</td>
-<td>
-<p>2</p>
+<p>6</p>
 </td>
 </tr>
 </table></li>
@@ -142,9 +156,9 @@ odpovídají pozicím od nejvyšší po nejnižší a poslední políčko indiku
 zda daný kandidát kandiduje na zbývající místa, kde na pořadí už
 nezáleží. Na počátku jsou všechna políčka zaškrtnutá, t.j. všichni
 kandidáti mají zájem kandidovat na všechna místa.</p></li>
-<li><p><em>Zamíchat kandidáty</em>: Tlačítko pro jednorázové zamíchání
-kandidátů, pokud volební komise neprovedla vylosování pořadí kandidátů
-předem. Není obvykle nutné použít.</p></li>
+<li><p><em>Zamíchat kandidáty</em>: Pořadí kandidátů musí být
+vylosováno. Pokud ho komise nevylosovala fyzicky, vylosuje ho stisk
+tohoto tlačítka (jen jednou).</p></li>
 <li><p><em>Zahájit volbu</em>: Tlačítko pro zahájení zpracování lístků.
 Pokud je tlačítko zelené, lze zahájit zpracování. Pokud je šedé, ve
 vyplněném nastavení je nějaký problém. Například:</p>
@@ -154,8 +168,8 @@ vyplněném nastavení je nějaký problém. Například:</p>
 maximálně, Žen maximálně nebo Pozic s pořadím není kladné celé
 číslo</li>
 <li>Pozic s pořadím je větší číslo než Počet mandátů</li>
-<li>V Omezení od A do B mužů max. M žen max. Ž je některé číslo
-nevyplněno, A &gt; B nebo B &gt; Pozic s pořadím</li>
+<li>V omezení pohlaví je některé číslo nevyplněno, A &gt; B nebo B &gt;
+Pozic s pořadím</li>
 <li>Jména některých kandidátů se shodují</li>
 <li>Jsou vyplněna pohlaví, i když na nich nezáleží, nebo na pohlaví
 záleží, ale nejsou všechna vyplněna</li>

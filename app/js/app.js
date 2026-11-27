@@ -55,7 +55,8 @@ GConstraints = Em.ArrayProxy.extend({
     autoAdd: function() {
         var cCount = this.content.length;
         var lastC = this.objectAt(cCount - 1);
-        if (lastC != null && lastC.from && lastC.to && lastC.mmax && lastC.fmax) {
+        var filled = function(v) { return v != null && v !== ''; }; // 0 is a valid maximum
+        if (lastC != null && filled(lastC.from) && filled(lastC.to) && filled(lastC.mmax) && filled(lastC.fmax)) {
             this.pushObject(GConstraint.create({}));
         }
     }.observes('@each.from', '@each.to', '@each.mmax', '@each.fmax'),
