@@ -345,7 +345,7 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 }
 
 // tidy drops elections whose chair left 10 minutes ago and, locally, quits
-// when nothing has been used for 10 minutes.
+// when nothing has been used for 24 hours.
 func (h *hub) tidy() {
 	for range time.Tick(time.Minute) {
 		h.mu.Lock()
@@ -356,7 +356,7 @@ func (h *hub) tidy() {
 				delete(h.rooms, c)
 			}
 		}
-		if !h.hosted && len(h.rooms) == 0 && time.Since(h.lastUsed) > 10*time.Minute {
+		if !h.hosted && len(h.rooms) == 0 && time.Since(h.lastUsed) > 24*time.Hour {
 			os.Exit(0)
 		}
 		h.mu.Unlock()
@@ -453,7 +453,7 @@ func main() {
 	if *hosted {
 		fmt.Printf("Listening on %s for the web server in front\n", *addr)
 	} else {
-		fmt.Printf("Open %s (quits after 10 minutes unused)\n", local)
+		fmt.Printf("Open %s (quits after 24 hours unused)\n", local)
 		if *open {
 			openBrowser(local)
 		}

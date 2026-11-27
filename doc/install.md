@@ -17,7 +17,7 @@ Předseda komise potřebuje program `stvballot` pro svůj systém:
 - Linux: `stvballot-linux`
 
 Program se neinstaluje, stačí na něj dvakrát kliknout. Otevře aplikaci
-v prohlížeči a po 10 minutách nepoužívání se sám ukončí. Při prvním spuštění se
+v prohlížeči a po 24 hodinách nepoužívání se sám ukončí. Při prvním spuštění se
 Windows i macOS mohou ptát, zda programu od neznámého vydavatele důvěřujete,
 a Windows také, zda mu povolit přístup k síti; obojí je třeba povolit. Na macOS
 se spolu s programem otevře okno Terminálu, které musí zůstat otevřené.

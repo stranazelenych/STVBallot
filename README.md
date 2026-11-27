@@ -11,7 +11,7 @@ Linux, Windows and macOS binaries in `dist/`.
 Local network
 -------------
 
-Starting `stvballot` opens the app in the browser; it quits after 10 minutes
+Starting `stvballot` opens the app in the browser; it quits after 24 hours
 unused. The chair chooses *Předseda komise* and gets an election code and a
 link. Members either open the link in any browser, or start `stvballot`
 themselves, choose *Člen komise* and type the code: the program finds the
