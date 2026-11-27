@@ -143,8 +143,8 @@ b {font-weight: bold}
 #connections {margin-right: 20px; float: left; height: 450px; min-width: 140px; padding: 3px; overflow: auto; border: solid #CCCCCC 1px; margin-bottom: 5px;}
 .cheader {text-align: center; border-bottom: solid #CCC 1px; padding-bottom: 5px;}
 .room_link {font-size: small; word-break: break-all;}
-.saved {width: 24em; margin: 1em auto 0; display: block;}
-.saved button {width: 100%; margin-bottom: 0.3em;}
+.saved {width: 30em; margin: 1em auto 0; display: flex; gap: 0.4em;}
+.saved button:first-child {flex: 1;}
 label[title] {cursor: help;}
 .launch_warning {clear: both; text-align: right; color: #B00; font-size: small;}
 .firewall {font-size: small; max-width: 16em; padding: 3px 0; border-bottom: solid #CCC 1px;}
