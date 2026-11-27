@@ -401,6 +401,11 @@ func main() {
 	})
 	mux.HandleFunc("POST /room", h.create)
 	mux.HandleFunc("GET /room", h.exists)
+	mux.HandleFunc("GET /chair", func(w http.ResponseWriter, r *http.Request) {
+		if !h.hosted && !isLocal(r) {
+			http.Error(w, "předseda musí aplikaci spustit na počítači, kde běží program", http.StatusForbidden)
+		}
+	})
 	mux.HandleFunc("GET /events", h.events)
 	mux.HandleFunc("POST /send", h.send)
 	if !*hosted {

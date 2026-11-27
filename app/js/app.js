@@ -260,6 +260,8 @@ App.ApplicationController = Em.Controller.extend({
     roomPort: null,
     savedVote: saved_vote_desc(),
     savedMember: saved_member_desc(),
+    linkCode: params.get('join'), // opened the members' link
+    canChair: false,
     popup_ok: 'OK',
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
@@ -286,11 +288,14 @@ App.ApplicationController = Em.Controller.extend({
     },
 });
 App.AppSetupController = Em.Controller.extend({
-    buttons: [
-       {ba: 'client',     desc: "_Join the committee".loc()},
-       {ba: 'server',     desc: "_Host ballots".loc()},
-       {ba: 'standalone', desc: "_Standalone mode".loc()},
-    ],
+    canChairBinding: 'App.router.applicationController.canChair',
+    buttons: function() {
+        return [
+            {ba: 'client',     desc: "_Join the committee".loc()},
+            this.get('canChair') ? {ba: 'server', desc: "_Host ballots".loc()} : null,
+            {ba: 'standalone', desc: "_Standalone mode".loc()},
+        ].compact();
+    }.property('canChair'),
     userNameBinding: 'App.router.applicationController.userName',
     btnState: function() {
         return this.get('userName') ? false : "disabled";
@@ -549,10 +554,26 @@ App.Router = Em.Router.extend({
             restore: function(router) {
                 restore_vote(JSON.parse(localStorage.getItem(VOTE_KEY)));
             },
+            joinLink: function(router) {
+                router.get('applicationController').set('joinCode', params.get('join'));
+                router.send('start', {context: 'client'});
+            },
             rejoin: function(router) {
                 var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
                 router.get('applicationController').setProperties({userName: m.name, joinCode: m.code});
                 router.send('start', {context: 'client'});
+            },
+            deleteMember: function(router) {
+                var ac = router.get('applicationController');
+                var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
+                ac.set('popup_msg', fill("_Really delete member vote?".loc(), {code: m.code, date: format_time(m.time)}));
+                ac.set('popup_ok', "_Delete vote confirm".loc());
+                ac.set('popup_action', function() {
+                    localStorage.removeItem(MEMBER_KEY);
+                    ac.set('savedMember', null);
+                });
+                document.getElementById('black_overlay').style.display='block';
+                document.getElementById('popup').style.display='block';
             },
             deleteSaved: function(router) {
                 var ac = router.get('applicationController');
@@ -954,6 +975,7 @@ function handle_server_message(data) {
     console.log("Message from server", data);
     switch(data.command) {
         case 'connected':
+            App.router.get('connectingController').set('status', 'connected');
             resend_piles();
             send_command('to_server', {command: "hand_shake", name: App.router.get('applicationController').get('userName')});
             break;
@@ -1116,6 +1138,7 @@ function print_ballots(setup, title) {
 window.addEventListener('message', messageHandler, false);
 App.initialize();
 setInterval(save_vote, 2000);
+fetch('/chair').then(function(r) { App.router.get('applicationController').set('canChair', r.ok); });
 var member = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
 if (member && !params.get('name')) {
     App.router.get('applicationController').set('userName', member.name);
