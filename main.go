@@ -98,7 +98,7 @@ var words = strings.Fields(`lipa dub buk jasan javor bříza smrk jedle olše vr
 
 func (h *hub) newCode() string {
 	for {
-		c := fmt.Sprintf("%s-%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900))
+		c := plain.Replace(fmt.Sprintf("%s-%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900)))
 		if h.rooms[c] == nil {
 			return c
 		}
