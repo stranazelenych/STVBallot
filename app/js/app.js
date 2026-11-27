@@ -291,6 +291,7 @@ App.ApplicationController = Em.Controller.extend({
     linkCode: params.get('join'), // opened the members' link
     canChair: false,
     popup_ok: 'OK',
+    popup_cancel: '_Cancel'.loc(),
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
     popup_msg: null,
@@ -596,6 +597,7 @@ App.Router = Em.Router.extend({
                 var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
                 ac.set('popup_msg', fill("_Really delete member vote?".loc(), {code: m.code, date: format_time(m.time)}));
                 ac.set('popup_ok', "_Delete vote confirm".loc());
+                ac.set('popup_cancel', "_Cancel".loc());
                 ac.set('popup_action', function() {
                     localStorage.removeItem(MEMBER_KEY);
                     ac.set('savedMember', null);
@@ -608,6 +610,7 @@ App.Router = Em.Router.extend({
                 var v = JSON.parse(localStorage.getItem(VOTE_KEY));
                 ac.set('popup_msg', fill("_Really delete saved vote?".loc(), {name: v.setup.voteNo, date: format_time(v.time)}));
                 ac.set('popup_ok', "_Delete vote confirm".loc());
+                ac.set('popup_cancel', "_Cancel".loc());
                 ac.set('popup_action', function() {
                     localStorage.removeItem(VOTE_KEY);
                     ac.set('savedVote', null);
@@ -708,6 +711,25 @@ App.Router = Em.Router.extend({
                         });
                     }
                 });
+            },
+            cancelVote: function(router) {
+                var ac = router.get('applicationController');
+                ac.set('popup_msg', "_Really cancel counting?".loc());
+                ac.set('popup_ok', "_Cancel counting confirm".loc());
+                ac.set('popup_cancel', "_Continue typing".loc());
+                ac.set('popup_action', function() {
+                    ac.get('clients').forEach(function(c) {
+                        send_command('to_client', {client: c, content: {command: "cancel"}});
+                    });
+                    var vrc = router.get('voteRunningController');
+                    vrc.get('pileGroups').clear();
+                    vrc.get('mandates').clear();
+                    vrc.set('report', "");
+                    ac.set('appState', 1);
+                    router.transitionTo('voteSetup');
+                });
+                document.getElementById('black_overlay').style.display='block';
+                document.getElementById('popup').style.display='block';
             },
             exportOstv: function(router) {
                 var pileGroups = router.get('voteRunningController').get('pileGroups');
@@ -820,6 +842,7 @@ App.Router = Em.Router.extend({
                 var ac = router.get('applicationController');
                 ac.set('popup_msg', "_Really clear this pile?".loc());
                 ac.set('popup_ok', 'OK');
+                ac.set('popup_cancel', "_Cancel".loc());
                 ac.set('popup_action', function() {
                     router.get('typingController').get('currentPile').get('ballots').clear();
                 });
@@ -1016,6 +1039,10 @@ function handle_server_message(data) {
             break;
         case 'resend':
             resend_piles();
+            break;
+        case 'cancel': // the chair went back to the setup
+            App.router.get('typingController').get('pileGroups').clear();
+            App.router.get('applicationController').set('appState', 1);
             break;
         case 'accepted':
             App.router.get('connectingController').set('status', null);

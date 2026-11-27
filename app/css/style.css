@@ -191,6 +191,7 @@ background-image: -webkit-linear-gradient(top, #FAFAFA 0px, gainsboro);
 background-image: -webkit-linear-gradient(top, #BAE382 0px, #86C72D);
     }
 .btnfixedbr { position: fixed; bottom: 10px; right: 10px; }
+.btnfixedbl { position: fixed; bottom: 10px; left: 10px; }
 .btnfixedtr { position: fixed; top: 10px; right: 10px; }
 .print_box {max-width: 16em; text-align: right;}
 .print_note {font-size: small;}

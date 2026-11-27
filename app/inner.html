@@ -158,6 +158,7 @@
        {{/each}}
        </table>
        </div>
+       <button class="btn btnfixedbl" title="{{t "_Cancel counting_tip"}}" {{ action cancelVote }}>{{t "_Cancel counting"}}</button>
        {{else}}
         <h2>{{t "_Vote Closed"}}</h2>
        <div class="clearfix result_pane">
@@ -264,7 +265,7 @@
             {{outlet}}
             <div id="popup"><div class="popup_msg">{{ popup_msg }}</div>
             <div class="popup_ctrls">
-                <button onclick="document.getElementById('popup').style.display='none';document.getElementById('black_overlay').style.display='none'">{{t "_Cancel"}}</button>
+                <button onclick="document.getElementById('popup').style.display='none';document.getElementById('black_overlay').style.display='none'">{{ popup_cancel }}</button>
                 <button {{ action popupAct }}>{{ popup_ok }}</button>
             </div>
             </div>
