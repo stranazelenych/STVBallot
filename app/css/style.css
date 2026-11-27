@@ -145,6 +145,7 @@ b {font-weight: bold}
 .room_link {font-size: small; word-break: break-all;}
 .saved_vote {display: flex; gap: 0.5em;}
 .saved_vote button:first-child {flex: 1;}
+label[title] {cursor: help;}
 .launch_warning {clear: both; text-align: right; color: #B00; font-size: small;}
 .firewall {font-size: small; color: #B00; max-width: 16em; padding: 3px 0; border-bottom: solid #CCC 1px;}
 .firewall code {color: black; word-break: break-all; user-select: all;}
