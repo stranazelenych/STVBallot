@@ -55,7 +55,7 @@ function start_server(requesting_window, data) {
                 if (es.readyState == EventSource.CLOSED)
                     setTimeout(function() { start_server(requesting_window, room); }, 3000);
             };
-            requesting_window.postMessage({command: 'room', code: room.code, key: room.key, link: room.link}, '*');
+            requesting_window.postMessage({command: 'room', code: room.code, key: room.key, link: room.link, port: room.port}, '*');
         });
     }, function() {
         setTimeout(function() { start_server(requesting_window, data); }, 3000);

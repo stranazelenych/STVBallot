@@ -18,14 +18,17 @@ rozšířit o *switch*. Jeho libovolný výstup se propojí s libovolnou zdířk
 ### Nastavení sítě
 
 Počítač předsedy komise musí přijímat spojení na portu **42424**. Pokud tomu
-brání *firewall*, aplikace to předsedovi po zahájení volby ukáže v levém panelu
-i s příkazem, který spojení povolí:
+brání *firewall*, je třeba spojení povolit:
 
 - Windows se při prvním spuštění programu `stvballot` zeptá, zda mu povolit
   přístup k síti; je třeba to povolit, u sítě označené jako veřejná i pro
   veřejné sítě.
 - macOS má firewall obvykle vypnutý.
-- Na Linuxu (např. Fedora) je třeba spustit ukázaný příkaz.
+- Na Linuxu je firewall obvykle vypnutý, na Fedoře ho povolí příkaz
+  `sudo firewall-cmd --add-port=42424/tcp`.
+
+Všechny počítače musí být ve stejné síti. Pokud router nedovolí, aby se
+počítače navzájem viděly (bývá to u sítí pro hosty), pomůže hotspot z telefonu.
 
 Počítače členů komise žádné nastavení nepotřebují.
 

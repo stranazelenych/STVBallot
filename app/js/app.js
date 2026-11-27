@@ -257,8 +257,7 @@ App.ApplicationController = Em.Controller.extend({
     roomCode: null,
     roomKey: null,
     roomLink: null,
-    firewall: null,
-    firewallFix: null,
+    roomPort: null,
     savedVote: saved_vote_desc(),
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
@@ -1006,8 +1005,7 @@ function handle_request (data) {
             break;
         case 'room':
             var ac = App.router.get('applicationController');
-            ac.setProperties({roomCode: data.code, roomKey: data.key, roomLink: data.link});
-            check_firewall();
+            ac.setProperties({roomCode: data.code, roomKey: data.key, roomLink: data.link, roomPort: data.port});
             // After a reconnect: members may have typed while the chair was away.
             ac.get('clients').forEach(function(c) {
                 send_command('to_client', {client: c, content: {command: "resend"}});
@@ -1192,13 +1190,4 @@ function restore_vote(v) {
         send_command('start_server', v.room);
     }
     App.router.transitionTo(v.state == 1 ? 'voteSetup' : 'voteRunning');
-}
-
-// Locally, warns the chair while its firewall keeps members out.
-function check_firewall() {
-    fetch('/firewall').then(function(r) { return r.ok ? r.json() : {status: ''}; }).then(function(f) {
-        var ac = App.router.get('applicationController');
-        ac.setProperties({firewall: f.status ? ('_firewall_' + f.status).loc() : null, firewallFix: f.fix});
-        if (f.status) setTimeout(check_firewall, 15000);
-    });
 }
