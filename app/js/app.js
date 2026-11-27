@@ -547,6 +547,16 @@ App.Router = Em.Router.extend({
             restore: function(router) {
                 restore_vote(JSON.parse(localStorage.getItem(VOTE_KEY)));
             },
+            deleteSaved: function(router) {
+                var ac = router.get('applicationController');
+                ac.set('popup_msg', "_Really delete saved vote?".loc());
+                ac.set('popup_action', function() {
+                    localStorage.removeItem(VOTE_KEY);
+                    ac.set('savedVote', null);
+                });
+                document.getElementById('black_overlay').style.display='block';
+                document.getElementById('popup').style.display='block';
+            },
             connectOutlets: function(router) {
                 router.get('applicationController').connectOutlet('appSetup');
             }
