@@ -51,6 +51,8 @@ type hub struct {
 	rooms    map[string]*room
 	fails    map[string]int // unknown codes asked for per IP, this minute
 	lastUsed time.Time
+	lanSeen  bool     // a request came from another computer, so no firewall blocks them
+	fwMaybe  []string // a firewall check that asking again cannot change
 }
 
 func randHex(n int) string {
@@ -67,6 +69,19 @@ func isLocal(r *http.Request) bool {
 
 // clientIP trusts the proxy's headers when hosted: the server is then only
 // reachable through it.
+// fromElsewhere tells whether a request came from another computer.
+func fromElsewhere(r *http.Request) bool {
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip := net.ParseIP(host)
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(ip) {
+			return false
+		}
+	}
+	return ip != nil
+}
+
 func (h *hub) clientIP(r *http.Request) string {
 	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" {
 		return ip
@@ -378,6 +393,30 @@ func main() {
 	mux.HandleFunc("GET /events", h.events)
 	mux.HandleFunc("POST /send", h.send)
 	if !*hosted {
+		mux.HandleFunc("GET /firewall", func(w http.ResponseWriter, r *http.Request) {
+			if !isLocal(r) {
+				http.NotFound(w, r)
+				return
+			}
+			h.mu.Lock()
+			seen, maybe := h.lanSeen, h.fwMaybe
+			h.mu.Unlock()
+			status, fix := "", ""
+			if maybe != nil {
+				status, fix = maybe[0], maybe[1]
+			} else if !seen {
+				status, fix = firewall(*port)
+				if status == "maybe" {
+					h.mu.Lock()
+					h.fwMaybe = []string{status, fix}
+					h.mu.Unlock()
+				}
+			}
+			if seen {
+				status, fix = "", ""
+			}
+			json.NewEncoder(w).Encode(map[string]string{"status": status, "fix": fix})
+		})
 		mux.HandleFunc("GET /find", func(w http.ResponseWriter, r *http.Request) {
 			if isLocal(r) {
 				h.find(w, r)
@@ -389,6 +428,7 @@ func main() {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h.mu.Lock()
 		h.lastUsed = time.Now()
+		h.lanSeen = h.lanSeen || fromElsewhere(r)
 		h.mu.Unlock()
 		mux.ServeHTTP(w, r)
 	})

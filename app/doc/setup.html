@@ -29,10 +29,17 @@ propojí s libovolnou zdířkou <code>LAN</code> na routeru a počítače se
 pak připojí k dalším zdířkám switche.</p>
 <h3 id="nastavení-sítě">Nastavení sítě</h3>
 <p>Počítač předsedy komise musí přijímat spojení na portu
-<strong>42424</strong>, takže je třeba případný <em>firewall</em>
-nastavit tak, aby je propouštěl (Windows se na to při prvním spuštění
-programu <code>stvballot</code> zeptá samo). Počítače členů komise žádné
-nastavení nepotřebují.</p>
+<strong>42424</strong>. Pokud tomu brání <em>firewall</em>, aplikace to
+předsedovi po zahájení volby ukáže v levém panelu i s příkazem, který
+spojení povolí:</p>
+<ul>
+<li>Windows se při prvním spuštění programu <code>stvballot</code>
+zeptá, zda mu povolit přístup k síti; je třeba to povolit, u sítě
+označené jako veřejná i pro veřejné sítě.</li>
+<li>macOS má firewall obvykle vypnutý.</li>
+<li>Na Linuxu (např. Fedora) je třeba spustit ukázaný příkaz.</li>
+</ul>
+<p>Počítače členů komise žádné nastavení nepotřebují.</p>
 <p>Pro práci v místní síti není potřeba přístup k Internetu. Je vhodné
 před připojením k routeru na počítačích vypnout bezdrátové sítě, aby
 nedocházelo k problémům způsobeným pokusy o komunikaci přes bezdrátovou

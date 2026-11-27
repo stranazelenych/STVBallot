@@ -77,6 +77,8 @@ Ember.STRINGS = {
     '_Shuffle candidates'         : 'Zamíchat kandidáty',
     '_Standalone mode'            : 'Jednoduchá volba bez komise',
     '_Restore vote'               : 'Pokračovat v rozdělané volbě',
+    '_firewall_blocked'           : 'Firewall tohoto počítače nepustí členy komise. Povolte ho tímto příkazem (jako správce):',
+    '_firewall_maybe'             : 'Firewall je zapnutý a nedá se ověřit, zda členy komise pustí. Pokud se nepřipojí, spusťte (jako správce):',
     '_Start over'                 : 'Začít znovu',
     '_Status'                     : 'Status',
     '_to'                         : 'do',

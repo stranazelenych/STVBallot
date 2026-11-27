@@ -39,6 +39,9 @@
           {{#if roomCode}}
               <div class="cheader">{{t "_Election code"}}: <b>{{roomCode}}</b><br><a {{bindAttr href="roomLink"}} target="_blank" class="room_link">{{roomLink}}</a></div>
           {{/if}}
+          {{#if firewall}}
+              <div class="firewall">{{firewall}}<br><code>{{firewallFix}}</code></div>
+          {{/if}}
           <div class="cheader">{{t "_Connections"}}</div>
           <table class="conn_tbl">
           {{#each c in clients}}
