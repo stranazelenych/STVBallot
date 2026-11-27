@@ -151,6 +151,7 @@ func lanNets() []*net.IPNet {
 }
 
 // create starts an election: POST /room?code=<wanted code, may be empty>.
+// With its key, the chair takes the election back, e.g. after a restart.
 func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 	if !h.hosted && !isLocal(r) {
 		http.Error(w, "the chair must run on the server's computer", http.StatusForbidden)
@@ -166,6 +167,14 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the code may only contain letters, digits and dashes", http.StatusBadRequest)
 		return
 	}
+	key := r.URL.Query().Get("key")
+	if rm := h.rooms[code]; rm != nil && key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(rm.key)) == 1 {
+		json.NewEncoder(w).Encode(map[string]string{"code": code, "key": rm.key, "link": h.link(r, code)})
+		return
+	}
+	if len(key) < 16 || len(key) > 64 {
+		key = randHex(16)
+	}
 	if !h.hosted {
 		for c, rm := range h.rooms {
 			close(rm.done)
@@ -175,7 +184,7 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this code is already in use", http.StatusConflict)
 		return
 	}
-	rm := &room{key: randHex(16), chair: make(chan []byte, 1024),
+	rm := &room{key: key, chair: make(chan []byte, 1024),
 		members: map[string]chan []byte{}, idleSince: time.Now(), done: make(chan struct{})}
 	h.rooms[code] = rm
 	json.NewEncoder(w).Encode(map[string]string{"code": code, "key": rm.key, "link": h.link(r, code)})

@@ -10,7 +10,10 @@ nebo přečte.
 V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
 počítači. Na serveru nesmí kód patřit jiné právě probíhající volbě.
 
-Zavřením okna aplikace předseda volbu ukončí a rozpracovaná data se ztratí.
+Rozpracovaná volba se ukládá v prohlížeči předsedy. Pokud předseda okno
+omylem zavře, otevře aplikaci znovu ve stejném prohlížeči a na úvodní obrazovce
+zvolí *Pokračovat v rozdělané volbě*; členové komise zůstávají připojeni.
+Po výpadku serveru se předseda i členové připojí znovu sami.
 
 ### Nastavení volby
 

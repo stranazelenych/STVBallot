@@ -19,30 +19,46 @@
 // Talks to the stvballot server (main.go): messages arrive as Server-Sent
 // Events and are sent with POST /send.
 var room_q = null; // identifies the election, and the chair by its key
+var chair_es = null;
 var member_es = null;
 var member_id = null;
 var member_name = null;
 var join_try = 0;
+var sending = Promise.resolve();
 
+// Sends in order: a member's pile updates must not overtake each other.
 function post(query, data) {
-    fetch('/send?' + room_q + '&' + query, {method: 'POST', body: JSON.stringify(data)})
-        .then(function(r) { if (!r.ok) console.error(query, r.status); });
+    var q = room_q;
+    sending = sending.then(function() {
+        return fetch('/send?' + q + '&' + query, {method: 'POST', body: JSON.stringify(data)})
+            .then(function(r) { if (!r.ok) console.error(query, r.status); }, console.error);
+    });
 }
 
+// Starts the election, or with data.key takes it back after the page or the
+// server was restarted. Reconnects whenever the server forgets it.
 function start_server(requesting_window, data) {
-    fetch('/room?code=' + encodeURIComponent(data.code || ''), {method: 'POST'}).then(function(r) {
+    var q = 'code=' + encodeURIComponent(data.code || '') + (data.key ? '&key=' + data.key : '');
+    fetch('/room?' + q, {method: 'POST'}).then(function(r) {
         if (!r.ok)
             return requesting_window.postMessage({command: 'room_error', message: r.status}, '*');
         return r.json().then(function(room) {
             room_q = 'room=' + encodeURIComponent(room.code) + '&key=' + room.key;
-            var es = new EventSource('/events?' + room_q);
+            if (chair_es) chair_es.close();
+            var es = chair_es = new EventSource('/events?' + room_q);
             es.onmessage = function(e) {
                 var m = JSON.parse(e.data);
                 m.msg.sid = m.sid;
                 requesting_window.postMessage({command: 'client_request', message: m.msg}, '*');
             };
-            requesting_window.postMessage({command: 'room', code: room.code, link: room.link}, '*');
+            es.onerror = function() {
+                if (es.readyState == EventSource.CLOSED)
+                    setTimeout(function() { start_server(requesting_window, room); }, 3000);
+            };
+            requesting_window.postMessage({command: 'room', code: room.code, key: room.key, link: room.link}, '*');
         });
+    }, function() {
+        setTimeout(function() { start_server(requesting_window, data); }, 3000);
     });
 }
 
@@ -65,7 +81,7 @@ function join_server(requesting_window, data) {
     status('searching');
     fetch('/room?code=' + encodeURIComponent(code)).then(function(r) {
         if (r.ok) {
-            connect(requesting_window, code);
+            connect(requesting_window, data);
         } else if (r.status == 429) {
             status('too_many');
             retry();
@@ -83,21 +99,22 @@ function join_server(requesting_window, data) {
     }).catch(retry);
 }
 
-function connect(requesting_window, code) {
-    room_q = 'room=' + encodeURIComponent(code);
+function connect(requesting_window, data) {
+    room_q = 'room=' + encodeURIComponent(data.code);
     var es = member_es = new EventSource('/events?' + room_q);
-    // A new id after a reconnect: the chair replaces a member of the same name.
+    // A new id after a reconnect: the app sends its piles and the hand shake,
+    // and the chair replaces the member of the same name.
     es.addEventListener('id', function(e) {
         member_id = e.data;
-        post('from=' + member_id, {command: "hand_shake", name: member_name});
+        requesting_window.postMessage({command: 'server_request', message: {command: 'connected'}}, '*');
     });
     es.onmessage = function(e) {
         requesting_window.postMessage({command: 'server_request', message: JSON.parse(e.data)}, '*');
     };
     es.onerror = function() {
-        if (es.readyState == EventSource.CLOSED) { // the election has ended
+        if (es.readyState == EventSource.CLOSED) { // the server forgot the election, wait for the chair
             member_es = member_id = null;
-            requesting_window.postMessage({command: 'server_request', message: {command: 'disconnect'}}, '*');
+            setTimeout(function() { join_server(requesting_window, data); }, 5000);
         }
     };
 }

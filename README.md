@@ -50,4 +50,7 @@ responses (the app uses Server-Sent Events):
     docker build -t stvballot .
     docker run -d --restart unless-stopped -p 127.0.0.1:42424:42424 stvballot
 
-Anyone can start an election there, under a code that is not in use.
+Anyone can start an election there, under a code that is not in use. The
+chair's browser keeps the election: after closing the tab it can be resumed
+from the first screen, and after a server restart the chair and the members
+reconnect by themselves.

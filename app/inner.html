@@ -222,6 +222,9 @@
        {{#each btn in buttons}}
            <button class="centeredVertical" {{ action start btn.ba }} {{bindAttr disabled="btnState"}} >{{ btn.desc }}</button>
        {{/each}}
+       {{#if App.router.applicationController.savedVote}}
+           <button class="centeredVertical" {{ action restore }}>{{t "_Restore vote"}} {{App.router.applicationController.savedVote}}</button>
+       {{/if}}
     </script>
     <script  data-template-name="application" type="text/x-handlebars">
         {{#if isServerMode}}

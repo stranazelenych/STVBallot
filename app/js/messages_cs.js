@@ -76,6 +76,7 @@ Ember.STRINGS = {
     '_Results - Mandates'         : 'Výsledky - mandáty',
     '_Shuffle candidates'         : 'Zamíchat kandidáty',
     '_Standalone mode'            : 'Jednoduchá volba bez komise',
+    '_Restore vote'               : 'Pokračovat v rozdělané volbě',
     '_Start over'                 : 'Začít znovu',
     '_Status'                     : 'Status',
     '_to'                         : 'do',

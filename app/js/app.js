@@ -17,6 +17,7 @@
  * under the License.
  */
 var App = Em.Application.create();
+var VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member';
 var params = new URLSearchParams(window.parent.location.search);
 var stv = new STV();
 
@@ -249,7 +250,9 @@ App.ApplicationController = Em.Controller.extend({
     userName: params.get('name') || '',
     joinCode: params.get('join') || '',
     roomCode: null,
+    roomKey: null,
     roomLink: null,
+    savedVote: saved_vote_desc(),
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
     popup_msg: null,
@@ -479,6 +482,7 @@ App.ConnectingController = Em.Controller.extend({
         // Read directly: the bindings may not have synced yet.
         var ac = App.router.get('applicationController');
         if (!ac.get('joinCode')) return;
+        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: ac.get('joinCode'), name: ac.get('userName')}));
         send_command('connect_to_host', {
             code: ac.get('joinCode'),
             name: ac.get('userName')
@@ -520,6 +524,7 @@ App.Router = Em.Router.extend({
         modeSetup: Em.Route.extend({
             route: '/modeSetup',
             start: function(router, mode){
+                if (mode.context != 'client') localStorage.removeItem(VOTE_KEY);
                 router.get('applicationController').set('appMode', mode.context);
                 router.get('applicationController').set('appState', 1);
                 if (mode.context == 'client') {
@@ -531,6 +536,9 @@ App.Router = Em.Router.extend({
                 else { // standalone
                     router.transitionTo('voteSetup');
                 }
+            },
+            restore: function(router) {
+                restore_vote(JSON.parse(localStorage.getItem(VOTE_KEY)));
             },
             connectOutlets: function(router) {
                 router.get('applicationController').connectOutlet('appSetup');
@@ -877,6 +885,7 @@ function handle_client_message(data) {
                 send_command('to_client', {client: orig_client, content: {command: "disconnect"}});
                 ac.get('clients').pushObject(client);
                 send_command('to_client', {client: client, content: {command: "accepted"}});
+                if (ac.get('appState') < 2) break;
                 var pileGroups = App.router.get('voteRunningController').get('pileGroups');
                 var setup = STVDataSetup.fromGUI(App.router.get('voteSetupController'));
                 send_command('to_client', {client: client, content: {command: "set_setup", content: setup}});
@@ -905,9 +914,25 @@ function handle_client_message(data) {
     };
 }
 
+// Sends the member's piles to the chair, which may have missed changes.
+function resend_piles() {
+    App.router.get('typingController').get('pileGroups').forEach(function(g) {
+        g.forEach(function(pile) {
+            send_command('to_server', {command: "pile_change", data: {pile: STVDataPile.fromGUI(pile)}});
+        });
+    });
+}
+
 function handle_server_message(data) {
     console.log("Message from server", data);
     switch(data.command) {
+        case 'connected':
+            resend_piles();
+            send_command('to_server', {command: "hand_shake", name: App.router.get('applicationController').get('userName')});
+            break;
+        case 'resend':
+            resend_piles();
+            break;
         case 'accepted':
             App.router.get('connectingController').set('status', null);
             App.router.transitionTo('typing');
@@ -944,6 +969,7 @@ function handle_server_message(data) {
             App.router.get('applicationController').set('appState', 2);
             break;
         case 'disconnect':
+            localStorage.removeItem(MEMBER_KEY);
             App.router.transitionTo('modeSetup');
             break;
         default:
@@ -962,7 +988,12 @@ function handle_request (data) {
             handle_server_message(data.message);
             break;
         case 'room':
-            App.router.get('applicationController').setProperties({roomCode: data.code, roomLink: data.link});
+            var ac = App.router.get('applicationController');
+            ac.setProperties({roomCode: data.code, roomKey: data.key, roomLink: data.link});
+            // After a reconnect: members may have typed while the chair was away.
+            ac.get('clients').forEach(function(c) {
+                send_command('to_client', {client: c, content: {command: "resend"}});
+            });
             break;
         case 'room_error':
             alert(('_room_error_' + data.message).loc());
@@ -1056,5 +1087,91 @@ function print_ballots(setup, title) {
 
 window.addEventListener('message', messageHandler, false);
 App.initialize();
+setInterval(save_vote, 2000);
+var member = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
+if (member && !params.get('name')) {
+    App.router.get('applicationController').set('userName', member.name);
+    if (params.get('join') && params.get('join') == member.code.toLowerCase())
+        params.set('name', member.name);
+}
 if (params.get('join') && params.get('name'))
     App.router.send('start', {context: 'client'});
+
+/* Keeping the chair's (or standalone) vote across closing the tab */
+
+function saved_vote_desc() {
+    var v = JSON.parse(localStorage.getItem(VOTE_KEY) || 'null');
+    return v ? v.setup.voteNo + ' (' + new Date(v.time).toLocaleString() + ')' : null;
+}
+
+var last_saved = null;
+function save_vote() {
+    var ac = App.router.get('applicationController');
+    var mode = ac.get('appMode');
+    if ((mode != 'server' && mode != 'standalone') || !ac.get('appState')) return;
+    var vsc = App.router.get('voteSetupController');
+    var vrc = App.router.get('voteRunningController');
+    var v = {
+        mode: mode, state: ac.get('appState'), userName: ac.get('userName'),
+        room: {code: ac.get('roomCode'), key: ac.get('roomKey')},
+        clients: ac.get('clients').map(function(c) { return {sid: c.sid, name: c.name}; }),
+        setup: STVDataSetup.fromGUI(vsc), shuffled: vsc.get('shuffled'),
+        groups: vrc.get('pileGroups').map(function(g) {
+            return g.map(function(pile) {
+                var p = STVDataPile.fromGUI(pile);
+                p.client = pile.client ? pile.client.sid : null;
+                return p;
+            });
+        }),
+        report: vrc.get('report'),
+        mandates: vrc.get('mandates').map(function(m) { return m.getProperties('name', 'gender', 'score', 'first_score', 'is_null'); }),
+        ballots_printed: vrc.get('ballots_printed'), protocol_printed: vrc.get('protocol_printed'),
+    };
+    var json = JSON.stringify(v);
+    if (json != last_saved) {
+        last_saved = json;
+        v.time = Date.now();
+        localStorage.setItem(VOTE_KEY, JSON.stringify(v));
+    }
+}
+
+function restore_vote(v) {
+    var ac = App.router.get('applicationController');
+    var vsc = App.router.get('voteSetupController');
+    var vrc = App.router.get('voteRunningController');
+    var s = v.setup;
+    vsc.setProperties({voteNo: s.voteNo, mandateCount: s.mandateCount, ballotCount: s.ballotCount,
+        m_max: s.m_max, f_max: s.f_max, orderedCount: s.orderedCount, candidateCount: s.candidateCount, shuffled: v.shuffled});
+    var genders = vsc.get('genders');
+    vsc.set('candidates', Candidates.create({content: s.candidates.map(function(c, i) {
+        var cand = Candidate.create({name: c.name, gender: genders.findProperty('code', c.gender) || genders[0], index: i});
+        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a) { return Em.Object.create({accepted: a}); }));
+        return cand;
+    })}));
+    vsc.set('gconstraints', GConstraints.create({content: s.gconstraints.map(STVDataGConstraint.toGUI).concat([GConstraint.create()])}));
+
+    var clients = {};
+    ac.get('clients').clear();
+    ac.get('clients').pushObjects(v.clients.map(function(c) { return clients[c.sid] = Client.create(c); }));
+    vrc.get('pileGroups').clear();
+    vrc.get('pileGroups').pushObjects(v.groups.map(function(g) {
+        return PileGroup.create({content: g.map(function(p) {
+            var pile = STVDataPile.toGUI(p);
+            pile.set('client', clients[p.client] || null);
+            pile.newBallotsCreator();
+            return pile;
+        })});
+    }));
+    vrc.setProperties({report: v.report, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed});
+    vrc.get('mandates').clear();
+    vrc.get('mandates').pushObjects(v.mandates.map(function(m) { return Em.Object.create(m); }));
+    ac.setProperties({userName: v.userName, appMode: v.mode, appState: v.state});
+    var tc = App.router.get('typingController');
+    tc.set('currentPileCaption', tc.get('pilesCaptions')[0]);
+
+    if (v.mode == 'server') {
+        ac.setProperties({joinCode: v.room.code});
+        send_command('start_server', v.room);
+    }
+    App.router.transitionTo(v.state == 1 ? 'voteSetup' : 'voteRunning');
+}
