@@ -871,7 +871,7 @@ App.Router = Em.Router.extend({
             route: '/server_start',
             enter: function(router) {
                 console.log('Starting server');
-                send_command("start_server", {code: router.get('applicationController').get('joinCode')});
+                send_command("start_server", {code: ''});
             },
             redirectsTo: 'voteSetup'
         }),

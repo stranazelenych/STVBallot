@@ -372,24 +372,10 @@ func openBrowser(u string) {
 }
 
 func main() {
-	port := flag.Int("port", 42424, "TCP port, na kterém program poslouchá")
-	hosted := flag.Bool("hosted", false, "běh na serveru za webovým serverem, poslouchá jen na localhost")
-	addr := flag.String("addr", "", "adresa, na které program poslouchá, např. :42424 v kontejneru")
-	open := flag.Bool("open", true, "otevřít prohlížeč (místní režim)")
-	flag.CommandLine.SetOutput(io.Discard) // its messages are in English
-	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Použití: %s [volby]\n", os.Args[0])
-		flag.VisitAll(func(f *flag.Flag) {
-			def := map[string]string{"true": "ano", "false": "ne"}[f.DefValue]
-			if def == "" {
-				def = f.DefValue
-			}
-			if def != "" {
-				def = " (výchozí " + def + ")"
-			}
-			fmt.Fprintf(os.Stderr, "  -%s\n    \t%s%s\n", f.Name, f.Usage, def)
-		})
-	}
+	port := flag.Int("port", 42424, "TCP port to listen on")
+	hosted := flag.Bool("hosted", false, "run on a server behind a web server, listening on localhost only")
+	addr := flag.String("addr", "", "address to listen on, e.g. :42424 in a container")
+	open := flag.Bool("open", true, "open the browser (local mode)")
 	flag.Parse()
 
 	h := &hub{hosted: *hosted, port: *port, rooms: map[string]*room{}, fails: map[string]int{}, lastUsed: time.Now()}

@@ -228,7 +228,6 @@
        <div class="centeredVerticalWide">{{t "_Election code"}}: <b>{{App.router.applicationController.linkCode}}</b></div>
        <button class="centeredVertical" {{ action joinLink }} {{bindAttr disabled="btnState"}}>{{t "_Join as member"}}</button>
        {{else}}
-       <div class="centeredVerticalWide">{{t "_Election code"}}: {{view Em.TextField valueBinding="joinCode"}}<br><small>{{t "_Election code hint"}}</small></div>
        {{#each btn in buttons}}
            <button class="centeredVertical" {{ action start btn.ba }} {{bindAttr disabled="btnState"}} >{{ btn.desc }}</button>
        {{/each}}

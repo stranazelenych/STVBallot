@@ -2,13 +2,12 @@
 
 ### Zahájení
 
-Předseda vyplní své jméno, případně si zvolí kód volby (např. `praha-2026`,
-jinak se vytvoří sám, např. `lipa-472`) a stiskne *Předseda komise*. V levém
-panelu se objeví kód volby a odkaz pro členy komise, které jim předseda pošle
-nebo přečte.
+Předseda vyplní své jméno a stiskne *Předseda komise*. Kód volby se vytvoří
+sám (např. `lipa-472`). V levém panelu se objeví kód volby a odkaz pro členy
+komise, které jim předseda pošle nebo přečte.
 
 V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
-počítači. Na serveru nesmí kód patřit jiné právě probíhající volbě.
+počítači.
 
 Rozpracovaná volba se ukládá v prohlížeči předsedy. Pokud předseda okno
 omylem zavře, otevře aplikaci znovu ve stejném prohlížeči a na úvodní obrazovce
