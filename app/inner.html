@@ -229,10 +229,13 @@
            <button class="centeredVertical" {{ action start btn.ba }} {{bindAttr disabled="btnState"}} >{{ btn.desc }}</button>
        {{/each}}
        {{#if App.router.applicationController.savedVote}}
-           <div class="centeredVertical saved_vote">
-               <button {{ action restore }}>{{t "_Restore vote"}} {{App.router.applicationController.savedVote}}</button>
+           <div class="saved saved_vote">
+               <button {{ action restore }}>{{App.router.applicationController.savedVote}}</button>
                <button {{ action deleteSaved }}>{{t "_Delete vote"}}</button>
            </div>
+       {{/if}}
+       {{#if App.router.applicationController.savedMember}}
+           <div class="saved"><button {{ action rejoin }}>{{App.router.applicationController.savedMember}}</button></div>
        {{/if}}
     </script>
     <script  data-template-name="application" type="text/x-handlebars">
@@ -247,7 +250,7 @@
             <div id="popup"><div class="popup_msg">{{ popup_msg }}</div>
             <div class="popup_ctrls">
                 <button onclick="document.getElementById('popup').style.display='none';document.getElementById('black_overlay').style.display='none'">{{t "_Cancel"}}</button>
-                <button {{ action popupAct }}>OK</button>
+                <button {{ action popupAct }}>{{ popup_ok }}</button>
             </div>
             </div>
         </div>

@@ -17,7 +17,7 @@
  * under the License.
  */
 var App = Em.Application.create();
-var VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member';
+var VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member', NAME_KEY = 'stvballot-name';
 // Saved data is kept for a week.
 [VOTE_KEY, MEMBER_KEY].forEach(function(k) {
     var v = JSON.parse(localStorage.getItem(k) || 'null');
@@ -252,13 +252,15 @@ Client = Em.Object.extend({
 App.ApplicationController = Em.Controller.extend({
     appState: null, // 0: setup, 1: vote spec, 2: vote running, 3: vote finished
     appMode: null,
-    userName: params.get('name') || '',
+    userName: params.get('name') || localStorage.getItem(NAME_KEY) || '',
     joinCode: params.get('join') || '',
     roomCode: null,
     roomKey: null,
     roomLink: null,
     roomPort: null,
     savedVote: saved_vote_desc(),
+    savedMember: saved_member_desc(),
+    popup_ok: 'OK',
     tabs: null,
     clients: null, //TODO diconnect clients manually in appState 0
     popup_msg: null,
@@ -531,6 +533,7 @@ App.Router = Em.Router.extend({
             route: '/modeSetup',
             start: function(router, mode){
                 if (mode.context != 'client') localStorage.removeItem(VOTE_KEY);
+                localStorage.setItem(NAME_KEY, router.get('applicationController').get('userName'));
                 router.get('applicationController').set('appMode', mode.context);
                 router.get('applicationController').set('appState', 1);
                 if (mode.context == 'client') {
@@ -546,9 +549,16 @@ App.Router = Em.Router.extend({
             restore: function(router) {
                 restore_vote(JSON.parse(localStorage.getItem(VOTE_KEY)));
             },
+            rejoin: function(router) {
+                var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
+                router.get('applicationController').setProperties({userName: m.name, joinCode: m.code});
+                router.send('start', {context: 'client'});
+            },
             deleteSaved: function(router) {
                 var ac = router.get('applicationController');
-                ac.set('popup_msg', "_Really delete saved vote?".loc());
+                var v = JSON.parse(localStorage.getItem(VOTE_KEY));
+                ac.set('popup_msg', fill("_Really delete saved vote?".loc(), {name: v.setup.voteNo, date: format_time(v.time)}));
+                ac.set('popup_ok', "_Delete vote confirm".loc());
                 ac.set('popup_action', function() {
                     localStorage.removeItem(VOTE_KEY);
                     ac.set('savedVote', null);
@@ -760,6 +770,7 @@ App.Router = Em.Router.extend({
             clearTable: function(router) {
                 var ac = router.get('applicationController');
                 ac.set('popup_msg', "_Really clear this pile?".loc());
+                ac.set('popup_ok', 'OK');
                 ac.set('popup_action', function() {
                     router.get('typingController').get('currentPile').get('ballots').clear();
                 });
@@ -1115,9 +1126,22 @@ if (params.get('join') && params.get('name'))
 
 /* Keeping the chair's (or standalone) vote across closing the tab */
 
+function fill(text, values) {
+    return text.replace(/\{(\w+)\}/g, function(m, k) { return values[k]; });
+}
+
+function format_time(t) {
+    return new Date(t).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+}
+
 function saved_vote_desc() {
     var v = JSON.parse(localStorage.getItem(VOTE_KEY) || 'null');
-    return v ? v.setup.voteNo + ' (' + new Date(v.time).toLocaleString() + ')' : null;
+    return v ? fill(('_Restore vote ' + v.mode).loc(), {name: v.setup.voteNo, date: format_time(v.time)}) : null;
+}
+
+function saved_member_desc() {
+    var m = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
+    return m ? fill('_Rejoin as member'.loc(), {code: m.code, name: m.name}) : null;
 }
 
 var last_saved = null;
