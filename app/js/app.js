@@ -149,6 +149,10 @@ Pile = Em.Object.extend({
     progress: function () {
         return this.get('ballots').content.length - 1;
     }.property('ballots', 'ballots.@each'),
+    progressTitle: function () {
+        var n = this.get('progress');
+        return fill((n == 1 ? '_counted one' : n >= 2 && n <= 4 ? '_counted few' : '_counted many').loc(), {n: n});
+    }.property('progress'),
     progressstyle: function () {
         var ccount = App.router.get('applicationController').get('clients').content.length || 1;
         var total = App.router.get('voteSetupController').get('ballotCount');
@@ -220,6 +224,12 @@ PileGroup = Em.ArrayProxy.extend({
             return {status: "partial", message: "_Partial".loc()};
         }
     }.property('content.@each.pileClosed'),
+    statusTitle: function() {
+        var s = this.get('crosscheckstatus');
+        if (s.status == 'ok') return '_Piles same'.loc();
+        if (s.status == 'error') return fill('_Piles differ'.loc(), {n: s.positions.length});
+        return s.message;
+    }.property('crosscheckstatus'),
     statusimg: function() {
         var s = this.get('crosscheckstatus');
         switch (s.status) {
@@ -711,6 +721,18 @@ App.Router = Em.Router.extend({
                         });
                     }
                 });
+            },
+            confirmClose: function(router) {
+                var ac = router.get('applicationController');
+                var open = router.get('voteRunningController').get('pileGroups').filter(function(g) {
+                    return g.get('crosscheckstatus').status != 'ok';
+                }).length;
+                ac.set('popup_msg', "_Really close counting?".loc() + (open ? ' ' + fill("_Unchecked piles".loc(), {n: open}) : ''));
+                ac.set('popup_ok', "_Close counting".loc());
+                ac.set('popup_cancel', "_Continue typing".loc());
+                ac.set('popup_action', function() { router.send('runSTV'); });
+                document.getElementById('black_overlay').style.display='block';
+                document.getElementById('popup').style.display='block';
             },
             cancelVote: function(router) {
                 var ac = router.get('applicationController');

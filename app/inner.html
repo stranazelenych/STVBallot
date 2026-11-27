@@ -122,7 +122,7 @@
            <div class="done_pane btnfixedbr">
                <button style="min-width: 120px;" class="btn" title="{{t "_Import_tip"}}" {{ action import }}>{{t "_Import"}}</button>
                <button style="min-width: 120px; max-width: 16em;" class="btn" {{ action done }}{{bindAttr disabled="currentPile.pileClosed"}}>{{t "_Done"}}</button>
-               <button style="min-width: 120px;" class="btn" {{ action print }}{{bindAttr disabled="currentPile.pileOpened"}}>{{t "_Export protocol"}}</button>
+               <button style="min-width: 120px;" class="btn" title="{{t "_Export piles_tip"}}" {{ action print }}{{bindAttr disabled="currentPile.pileOpened"}}>{{t "_Export protocol"}}</button>
            </div>
        </div>
     </script>
@@ -130,7 +130,7 @@
        {{#if isRunning}}
         <h2>{{t "_Vote Running"}}</h2>
        <div class="vote_control">
-       <button class="btn btnfixedbr" {{ action runSTV }}{{bindAttr disabled="cantClose"}}>{{t "_Close counting"}}</button>
+       <button class="btn btnfixedbr" title="{{t "_Close counting_tip"}}" {{ action confirmClose }}{{bindAttr disabled="cantClose"}}>{{t "_Close counting"}}</button>
        <br/>
        </div>
 
@@ -147,13 +147,13 @@
             <td>{{g}}</td>
            {{#each p in g}}
             <td>
-                <div class="cprogrbr progress progress-striped active" {{bindAttr title="p.progress"}}>
+                <div class="cprogrbr progress progress-striped active" {{bindAttr title="p.progressTitle"}}>
                     <div class="bar" {{bindAttr style="p.progressstyle"}}></div>
                 </div>
             </td>
            {{/each}}
-            <td><img height="16" width="16" {{bindAttr title="g.crosscheckstatus.message"}} {{bindAttr src="g.statusimg"}}/></td>
-            <td><button {{action reopenAction g}}{{bindAttr disabled="g.openPiles"}}>{{t "_Reopen"}}</button></td>
+            <td><img height="16" width="16" {{bindAttr title="g.statusTitle"}} {{bindAttr src="g.statusimg"}}/></td>
+            <td><button title="{{t "_Reopen_tip"}}" {{action reopenAction g}}{{bindAttr disabled="g.openPiles"}}>{{t "_Reopen"}}</button></td>
            </tr>
        {{/each}}
        </table>
@@ -175,7 +175,7 @@
        <h4>{{t "_Counting report"}}</h4>
        <div class="report">{{{ report }}}</div>
 
-       <button {{ action exportProtocol }}{{bindAttr disabled="isRunning"}}>{{t "_Export protocol"}}</button>
+       <button title="{{t "_Export protocol_tip"}}" {{ action exportProtocol }}{{bindAttr disabled="isRunning"}}>{{t "_Export protocol"}}</button>
        <button {{ action exportOstv }}>{{t "_Export to OpenSTV"}}</button>
        <button {{ action exportCase }}>{{t "_Export to JSON"}}</button>
        <button class="btn btnfixedbr" title="{{t "_Available after exporting protocol"}}" {{ action resetAll }}{{bindAttr disabled="cantReset"}}>{{t "_Prepare new vote"}}</button>
