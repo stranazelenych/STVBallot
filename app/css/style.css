@@ -300,3 +300,4 @@ h4 { font-size: larger; text-align: center;}
 .gconstraint input {text-align: right;}
 .done_pane {display: flex; align-items: flex-end; gap: 0.5em;}
 .manual_link {position: fixed; top: 6px; right: 12px; font-size: small; z-index: 10;}
+.close_note {position: fixed; bottom: 60px; right: 12px; max-width: 16em; text-align: right; font-size: small; color: #B00;}

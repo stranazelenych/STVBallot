@@ -98,7 +98,7 @@ Ember.STRINGS = {
     '_Piles differ'               : 'Hromádky se od sebe liší (lišících se hlasů: {n})',
     '_Close counting_tip'         : 'Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu otevřít.',
     '_Really close counting?'     : 'Opravdu uzavřít sčítání? Výsledek se spočítá z hlavních hromádek a hromádky už nepůjde opravit ani znovu otevřít.',
-    '_Unchecked piles'            : 'Pozor, počet hromádek, které ještě nesvítí zeleně: {n}.',
+    '_Close note'                 : 'Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.',
     '_Export piles_tip'           : 'Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali.',
     '_Export protocol_tip'        : 'Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.',
     '_Cancel counting'            : 'Zpět k nastavení volby',

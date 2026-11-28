@@ -466,13 +466,12 @@ App.VoteRunningController = Em.Controller.extend({
     isRunning: function() {
         return this.get('appState') == 2 ? "disabled" : false;
     }.property('appState'),
+    // Only when every pile was typed twice the same.
     cantClose: function() {
-        return false; // TODO
-        return this.get('appState') == 2 ?
-        (this.get('pileGroups').every(function(g){
-            return g.get('crosscheckstatus').status == "ok" || g.get('crosscheckstatus').status == "partial";
-        }) ? false : "disabled")
-        : "disabled";
+        var groups = this.get('pileGroups');
+        return this.get('appState') == 2 && groups.get('length') > 0 && groups.every(function(g) {
+            return g.get('crosscheckstatus').status == "ok";
+        }) ? false : "disabled";
     }.property('appState', 'pileGroups.@each.crosscheckstatus'),
     cantReset: function() {
         return this.get('protocol_printed') ? false : "disabled";
@@ -724,10 +723,7 @@ App.Router = Em.Router.extend({
             },
             confirmClose: function(router) {
                 var ac = router.get('applicationController');
-                var open = router.get('voteRunningController').get('pileGroups').filter(function(g) {
-                    return g.get('crosscheckstatus').status != 'ok';
-                }).length;
-                ac.set('popup_msg', "_Really close counting?".loc() + (open ? ' ' + fill("_Unchecked piles".loc(), {n: open}) : ''));
+                ac.set('popup_msg', "_Really close counting?".loc());
                 ac.set('popup_ok', "_Close counting".loc());
                 ac.set('popup_cancel', "_Continue typing".loc());
                 ac.set('popup_action', function() { router.send('runSTV'); });

@@ -131,6 +131,7 @@
         <h2>{{t "_Vote Running"}}</h2>
        <div class="vote_control">
        <button class="btn btnfixedbr" title="{{t "_Close counting_tip"}}" {{ action confirmClose }}{{bindAttr disabled="cantClose"}}>{{t "_Close counting"}}</button>
+       {{#if cantClose}}<p class="close_note">{{t "_Close note"}}</p>{{/if}}
        <br/>
        </div>
 
