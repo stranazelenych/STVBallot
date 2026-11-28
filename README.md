@@ -8,6 +8,13 @@ the chair's and the members' browsers.
 Build it with Go 1.22 or newer: `go build -o stvballot`, or `make dist` for
 Linux, Windows and macOS binaries in `dist/`.
 
+Tests
+-----
+
+`make test` counts the elections in `test/*.json` and compares the results
+with the expected ones. It needs Node.js; `node test.js case.json >
+protocol.html` in `test/` also writes the protocol of one case.
+
 Local network
 -------------
 

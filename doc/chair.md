@@ -93,5 +93,5 @@ Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých míst.
 
 - *Export protokolu*: umožňuje uložit zprávu o výpočtu jako HTML soubor.
 - *Export do OpenSTV*: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.
-- *Export do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu a [další zpracování](cli.html). Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
+- *Export do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v *Jednoduché volbě bez komise* ho lze načíst tlačítkem *Načíst volbu ze souboru JSON* a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
 - *Přejít k nové volbě*: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka *Export protokolu*.

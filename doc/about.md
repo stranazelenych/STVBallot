@@ -6,7 +6,7 @@ STVBallot má tři základní způsoby užití:
 1. *Předseda komise*: V tomto módu se nastavují jména kandidátů, vlastnosti volby, pomocí instancí běžících v módu *Člen komise* se načítají hlasovací lístky a provede finální výpočet výsledků volby
 1. *Jednoduchá volba bez komise*: Zjednodušený mód, ve kterém nedochází k síťové komunikaci. V aplikaci lze všechno jak nastavit, tak zadat lístky a spustit finální výpočet.
 
-[Další možností](cli.html) je spuštění výpočtu pro hlasovací lístky zadané v datovém souboru z příkazové řádky.
+Volbu uloženou tlačítkem *Export do JSONu* lze v *Jednoduché volbě bez komise* načíst tlačítkem *Načíst volbu ze souboru JSON* a znovu spočítat.
 
 Pro zájemce jsou ke stažení <a href="https://github.com/losomo/STVBallot" target="_blank">zdrojové kódy aplikace</a>
 
