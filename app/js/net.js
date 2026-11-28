@@ -97,8 +97,12 @@ var net = (function() {
 
     // Leaves the election: no more reconnecting.
     function stop() {
+        var es = member_es;
         join_try++;
-        [chair_es, member_es].forEach(function(es) { if (es) es.close(); });
+        if (chair_es) chair_es.close();
+        // A phone's closed stream can take minutes to notice, so say it.
+        if (member_id !== null) post('from=' + member_id, {command: 'left'});
+        sending.then(function() { if (es) es.close(); });
         chair_es = member_es = member_id = null;
     }
 

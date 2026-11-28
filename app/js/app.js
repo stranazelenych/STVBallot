@@ -860,7 +860,7 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
     typing() {
         const piles = typingPiles(), p = currentPile();
         if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
-            <p class="muted">Předseda komise ještě volbu nezahájil.</p>
+            <div class="muted">Předseda komise ještě volbu nezahájil.${tip('Předseda musí volbu nastavit a spustit. Pokud jste si již v\u00a0komisi hlasy rozdělili na hromádky, nemáte nyní nic na práci.')}</div>
             ${S.mode == 'client' ? `<p>Kód volby: <b>${esc(S.joinCode)}</b></p>
                 ${S.status && S.status != 'connected' ? `<p class="status">${STATUS[S.status]}</p>` : ''}` + field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
                 `<div class="buttons">${btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary')} ${btn('leave', 'Odejít z volby', '', 'secondary')}</div>` : ''}</section>`;
