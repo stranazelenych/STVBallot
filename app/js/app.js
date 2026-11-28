@@ -510,6 +510,16 @@ const actions = {
                   content: printBallots(setupData(), 'Volba: ' + S.setup.voteNo), print: true});
         S.ballots_printed = true;
     },
+    async toStart() {
+        if (!await confirmDialog(S.mode == 'server'
+                ? 'Opravdu zahodit tuto volbu? Připojení členové komise budou odpojeni a kód i odkaz přestanou platit.'
+                : 'Opravdu zahodit nastavení této volby?', 'Zahodit volbu', 'Pokračovat v nastavení')) return;
+        for (const c of S.clients) net.toClient(c.sid, {command: 'disconnect'});
+        net.stop();
+        localStorage.removeItem(VOTE_KEY);
+        Object.assign(S, {mode: null, phase: 0, room: null, clients: [], setup: newSetup()});
+        go('start');
+    },
     async cancelVote() {
         if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou a členové komise budou čekat, až volbu znovu zahájíte.',
                                  'Zahodit sčítání', 'Pokračovat v zadávání')) return;
@@ -730,7 +740,8 @@ const views = {
 Pokud kandidátka kandiduje jen na první místopředsedkyni (spolupředsedové jsou již zvoleni), zaškrtneme políčko pod jedničkou a ostatní necháme volná, pokud kandiduje jen na řadovou členku PSZ, kteří se volí bez pořadí, zaškrtneme jen políčko pod „Ost.“, pokud kandiduje na všechny pozice, zaškrtneme všechna políčka.`)}</h3>
             <span class="pos">${om && s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
             `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'Ost.'}</span>`).join('') : ''}</span></div>`;
-        return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
+        return (S.mode == 'server' ? '' : tabs()) + `<div class="headline"><h2>Parametry volby</h2>
+            ${'<span class="nobr">' + btn('toStart', 'Zpět na úvodní obrazovku', '', 'secondary') + tip('Zahodí tuto volbu a vrátí vás na úvodní obrazovku, např. abyste mohli založit volbu s novým kódem.') + '</span>'}</div>
         <div class="setup">
             <div class="stack">${S.mode == 'server' ? membersPanel() : ''}<section class="card">
                 ${field('setup.voteNo', 'Označení volby', 'Libovolný název volby. Objeví se v protokolu, na příklad: „Volba členů ÚRK“.')}

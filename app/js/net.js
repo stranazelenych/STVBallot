@@ -32,7 +32,7 @@ var net = (function() {
                     on.client(m.msg);
                 };
                 es.onerror = function() {
-                    if (es.readyState == EventSource.CLOSED)
+                    if (es.readyState == EventSource.CLOSED && es == chair_es)
                         setTimeout(function() { start(room); }, 3000);
                 };
                 on.room(room);
@@ -93,9 +93,16 @@ var net = (function() {
         };
     }
 
+    // Leaves the election: no more reconnecting.
+    function stop() {
+        if (chair_es) chair_es.close();
+        chair_es = null;
+    }
+
     return {
         on: on,
         start: start,
+        stop: stop,
         join: join,
         toClient: function(sid, msg) { post('to=' + sid, msg); },
         toServer: function(msg) { post('from=' + member_id, msg); },
