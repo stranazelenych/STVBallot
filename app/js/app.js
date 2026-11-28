@@ -703,8 +703,9 @@ const views = {
             const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}" value="${esc(c[k])}">`;
             return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
         }).join('');
-        const positions = om ? `<div class="crow head"><span></span><span></span><span class="pos">${s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
-            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>` : '';
+        const head = `<div class="crow head"><h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
+            <span class="pos">${om && s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
+            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>`;
         return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
         <div class="setup">
             <div class="stack">${S.mode == 'server' ? membersPanel() : ''}<section class="card">
@@ -720,14 +721,14 @@ const views = {
                 ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
             </section></div>
             <section class="card">
-                <h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
-                <div class="candidates">${positions}${s.candidates.map((c, i) => `<div class="crow">
+                <div class="candidates">${head}${s.candidates.map((c, i) => `<div class="crow">
                     <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" value="${esc(c.name)}" aria-label="Jméno kandidáta">
                     <select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
                         ${[['', '–'], ['F', 'Žena'], ['M', 'Muž']].map(([v, t]) => `<option value="${v}" ${c.gender == v ? 'selected' : ''}>${t}</option>`).join('')}
                     </select>
                     <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, om)}" data-bind="setup.candidates.${i}.positions.${j}" ${a ? 'checked' : ''}>`).join('')}</span>
                 </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
+                ${om && s.candidates.length ? '<p class="poshint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>' : ''}
                 <div class="split">
                     <div>${btn('shuffle', 'Zamíchat kandidáty', `title="Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje." ${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary')}
                         ${s.shuffled ? '' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
