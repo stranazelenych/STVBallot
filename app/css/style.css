@@ -187,15 +187,16 @@ input.tiny { width: 3.2rem; min-height: 2.2rem; padding: .2rem .4rem; text-align
     .setup { grid-template-columns: minmax(0, 1fr); }
     .constraint { white-space: normal; }
 }
-.candidates { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
+.candidates { display: grid; grid-template-columns: minmax(max-content, 1fr); gap: .4rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
 .crow { display: flex; gap: .5rem; align-items: center; }
-.crow input[type=text] { flex: 1; min-width: 0; width: 0; }
+.crow input[type=text] { flex: 1; min-width: 5rem; width: 0; }
 .crow .pos { display: flex; gap: .3rem; }
 .crow .pos input { margin: 0; }
 .crow.head .pos span { width: 1.3rem; text-align: center; font-size: .75rem; color: var(--muted); }
-.crow.head > span:first-child { flex: 1; width: 0; }
-.crow select { width: 6.3rem; }
-.crow.head > span:nth-child(2) { width: 6.3rem; }
+.crow.head { position: sticky; top: 0; z-index: 1; background: var(--card); }
+.crow.head > span:first-child { flex: 1; min-width: 5rem; }
+.crow select { width: 5.5rem; }
+.crow.head > span:nth-child(2) { width: 5.5rem; }
 .split { display: flex; justify-content: space-between; gap: 1rem; }
 .split > div { max-width: 16rem; }
 .right { text-align: right; margin-left: auto; }

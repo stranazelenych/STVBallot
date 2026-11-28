@@ -721,8 +721,7 @@ const views = {
             </section></div>
             <section class="card">
                 <h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
-                ${positions}
-                <div class="candidates">${s.candidates.map((c, i) => `<div class="crow">
+                <div class="candidates">${positions}${s.candidates.map((c, i) => `<div class="crow">
                     <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" value="${esc(c.name)}" aria-label="Jméno kandidáta">
                     <select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
                         ${[['', '–'], ['F', 'Žena'], ['M', 'Muž']].map(([v, t]) => `<option value="${v}" ${c.gender == v ? 'selected' : ''}>${t}</option>`).join('')}
