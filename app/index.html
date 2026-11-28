@@ -42,7 +42,7 @@
         <span>
           <label for="start-name">Zadejte své jméno</label><help-tip>Pod tímto jménem vás uvidí předseda komise.</help-tip>
         </span>
-        <input type="text" id="start-name" data-bind="name" autocomplete="name">
+        <input type="text" id="start-name" required data-bind="name" autocomplete="name">
       </div>
 
       <div class="choices">
@@ -95,13 +95,13 @@
         <span>
           <label for="connect-name">Vaše jméno</label><help-tip>Pod tímto jménem vás uvidí předseda komise.</help-tip>
         </span>
-        <input type="text" id="connect-name" data-bind="name" autocomplete="name">
+        <input type="text" id="connect-name" required data-bind="name" autocomplete="name">
       </div>
       <div class="field">
         <span>
           <label for="joinCode">Kód volby</label><help-tip>Kód vám sdělí předseda komise.</help-tip>
         </span>
-        <input type="text" id="joinCode" data-bind="joinCode" autocapitalize="none">
+        <input type="text" id="joinCode" required data-bind="joinCode" autocapitalize="none">
       </div>
       <div class="field" data-if="found">
         <span>
@@ -138,7 +138,7 @@
           <span>
             <label for="waiting-name">Vaše jméno</label><help-tip>Pod tímto jménem vás vidí předseda komise.</help-tip>
           </span>
-          <input type="text" id="waiting-name" data-bind="name" autocomplete="name">
+          <input type="text" id="waiting-name" required data-bind="name" autocomplete="name">
         </div>
         <div class="buttons">
           <button class="btn secondary" data-action="rename" data-disabled="noName">Změnit jméno</button>
@@ -197,19 +197,19 @@
               <span>
                 <label for="voteNo">Označení volby</label><help-tip>Libovolný název volby. Objeví se v protokolu, na příklad: „Volba členů ÚRK“.</help-tip>
               </span>
-              <input type="text" id="voteNo" data-bind="setup.voteNo">
+              <input type="text" id="voteNo" required data-bind="setup.voteNo">
             </div>
             <div class="field">
               <span>
                 <label for="candidateCount">Počet kandidátů</label><help-tip>Kolik lidí v této volbě kandiduje. Určuje počet řádků v seznamu kandidátů.</help-tip>
               </span>
-              <input type="text" id="candidateCount" data-bind="setup.candidateCount" inputmode="numeric">
+              <input type="text" id="candidateCount" data-bind="setup.candidateCount" inputmode="numeric" required pattern="[1-9][0-9]*">
             </div>
             <div class="field">
               <span>
                 <label for="mandateCount">Počet mandátů</label><help-tip>Kolik lidí má být zvoleno.</help-tip>
               </span>
-              <input type="text" id="mandateCount" data-bind="setup.mandateCount" inputmode="numeric">
+              <input type="text" id="mandateCount" data-bind="setup.mandateCount" inputmode="numeric" required pattern="[1-9][0-9]*">
             </div>
             <div class="field">
               <span>
@@ -219,7 +219,7 @@
                   zda jich je méně nebo více.
                 </help-tip>
               </span>
-              <input type="text" id="ballotCount" data-bind="setup.ballotCount" inputmode="numeric">
+              <input type="text" id="ballotCount" data-bind="setup.ballotCount" inputmode="numeric" required pattern="[1-9][0-9]*">
             </div>
             <div class="field">
               <span>
@@ -228,7 +228,7 @@
                   pro ženy se neuplatňuje. Vyžaduje vyplněné pohlaví všech kandidátů.
                 </help-tip>
               </span>
-              <input type="text" id="m_max" data-bind="setup.m_max" inputmode="numeric">
+              <input type="text" id="m_max" data-bind="setup.m_max" inputmode="numeric" pattern="[0-9]*">
             </div>
             <div class="field">
               <span>
@@ -239,7 +239,7 @@
                   vyplněné pohlaví všech kandidátů.
                 </help-tip>
               </span>
-              <input type="text" id="f_max" data-bind="setup.f_max" inputmode="numeric">
+              <input type="text" id="f_max" data-bind="setup.f_max" inputmode="numeric" pattern="[0-9]*">
             </div>
             <div class="field">
               <span>
@@ -254,7 +254,7 @@
                     mandátů.</p>
                 </help-tip>
               </span>
-              <input type="text" id="orderedCount" data-bind="setup.orderedCount" inputmode="numeric">
+              <input type="text" id="orderedCount" data-bind="setup.orderedCount" inputmode="numeric" pattern="[0-9]*">
             </div>
 
             <div class="constraints">

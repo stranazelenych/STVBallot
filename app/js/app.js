@@ -818,7 +818,7 @@ const lists = {
         || '<li class="muted">zatím nikdo</li>',
 
     constraints: () => S.setup.gconstraints.map((c, i) => {
-        const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}">`;
+        const box = k => `<input type="text" inputmode="numeric" pattern="[0-9]*" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}">`;
         return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
     }).join(''),
 
@@ -828,8 +828,8 @@ const lists = {
     },
 
     candidates: () => S.setup.candidates.map((c, i) => `<div class="crow">
-        <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" aria-label="Jméno kandidáta">
-        ${usesGender() ? `<select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
+        <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" aria-label="Jméno kandidáta" required>
+        ${usesGender() ? `<select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví" required>
             <option value="">–</option><option value="F">Žena</option><option value="M">Muž</option></select>` : '<span></span>'}
         <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, ordered())}" data-bind="setup.candidates.${i}.positions.${j}">`).join('')}</span>
     </div>`).join(''),

@@ -104,6 +104,9 @@ input[type=text]:focus, select:focus {
     outline: 3px solid color-mix(in srgb, var(--green) 35%, transparent);
     border-color: var(--green);
 }
+/* Filled wrongly, shown once the field was used */
+input:user-invalid, select:user-invalid { border-color: var(--red); }
+input:user-invalid:focus, select:user-invalid:focus { outline-color: color-mix(in srgb, var(--red) 35%, transparent); }
 input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green); }
 
 .field {
