@@ -805,8 +805,8 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
                 </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
                 ${om && s.candidates.length ? '<p class="poshint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>' : ''}
                 <div class="split">
-                    <div>${'<span class="nobr">' + btn('shuffle', 'Zamíchat kandidáty', `${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary') + tip('Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.') + '</span>'}
-                        ${s.shuffled ? '' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
+                    <div>${'<span class="nobr">' + btn('shuffle', 'Zamíchat kandidáty', `${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary') + tip('Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.\n\nPokud jste tlačítko zmáčkli omylem moc brzy, vylosujte pořadí kandidátů fyzicky například pomocí tahání jejich jmen z\u00a0klobouku. Omezení na jedno míchání je zde proto, aby se nemíchalo podruhé, pokud se vám první výsledek nelíbí.') + '</span>'}
+                        ${s.shuffled ? '<p class="note plain">Kandidáti již byli zamícháni.</p>' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
                     <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.') + '</span>'}
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
                         ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>

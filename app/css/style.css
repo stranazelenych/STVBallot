@@ -151,6 +151,7 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
 @media (prefers-color-scheme: dark) { .btn.primary { color: #0d160e; } }
 
 .note { font-size: .85rem; color: var(--red); margin: .4rem 0 0; }
+.note.plain { color: var(--text); }
 .hint { font-size: .85rem; color: var(--muted); }
 .banner { background: var(--green-soft); border-radius: 10px; padding: .6rem 1rem; }
 
