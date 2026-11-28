@@ -102,6 +102,8 @@ Ember.STRINGS = {
     '_Export protocol PDF'        : 'Export protokolu do PDF',
     '_Attached to minutes'        : 'Tento soubor se připojí k zápisu.',
     '_PDF hint'                   : 'V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).',
+    '_Import vote'                : 'Načíst volbu ze souboru JSON',
+    '_Import vote_tip'            : 'Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat.',
     '_Export piles_tip'           : 'Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali.',
     '_Export protocol_tip'        : 'Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.',
     '_Cancel counting'            : 'Zpět k nastavení volby',

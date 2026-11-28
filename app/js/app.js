@@ -636,6 +636,17 @@ App.Router = Em.Router.extend({
             shuffle: function(router) {
                 router.get('voteSetupController').shuffle();
             },
+            importVote: function(router) {
+                var chooser = document.createElement("input");
+                chooser.type = 'file';
+                chooser.accept = '.json';
+                chooser.addEventListener('change', function(evt) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) { import_vote(e.target.result); };
+                    reader.readAsText(evt.target.files[0]);
+                });
+                chooser.click();
+            },
             disconnect: function(router, clientEvent) {
                 var client = clientEvent.context;
                 console.log("Disconnect pressed:", client);
@@ -1283,20 +1294,8 @@ function save_vote() {
 
 function restore_vote(v) {
     var ac = App.router.get('applicationController');
-    var vsc = App.router.get('voteSetupController');
     var vrc = App.router.get('voteRunningController');
-    var s = v.setup;
-    vsc.setProperties({voteNo: s.voteNo, mandateCount: s.mandateCount, ballotCount: s.ballotCount,
-        m_max: s.m_max, f_max: s.f_max, orderedCount: s.orderedCount, candidateCount: s.candidateCount, shuffled: v.shuffled});
-    var genders = vsc.get('genders');
-    vsc.set('candidates', Candidates.create({content: s.candidates.map(function(c, i) {
-        var cand = Candidate.create({name: c.name, gender: genders.findProperty('code', c.gender) || genders[0], index: i});
-        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a, i) {
-            return Em.Object.create({accepted: a, title: position_title(i, s.orderedCount)});
-        }));
-        return cand;
-    })}));
-    vsc.set('gconstraints', GConstraints.create({content: s.gconstraints.map(STVDataGConstraint.toGUI).concat([GConstraint.create()])}));
+    setup_to_gui(v.setup, v.shuffled);
 
     var clients = {};
     ac.get('clients').clear();
@@ -1334,4 +1333,49 @@ function position_title(i, ordered) {
 // Like the server: "Bříza-822" is "briza822".
 function norm_code(c) {
     return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s-]/g, '');
+}
+
+// Fills the setup form from a saved or imported election.
+function setup_to_gui(s, shuffled) {
+    var vsc = App.router.get('voteSetupController');
+    vsc.setProperties({voteNo: s.voteNo, mandateCount: s.mandateCount, ballotCount: s.ballotCount,
+        m_max: s.m_max, f_max: s.f_max, orderedCount: s.orderedCount, candidateCount: s.candidateCount, shuffled: shuffled});
+    var genders = vsc.get('genders');
+    vsc.set('candidates', Candidates.create({content: s.candidates.map(function(c, i) {
+        var cand = Candidate.create({name: c.name, gender: genders.findProperty('code', c.gender) || genders[0], index: i});
+        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a, i) {
+            return Em.Object.create({accepted: a, title: position_title(i, s.orderedCount)});
+        }));
+        return cand;
+    })}));
+    vsc.set('gconstraints', GConstraints.create({content: s.gconstraints.map(STVDataGConstraint.toGUI).concat([GConstraint.create()])}));
+}
+
+// Loads an election from its JSON export or a test case: setup and ballots,
+// with both piles typed the same, ready to be counted again.
+function import_vote(text) {
+    var t = JSON.parse(text), ordered = parseInt(t.ordered) || 0, ballots = [];
+    for (var k in t.ballots_ab) {
+        for (var i = 0; i < t.ballots_ab[k]; i++) {
+            var entries = k[0] == '_' ? t.candidates.map(function() { return 0; }) : k.split(':').map(Number);
+            ballots.push(new STVDataBallot(k == '_invalid', k == '_empty', entries, true, false, ballots.length));
+        }
+    }
+    setup_to_gui({voteNo: t.name || 'Import', mandateCount: t.mandates, ballotCount: ballots.length,
+        m_max: t.m_max || '', f_max: t.f_max || '', orderedCount: ordered || '', candidateCount: t.candidates.length,
+        candidates: t.candidates.map(function(name, i) {
+            var ap = (t.acceptable_positions || [])[i];
+            return {name: name, gender: (t.genders || [])[i] || '',
+                    acceptable_positions: ap && ap.length ? ap : ordered ? new Array(ordered + 1).fill(true) : []};
+        }),
+        gconstraints: t.gconstraints || []}, true);
+    App.router.send('launch');
+    App.router.get('voteRunningController').get('pileGroups').forEach(function(g) {
+        g.forEach(function(pile) {
+            pile.set('ballots', Ballots.create({content: ballots.map(STVDataBallot.toGUI)}));
+            pile.newBallotsCreator();
+            pile.set('pileClosed', true);
+        });
+    });
+    App.router.transitionTo('voteRunning');
 }

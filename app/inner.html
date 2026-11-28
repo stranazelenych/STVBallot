@@ -230,6 +230,9 @@
                {{view Em.TextField valueBinding="c.mmax"}} {{t "_Max. women"}}
                {{view Em.TextField valueBinding="c.fmax"}}.
                </div>
+       {{#unless App.router.applicationController.isServerMode}}
+           <button class="btn import_vote" title="{{t "_Import vote_tip"}}" {{action importVote}}>{{t "_Import vote"}}</button>
+       {{/unless}}
            {{/each}}
        </div>
     </script>

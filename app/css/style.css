@@ -304,3 +304,4 @@ h4 { font-size: larger; text-align: center;}
 .exports {display: flex; gap: 1.5em; margin: 1em 0;}
 .exports small {font-size: small;}
 @media print {.noprint, #controls {display: none;}}
+.import_vote {margin-left: 30px;}
