@@ -639,8 +639,8 @@ function membersPanel() {
     const r = S.room;
     return `<aside class="panel card">
         ${r ? `<div class="code">Kód volby: <b>${esc(r.code)}</b></div>
-            <p class="linkrow">Odkaz pro členy komise: <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
-            ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}</p>
+            <p class="linkrow">${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz pro členy komise:', '', 'secondary small')}
+            <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a></p>
             ${r.port ? `<p class="hint">Pokud se členové komise nemohou připojit, má předseda komise nejspíše zapnutý firewall:
                 na jeho počítači je potřeba povolit příchozí spojení na port ${esc(r.port)}. Celá komise musí být připojená ke stejné wifi.
                 Veřejné wifi od sebe připojená zařízení někdy stíní, v takovém případě zkuste hotspot telefonu.</p>` : ''}`
