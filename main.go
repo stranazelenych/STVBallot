@@ -384,9 +384,6 @@ func main() {
 	mux := http.NewServeMux()
 	app, _ := fs.Sub(embedded, "app")
 	mux.Handle("/", http.FileServerFS(app))
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/parent.html?"+r.URL.RawQuery, http.StatusFound)
-	})
 	mux.HandleFunc("POST /room", h.create)
 	mux.HandleFunc("GET /room", h.exists)
 	mux.HandleFunc("GET /chair", func(w http.ResponseWriter, r *http.Request) {
@@ -421,7 +418,7 @@ func main() {
 	ln, err := net.Listen("tcp", *addr)
 	local := fmt.Sprintf("http://localhost:%d/", *port)
 	if err != nil && !*hosted && *open {
-		if resp, e := http.Get(local + "parent.html"); e == nil && resp.StatusCode == http.StatusOK {
+		if resp, e := http.Get(local + "index.html"); e == nil && resp.StatusCode == http.StatusOK {
 			openBrowser(local) // already running
 			return
 		}

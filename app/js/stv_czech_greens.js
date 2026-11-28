@@ -24,7 +24,7 @@ function STV(debug) {
 STV.prototype.validate = function(ballot) {
     if (ballot.invalid || ballot.empty) return "";
     var last = 0;
-    var sorted = ballot.entries.toArray();
+    var sorted = ballot.entries.slice();
     sorted = merge_sort(sorted, function(a,b){return STVDataSetup.parseNum(a) - STVDataSetup.parseNum(b)});
     for (var i = 0; i < sorted.length; i++) {
         var e = sorted[i];

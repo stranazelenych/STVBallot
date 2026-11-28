@@ -1,1383 +1,831 @@
-/*
- * Licensed to Václav Novák under one
- * or more contributor license agreements.  See the NOTICE file
- * distributed with this work for additional information
- * regarding copyright ownership. ElasticSearch licenses this
- * file to you under the Apache License, Version 2.0 (the
- * "License"); you may not use this file except in compliance
- * with the License.  You may obtain a copy of the License at
- *
- *    http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing,
- * software distributed under the License is distributed on an
- * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
- * KIND, either express or implied.  See the License for the
- * specific language governing permissions and limitations
- * under the License.
- */
-var App = Em.Application.create();
-var VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member', NAME_KEY = 'stvballot-name';
-// Saved data is kept for a week.
-[VOTE_KEY, MEMBER_KEY].forEach(function(k) {
-    var v = JSON.parse(localStorage.getItem(k) || 'null');
-    if (v && !(Date.now() - v.time < 7 * 24 * 3600 * 1000)) localStorage.removeItem(k);
-});
-var params = new URLSearchParams(window.parent.location.search);
-var stv = new STV();
+// STV Ballot user interface: one state object, screens rendered from
+// templates, and handlers found through data-action and data-bind attributes.
+'use strict';
 
-/*   MODELS  */
-Candidates = Em.ArrayProxy.extend({});
+const VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member', NAME_KEY = 'stvballot-name';
+const stv = new STV();
+const params = new URLSearchParams(location.search);
 
-Candidate = Em.Object.extend({
-    name: null,
-    gender: null,
-    index: null,
-    acceptable_positions: null, // ArrayProxy of Objects with boolean flag
-    toString: function () {
-        return this.index + " ~ " + this.name + " (" + this.gender + ")";
-    },
-    init: function() {
-        this.set('acceptable_positions', Em.ArrayProxy.create({content: []}));
-    },
-    setOrderedMandates: function(om) {
-        var a = this.get('acceptable_positions');
-        a.clear();
-        if (om > 0) {
-            for (var i = 0; i <= om; i++) {
-                a.pushObject(Ember.Object.create({"accepted": true, title: position_title(i, om)}));
-            }
-        }
-    },
-});
+const load = k => JSON.parse(localStorage.getItem(k) || 'null');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => values[k]);
+const formatTime = t => new Date(t).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+// Like the server: "Bříza-822" is "briza822".
+const normCode = c => c.toLowerCase().normalize('NFD').replace(/[̀-ͯ\s-]/g, '');
+const plural = (n, one, few, many) => n == 1 ? one : n >= 2 && n <= 4 ? few : many;
 
-GConstraints = Em.ArrayProxy.extend({
-    autoAdd: function() {
-        var cCount = this.content.length;
-        var lastC = this.objectAt(cCount - 1);
-        var filled = function(v) { return v != null && v !== ''; }; // 0 is a valid maximum
-        if (lastC != null && filled(lastC.from) && filled(lastC.to) && filled(lastC.mmax) && filled(lastC.fmax)) {
-            this.pushObject(GConstraint.create({}));
-        }
-    }.observes('@each.from', '@each.to', '@each.mmax', '@each.fmax'),
-});
+// Saved data is kept for a week; older formats are dropped.
+for (const k of [VOTE_KEY, MEMBER_KEY]) {
+    const v = load(k);
+    if (v && (!(Date.now() - v.time < 7 * 24 * 3600 * 1000) || k == VOTE_KEY && v.v != 2)) localStorage.removeItem(k);
+}
 
-GConstraint = Em.Object.extend({
-    from: null,
-    to: null,
-    mmax: null,
-    fmax: null,
-    toString: function () {
-        return this.from + "-" + this.to + ": " + this.mmax + "/" + this.fmax;
-    },
-});
+/* State */
 
-BEntry = Em.Object.extend({
-    order: "",
-});
+const blankConstraint = () => ({from: '', to: '', mmax: '', fmax: ''});
+const newSetup = () => ({voteNo: '1', candidateCount: '', mandateCount: '3', ballotCount: '8', m_max: '', f_max: '',
+                         orderedCount: '', candidates: [], gconstraints: [blankConstraint()], shuffled: false});
 
-BEntries = Em.ArrayProxy.extend({});
-
-Ballots = Em.ArrayProxy.extend({});
-
-Ballot = Em.Object.extend({
-    invalid: null,
-    empty: null,
-    entries: null,
-    touched: null,
-    highlighted: null,
-    index: null, // no builtin #each_with_index in handlebars
-    init: function() {
-        this._super();
-        var candidates = App.router.get('voteSetupController').get('candidates');
-        if (!this.get('entries')) this.set('entries', BEntries.create({content: candidates.map(function(candidate) {
-            return BEntry.create();
-        })}));
-    },
-    index_1: function() {
-        return 1 + this.get('index');
-    }.property('index'),
-    errorMessage: function() {
-        return stv.validate(STVDataBallot.fromGUI(this));
-    }.property('empty', 'invalid', 'entries.@each.order'),
-    // Short enough for the column; the tooltip explains it.
-    status: function() {
-        var m = this.get('errorMessage'), n;
-        if (!this.get('touched') && !this.get('invalid') && !this.get('empty')) return {text: '', cls: '', title: ''};
-        if (m == 'ok') return {text: 'OK', cls: 'status_ok', title: '_status_ok_tip'.loc()};
-        if ((n = /^Chybí (\d+)/.exec(m))) {
-            var x = +n[1];
-            var after = Math.min.apply(null, this.get('entries').mapProperty('order').map(Number).filter(function(o) { return o > x; }));
-            return {text: 'Ch: ' + x, cls: 'status_bad',
-                    title: fill((x == 1 ? '_status_first_tip' : '_status_missing_tip').loc(), {x: x, before: x - 1, after: after})};
-        }
-        if ((n = /(\d+)$/.exec(m))) return {text: 'D: ' + n[1], cls: 'status_bad', title: fill('_status_dup_tip'.loc(), {x: n[1]})};
-        return {text: '', cls: '', title: ''};
-    }.property('errorMessage', 'touched'),
-    numberTitle: function() {
-        return fill('_Ballot number_tip'.loc(), {n: this.get('index') + 1});
-    }.property('index'),
-    checkNumbers: function() {
-        this.set('touched', !this.get('entries').everyProperty('order', ''));
-    }.observes('entries.@each.order'),
-    // The pile only notices added ballots, so tell the chair about edits too.
-    announceEdit: function() {
-        if (App.router.get('applicationController').get('appMode') != 'client') return;
-        clearTimeout(window.announce_timer);
-        window.announce_timer = setTimeout(function() {
-            var p = App.router.get('typingController').get('currentPile');
-            if (p) send_command('to_server', {command: "pile_change", data: {pile: STVDataPile.fromGUI(p)}});
-        }, 300);
-    }.observes('entries.@each.order', 'invalid', 'empty'),
-    addVoteAt: function (i) {
-        var maxOrder = this.get('entries').reduce(function(p,e){
-            return e.get('order') > p ? e.get('order') : p;
-        },0);
-        this.get('entries').objectAt(i).set('order', parseInt(maxOrder) + 1);
-    },
-});
-
-Pile = Em.Object.extend({
-    name: null,
-    note: "", // "crosscheck"
-    ballots: null,
-    pileClosed: false,
-    client: null,
-    pileOpened: function () {
-        return !this.get('pileClosed');
-    }.property('pileClosed'),
-    progress: function () {
-        return this.get('ballots').content.length - 1;
-    }.property('ballots', 'ballots.@each'),
-    progressTitle: function () {
-        var n = this.get('progress');
-        return fill((n == 1 ? '_counted one' : n >= 2 && n <= 4 ? '_counted few' : '_counted many').loc(), {n: n});
-    }.property('progress'),
-    progressstyle: function () {
-        var ccount = App.router.get('applicationController').get('clients').content.length || 1;
-        var total = App.router.get('voteSetupController').get('ballotCount');
-        var ret = this.get('pileClosed') ? "background: #DDD;" : "";
-        ret += "width: " + Math.min(100, Math.round((this.get('ballots').content.length - 1) / (total / ccount) * 100)) + "%;";
-        return ret;
-    }.property('ballots', 'ballots.@each', 'pileClosed'),
-    announceProgress: function() {
-        if (App.router.get('applicationController').get('appMode') == 'client') {
-            console.log("Change detected", this, this.get('ballots'));
-            send_command('to_server', {command: "pile_change", data: {pile: STVDataPile.fromGUI(this)}});
-        }
-    }.observes('ballots', 'ballots.@each', 'pileClosed', 'client'),
-    desc: function () {
-        return this.get('name') + " " + this.get('note');
-    }.property('name', 'note'),
-    init: function() {
-        this._super();
-        if (!this.get('ballots')) this.set('ballots', Ballots.create({content: []}));
-    },
-    addBallot: function() {
-        var bCount = this.get('ballots').content.length;
-        this.get('ballots').pushObject(Ballot.create({index: bCount}));
-    },
-    newBallotsCreator: function() {
-        var bCount = this.get('ballots').content.length;
-        if (bCount > 0) {
-            var lastB = this.get('ballots').objectAt(bCount - 1);
-            if (lastB.invalid || lastB.empty || lastB.touched) {
-                this.addBallot();
-            }
-        }
-        else {
-            this.addBallot();
-        }
-    }.observes('ballots', 'ballots.@each.touched', 'ballots.@each.invalid', 'ballots.@each.empty'),
-    lastIncompleteBallot: function () {
-        var bCount = this.get('ballots').content.length;
-        if (bCount == 1) {
-            return this.get('ballots').objectAt(bCount - 1);
-        }
-        var lastFilled = this.get('ballots').objectAt(bCount - 2);
-        if (lastFilled.get('entries').someProperty('order', '') && !lastFilled.get('empty') && !lastFilled.get('invalid')) {
-            return lastFilled;
-        }
-        else    {
-            return this.get('ballots').objectAt(bCount - 1);
-        }
-    },
-});
-
-PileGroup = Em.ArrayProxy.extend({
-    ready: function() {
-        return this.every(function(item) {return item.get('pileClosed')}) &&
-        stv.crosscheck(STVDataPileGroup.fromGUI(this)).status == 'ok';
-    }.property('content.@each.pileClosed'),
-    toString: function() {
-        if (this.content.objectAt(0)) return this.content.objectAt(0).get('name');
-        return "empty pileGroup";
-    },
-    crosscheckstatus: function() {
-        if (this.every(function(item) {return !item.get('pileClosed')})) {
-            return {status: "open", message: "_Open".loc()};
-        }
-        else if (this.every(function(item) {return item.get('pileClosed')})) {
-            return stv.crosscheck(STVDataPileGroup.fromGUI(this));
-        }
-        else {
-            return {status: "partial", message: "_Partial".loc()};
-        }
-    }.property('content.@each.pileClosed'),
-    statusTitle: function() {
-        var s = this.get('crosscheckstatus');
-        if (s.status == 'ok') return '_Piles same'.loc();
-        if (s.status == 'error') return fill('_Piles differ'.loc(), {n: s.positions.length});
-        return s.message;
-    }.property('crosscheckstatus'),
-    statusimg: function() {
-        var s = this.get('crosscheckstatus');
-        switch (s.status) {
-            case "open":
-                return "img/gray.png";
-            case "partial":
-                return "img/yellow.png";
-            case "ok":
-                return "img/green.png";
-            case "error":
-                return "img/red.png";
-        }
-    }.property('crosscheckstatus'),
-    openPiles: function() {
-        return false; // TODO
-        if (App.router.get('applicationController').get('appState') != 2 || this.every(function(item) {return !item.get('pileClosed')})) {
-            return "disabled";
-        }
-        else {
-            return false;
-        }
-    }.property('content.@each.pileClosed')
-});
-
-PileGroups = Em.ArrayProxy.extend({});
-
-Tab = Em.Object.extend({
-    currentStateBinding: 'App.router.currentState.name',
-    appModeBinding: 'App.router.applicationController.appMode',
-    desc: null,
-    tabAction: null,
-    currentClass: function() {
-        if (this.get('appMode') == 'client'
-         || this.get('appMode') == 'server' && this.get('tabAction') == 'typing') {
-            return "navigation_hidden";
-        }
-        if (this.get('currentState') == this.get('tabAction')) {
-            return "navigation_current";
-        }
-        return "navigation_active";
-    }.property('currentState', 'appMode')
-});
-
-Client = Em.Object.extend({
-    sid: null,
-    name: null,
-    pilesCaptions: null,
-    last_alive: null,
-    init: function() {
-        this._super();
-        this.set('last_alive', new Date());
-        this.set('pilesCaptions', Em.ArrayProxy.create({content: []}));
-    },
-});
-
-/* CONTROLLERS */
-App.ApplicationController = Em.Controller.extend({
-    appState: null, // 0: setup, 1: vote spec, 2: vote running, 3: vote finished
-    appMode: null,
-    userName: params.get('name') || localStorage.getItem(NAME_KEY) || '',
+const S = {
+    screen: 'start',  // start, connect, setup, running, results, typing
+    mode: null,       // client, server, standalone
+    phase: 0,         // 1 setup, 2 counting, 3 closed
+    name: params.get('name') || localStorage.getItem(NAME_KEY) || '',
     joinCode: params.get('join') || '',
-    roomCode: null,
-    roomKey: null,
-    roomLink: null,
-    roomPort: null,
-    linkCopied: false,
-    savedVote: saved_vote_desc(),
-    savedMember: saved_member_desc(),
     linkCode: params.get('join'), // opened the members' link
     canChair: false,
-    popup_ok: 'OK',
-    popup_cancel: '_Cancel'.loc(),
-    tabs: null,
-    clients: null, //TODO diconnect clients manually in appState 0
-    popup_msg: null,
-    popup_action: null,
-    isServerMode: function() {
-        return this.get('appMode') == 'server';
-    }.property('appMode'),
-    tabsEnabled: function() {
-        return this.get('appMode') == 'standalone' && this.get('appState') == 2;
-    }.property('appState', 'appMode'),
-    connectionsEnabled: function() {
-        return this.get('appState') == 1;
-    }.property('appState'),
-    init: function() {
-        this._super();
-        this.set('tabs', Em.ArrayProxy.create({
-            content: [
-                Tab.create({desc: "_Vote Progress".loc(), tabAction: "voteRunning"}),
-                Tab.create({desc: "_Ballot Typing".loc(), tabAction: "typing"}),
-             ]
-        }));
-        this.set('clients', Em.ArrayProxy.create({content: []}));
-    },
-});
-App.AppSetupController = Em.Controller.extend({
-    canChairBinding: 'App.router.applicationController.canChair',
-    buttons: function() {
-        return [
-            {ba: 'client',     desc: "_Join the committee".loc()},
-            this.get('canChair') ? {ba: 'server', desc: "_Host ballots".loc()} : null,
-            {ba: 'standalone', desc: "_Standalone mode".loc()},
-        ].compact();
-    }.property('canChair'),
-    userNameBinding: 'App.router.applicationController.userName',
-    btnState: function() {
-        return this.get('userName') ? false : "disabled";
-    }.property('userName')
-});
-App.VoteSetupController = Em.Controller.extend({
-    voteNo: 1,
-    candidateCount: null,
-    mandateCount: 3,
-    ballotCount: 8,
-    candidates: null,
-    gconstraints: null,
-    shuffled: null,
-    m_max: null,
-    f_max: null,
-    orderedCount: null,
-    genders: [{caption: '---', code: ''}, {caption: "_Female".loc(), code: 'F'},{caption: "_Male".loc(), code: 'M'}],
-    updateCandidates: function() {
-        var no = this.candidateCount;
-        var current_no = this.get('candidates').content.length || 0;
-        if (no > current_no) {
-            for (var i = current_no; i < no; i++) {
-                var candidate = Candidate.create({
-                    name:   String.fromCharCode(65 + i),
-                    gender: '',
-                    index: i
-                });
-                candidate.setOrderedMandates(this.get('orderedCount'));
-                this.get('candidates').pushObject(candidate);
-            }
-        }
-        else if (no < current_no) {
-            for (var i = no; i < current_no; i++) {
-                this.get('candidates').popObject();
-            }
-        }
-    }.observes('candidateCount'),
-    updateOrderedMandates: function() {
-        var vsc = this;
-        vsc.get('candidates').forEach (function(candidate) {
-                candidate.setOrderedMandates(vsc.get('orderedCount'));
-        });
-    }.observes('orderedCount'),
-    launchState: function() {
-        var mandateCount = parseInt(this.get('mandateCount')) || 0;
-        var orderedCount = parseInt(this.get('orderedCount')) || 0;
-        var candidateCount = parseInt(this.get('candidateCount')) || 0;
-        if (this.get('voteNo') != "" && candidateCount > 0 && mandateCount > 0 && parseInt(this.get('ballotCount')) > 0) {
-            var names = {};
-            var problem = "";
-            var ccount = 0;
-            this.get('gconstraints').forEach (function(c) {
-                if (c.from != null && c.from != '' || c.to != null && c.to != '' || c.mmax != null && c.mmax != '' || c.fmax != null && c.fmax != '') {
-                    var from = parseInt(c.from) || 0;
-                    var to = parseInt(c.to) || 0;
-                    var mmax = parseInt(c.mmax) || 0;
-                    var fmax = parseInt(c.fmax) || 0
-                    if (mmax < 0 || fmax < 0 || from <= 0 || to < from || to > orderedCount) {
-                        problem = "bad constraint: " + c.toString();
-                    }
-                    ccount += 1;
-                }
-            });
-            var genders = (parseInt(this.get('m_max')) > 0 || parseInt(this.get('f_max')) > 0 || ccount > 0) ? true : false;
-            this.get('candidates').forEach (function(item) {
-                var name = item.get("name");
-                var gender = item.get("gender");
-                if (name.length < 1) {
-                    problem = "short name";
-                    return;
-                }
-                if (names[name]) problem = "duplicate name";
-                names[name] = true;
-
-                if (gender && genders != (gender.code != '')) problem = "candidate gender info missing or superfluous";
-            });
-            if (orderedCount > mandateCount) problem = "too many ordered mandates";
-            if (problem != '') console.log(problem);
-            return problem != '' ? 'disabled' : false;
-        }
-        else {
-            return "disabled";
-        }
-    }.property('voteNo', 'candidateCount', 'mandateCount', 'ballotCount', 'candidates.@each.name', 'candidates.@each.gender', 'orderedCount', 'f_max', 'm_max', 'gconstraints.@each', 'gconstraints.@each.from', 'gconstraints.@each.to', 'gconstraints.@each.mmax', 'gconstraints.@each.fmax'),
-    shuffle: function() {
-        var c = this.get('candidates');
-        var i = c.content.length;
-        while (--i > 0) {
-            var j = Math.floor(Math.random() * (i + 1));
-            var oi = c.objectAt(i);
-            var oj = c.objectAt(j);
-            var iname = oi.get('name');
-            var igeneder = oi.get('gender');
-            var iacceptable_positions = oi.get('acceptable_positions');
-            oi.set('name', oj.get('name'));
-            oi.set('gender', oj.get('gender'));
-            oi.set('acceptable_positions', oj.get('acceptable_positions'));
-            oj.set('name', iname);
-            oj.set('gender', igeneder);
-            oj.set('acceptable_positions', iacceptable_positions);
-        }
-        this.set('shuffled', true);
-    },
-    init: function() {
-        this._super();
-        this.set('candidates', Candidates.create({content: []}));
-        this.set('gconstraints', GConstraints.create({content: [GConstraint.create()]}));
-    },
-    cantShuffle: function() {
-        return !this.get('shuffled') && parseInt(this.get('candidateCount')) > 0 ? false : "disabled";
-    }.property('shuffled', 'candidateCount')
-});
-
-App.VoteRunningController = Em.Controller.extend({
-    appStateBinding: 'App.router.applicationController.appState',
-    pileGroups: null,
-    report: null,
-    mandates: null,
-    replacements: null,
-    ballots_printed: null,
-    protocol_printed: null,
-    init: function() {
-        this._super();
-        this.set('pileGroups', PileGroups.create({content: []}));
-        this.set('report', "");
-        this.set('mandates', Em.ArrayProxy.create({content: []}));
-        this.set('replacements', Em.ArrayProxy.create({content: []}));
-    },
-    isRunning: function() {
-        return this.get('appState') == 2 ? "disabled" : false;
-    }.property('appState'),
-    // Only when every pile was typed twice the same.
-    cantClose: function() {
-        var groups = this.get('pileGroups');
-        return this.get('appState') == 2 && groups.get('length') > 0 && groups.every(function(g) {
-            return g.get('crosscheckstatus').status == "ok";
-        }) ? false : "disabled";
-    }.property('appState', 'pileGroups.@each.crosscheckstatus'),
-    cantReset: function() {
-        return this.get('protocol_printed') ? false : "disabled";
-    }.property('protocol_printed'),
-    updatePileExternally: function(pile) {
-        var affected_pile = find_pile(this.get('pileGroups'), pile);
-        affected_pile.set('ballots', STVDataPile.toGUI(pile).get('ballots'));
-        affected_pile.set('pileClosed', pile.pileClosed);
-    },
-    report_append: function(msg) {
-        this.set('report', this.get('report') + msg);
-    },
-    printBtnStyle: function() {
-        return this.get('ballots_printed') ?
-        "background: #DDDDDD;" :
-        ""
-    }.property('ballots_printed'),
-});
-
-App.TypingController = Em.Controller.extend({
-    pileGroupsBinding: 'App.router.voteRunningController.pileGroups',
-    candidatesBinding: 'App.router.voteSetupController.candidates',
-    voteNoBinding: 'App.router.voteSetupController.voteNo',
-    appStateBinding: 'App.router.applicationController.appState',
-    currentPileCaption: null,
-    currentPile: function() {
-        var cc = this.get('currentPileCaption');
-        var ret = null;
-        this.get('pileGroups').find(function(item){
-            ret = item.findProperty('desc', cc);
-            return ret;
-        });
-        return ret;
-    }.property('currentPileCaption', 'pileGroups','pileGroups.@each'),
-    pilesCaptions: function() {
-        var a = [];
-        this.get('pileGroups').forEach(function(item) {
-            item.forEach(function(it){a.push(it.get('desc'))});
-        });
-        return a;
-    }.property('pileGroups', 'pileGroups.@each'),
-    obstruct_style: function () {
-        return this.get('appState') == 2 ? "display: none;" : "position: absolute; top: 0%; left: 0%; width: 100%; height: 100%; background-color: black; z-index: 1001; opacity: .60; text-align: center; color: white; font-size: 20pt; padding-top: 20%";
-    }.property('appState'),
-    init: function() {
-        this.set('currentPileCaption', this.get('pilesCaptions')[0]);
-    },
-});
-
-App.ConnectingController = Em.Controller.extend({
-    userNameBinding: 'App.router.applicationController.userName',
-    joinCodeBinding: 'App.router.applicationController.joinCode',
-    status: null,
-    statusText: function() {
-        var s = this.get('status');
-        return s ? ('_status_' + s).loc() : '';
-    }.property('status'),
-    joinSession: function() {
-        // Read directly: the bindings may not have synced yet.
-        var ac = App.router.get('applicationController');
-        if (!ac.get('joinCode')) return;
-        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: ac.get('joinCode'), name: ac.get('userName'), time: Date.now()}));
-        send_command('connect_to_host', {
-            code: ac.get('joinCode'),
-            name: ac.get('userName')
-        });
-    }
-});
-
-/*  VIEWS  */
-App.AppSetupView = Em.View.extend({
-    templateName: 'app-setup'
-});
-App.ApplicationView = Em.View.extend({
-    templateName: 'application'
-});
-App.VoteSetupView = Em.View.extend({
-    templateName: 'vote-setup',
-});
-
-App.VoteRunningView = Em.View.extend({
-    templateName: 'vote-running',
-});
-
-App.TypingView = Em.View.extend({
-    templateName: 'typing',
-});
-
-App.ConnectingView = Em.View.extend({
-    templateName: 'connecting',
-});
-
-/* ROUTING */
-App.Router = Em.Router.extend({
-    enableLogging: true,
-    root: Em.Route.extend({
-        index: Em.Route.extend({
-            route: '/',
-            redirectsTo: 'modeSetup'
-        }),
-        modeSetup: Em.Route.extend({
-            route: '/modeSetup',
-            start: function(router, mode){
-                if (mode.context != 'client') localStorage.removeItem(VOTE_KEY);
-                localStorage.setItem(NAME_KEY, router.get('applicationController').get('userName'));
-                router.get('applicationController').set('appMode', mode.context);
-                router.get('applicationController').set('appState', 1);
-                if (mode.context == 'client') {
-                    router.transitionTo('connect');
-                }
-                else if (mode.context == 'server'){
-                    router.transitionTo('startServer');
-                }
-                else { // standalone
-                    router.transitionTo('voteSetup');
-                }
-            },
-            restore: function(router) {
-                restore_vote(JSON.parse(localStorage.getItem(VOTE_KEY)));
-            },
-            joinLink: function(router) {
-                router.get('applicationController').set('joinCode', params.get('join'));
-                router.send('start', {context: 'client'});
-            },
-            rejoin: function(router) {
-                var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
-                router.get('applicationController').setProperties({userName: m.name, joinCode: m.code});
-                router.send('start', {context: 'client'});
-            },
-            deleteMember: function(router) {
-                var ac = router.get('applicationController');
-                var m = JSON.parse(localStorage.getItem(MEMBER_KEY));
-                ac.set('popup_msg', fill("_Really delete member vote?".loc(), {code: m.code, date: format_time(m.time)}));
-                ac.set('popup_ok', "_Delete vote confirm".loc());
-                ac.set('popup_cancel', "_Cancel".loc());
-                ac.set('popup_action', function() {
-                    localStorage.removeItem(MEMBER_KEY);
-                    ac.set('savedMember', null);
-                });
-                document.getElementById('black_overlay').style.display='block';
-                document.getElementById('popup').style.display='block';
-            },
-            deleteSaved: function(router) {
-                var ac = router.get('applicationController');
-                var v = JSON.parse(localStorage.getItem(VOTE_KEY));
-                ac.set('popup_msg', fill("_Really delete saved vote?".loc(), {name: v.setup.voteNo, date: format_time(v.time)}));
-                ac.set('popup_ok', "_Delete vote confirm".loc());
-                ac.set('popup_cancel', "_Cancel".loc());
-                ac.set('popup_action', function() {
-                    localStorage.removeItem(VOTE_KEY);
-                    ac.set('savedVote', null);
-                });
-                document.getElementById('black_overlay').style.display='block';
-                document.getElementById('popup').style.display='block';
-            },
-            connectOutlets: function(router) {
-                router.get('applicationController').connectOutlet('appSetup');
-            }
-        }),
-        voteSetup: Em.Route.extend({
-            route: '/voteSetup',
-            shuffle: function(router) {
-                router.get('voteSetupController').shuffle();
-            },
-            importVote: function(router) {
-                var chooser = document.createElement("input");
-                chooser.type = 'file';
-                chooser.accept = '.json';
-                chooser.addEventListener('change', function(evt) {
-                    var reader = new FileReader();
-                    reader.onload = function(e) { import_vote(e.target.result); };
-                    reader.readAsText(evt.target.files[0]);
-                });
-                chooser.click();
-            },
-            disconnect: function(router, clientEvent) {
-                var client = clientEvent.context;
-                console.log("Disconnect pressed:", client);
-                send_command('to_client', {client: client, content: {command: "disconnect"}});
-                router.get('applicationController').get('clients').removeObject(client);
-            },
-            launch: function(router) {
-                var ac = router.get('applicationController');
-                ac.set('appState', 2);
-                var vrc = router.get('voteRunningController');
-                vrc.set('report', "");
-                vrc.get('mandates').clear();
-                vrc.get('replacements').clear();
-                var pileGroups = vrc.get('pileGroups');
-                pileGroups.clear();
-                if (ac.get('appMode') == 'standalone') {
-                    pileGroups.pushObject(PileGroup.create({
-                      content: [
-                        Pile.create({
-                            name: ac.get('userName'),
-                        }),
-                        Pile.create({
-                            name: ac.get('userName'),
-                            note: "_crosscheck".loc(),
-                        })
-                    ]}));
-                }
-                else {
-                    var crosscheck_map = create_derranged_map(ac.get('clients'));
-                    ac.get('clients').forEach(function (client) {
-                        pileGroups.pushObject(PileGroup.create({
-                          content: [
-                            Pile.create({
-                                name: client.name,
-                                client: client,
-                            }),
-                            Pile.create({
-                                name: client.name,
-                                note: "(" + "_filled by".loc() + " " + crosscheck_map[client].name  + ")",
-                                client:  crosscheck_map[client],
-                            })
-                        ]}));
-                    });
-                    var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                    ac.get('clients').forEach(function (client) {
-                        send_command('to_client', {client: client, content: {command: "set_setup", content: setup}});
-                    });
-                    pileGroups.forEach(function(pileGroup) {
-                        pileGroup.forEach(function(pile) {
-                            send_command('to_client', {client: pile.client, content: {command: "create_pile", content: STVDataPile.fromGUI(pile)}});
-                        });
-                    });
-                }
-                router.transitionTo('voteRunning');
-            },
-            connectOutlets: function(router) {
-                router.get('applicationController').connectOutlet('voteSetup');
-            }
-        }),
-        voteRunning: Em.Route.extend({
-            route: '/voteRunning',
-            reopenAction: function(router, pileGroupEvent) {
-                var pileGroup = pileGroupEvent.context;
-                router.get('voteRunningController').get('pileGroups').forEach(function(item){
-                    if (item === pileGroup) {
-                        pileGroup.forEach(function(pile) {
-                            pile.get('ballots').forEach(function (b) {
-                                b.set('highlighted', false);
-                            });
-                            if (pileGroup.get('crosscheckstatus').status == "error") {
-                                pileGroup.get('crosscheckstatus').positions.forEach(function(p) {
-                                    if (pile.get('ballots').objectAt(p) != null)
-                                        pile.get('ballots').objectAt(p).set('highlighted', true);
-                                });
-                            }
-                        });
-                        pileGroup.forEach(function(pile) {
-                            pile.set('pileClosed', false);
-                            if (pile.client) {
-                                send_command('to_client', {client: pile.client, content: {command: "reopen_pile", content: STVDataPile.fromGUI(pile)}});
-                            }
-                        });
-                    }
-                });
-            },
-            confirmClose: function(router) {
-                var ac = router.get('applicationController');
-                ac.set('popup_msg', "_Really close counting?".loc());
-                ac.set('popup_ok', "_Close counting".loc());
-                ac.set('popup_cancel', "_Continue typing".loc());
-                ac.set('popup_action', function() { router.send('runSTV'); });
-                document.getElementById('black_overlay').style.display='block';
-                document.getElementById('popup').style.display='block';
-            },
-            cancelVote: function(router) {
-                var ac = router.get('applicationController');
-                ac.set('popup_msg', "_Really cancel counting?".loc());
-                ac.set('popup_ok', "_Cancel counting confirm".loc());
-                ac.set('popup_cancel', "_Continue typing".loc());
-                ac.set('popup_action', function() {
-                    ac.get('clients').forEach(function(c) {
-                        send_command('to_client', {client: c, content: {command: "cancel"}});
-                    });
-                    var vrc = router.get('voteRunningController');
-                    vrc.get('pileGroups').clear();
-                    vrc.get('mandates').clear();
-                    vrc.set('report', "");
-                    ac.set('appState', 1);
-                    router.transitionTo('voteSetup');
-                });
-                document.getElementById('black_overlay').style.display='block';
-                document.getElementById('popup').style.display='block';
-            },
-            exportOstv: function(router) {
-                var pileGroups = router.get('voteRunningController').get('pileGroups');
-                var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
-                var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                var title = "_Vote".loc() + "_" + setup.voteNo;
-                send_command('download_data', {
-                    header: "<pre>",
-                    footer: "</pre>",
-                    extension: "blt",
-                    content: STVDataFormats.bltFromGroups(title, setup, groups),
-                    title: title
-                });
-            },
-            exportCase: function(router) {
-                var pileGroups = router.get('voteRunningController').get('pileGroups');
-                var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
-                var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                var mandates = router.get('voteRunningController').get('mandates').mapProperty('name');
-                var replacements = router.get('voteRunningController').get('replacements');
-                var title = "_Vote".loc() + "_" + setup.voteNo;
-                send_command('download_data', {
-                    header: "<pre>",
-                    footer: "</pre>",
-                    extension: "json",
-                    content: STVDataFormats.jsonFromGroups(title, setup, groups, mandates, replacements),
-                    title: title
-                });
-            },
-            exportProtocol: function(router) {
-                var vrc = router.get('voteRunningController');
-                send_command('download_data', {
-                   header: "",
-                   footer: "",
-                   extension: "html",
-                   content: vrc.get('report'),
-                   title: "",
-                   print: true,
-                   pdf: "_PDF hint".loc(),
-                });
-                vrc.set('protocol_printed', true);
-            },
-            printBallots: function(router) {
-                var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                var title = "_Vote".loc() + ": " + setup.voteNo;
-                send_command('download_data', {
-                   header: "",
-                   footer: "",
-                   extension: "html",
-                   content: print_ballots(setup, title),
-                   title: title,
-                   print: true,
-                });
-                router.get('voteRunningController').set('ballots_printed', true);
-            },
-            runSTV: function(router) {
-                router.get('applicationController').set('appState', 3);
-                var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                var vrc = router.get('voteRunningController');
-                vrc.set('protocol_printed', false);
-                var pileGroups = vrc.get('pileGroups');
-                var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
-                vrc.report_append("<h1>" + "_Vote".loc() + " " + setup.voteNo + "</h1>" +
-                    "<p><em>" + format_time(Date.now()) + "</em> " + "_Computation started".loc() + "</p>");
-                vrc.report_append(STVDataPileGroup.reportGroups(setup, groups, true));
-                var ballots = STVDataBallot.combineGroups(groups);
-                var trace = [];
-                stv.run(setup, ballots, function(msg) {
-                    //console.log(msg);
-                    vrc.report_append(msg);
-                },
-                function(mandates, replacements) {
-                    vrc.get('mandates').pushObjects(mandates.map(function(m){return Em.Object.create(m);}));
-                    vrc.get('replacements').pushObjects(replacements);
-                    vrc.report_append(stv_charts(setup, trace));
-                    vrc.report_append("<p><em>" + format_time(Date.now()) + "</em> " + "_Computation done".loc() + ".</p>");
-                }, trace);
-            },
-            resetAll: function(router) {
-                var ac = router.get('applicationController');
-                var vsc = router.get('voteSetupController');
-                var n = vsc.get('voteNo');
-                if (parseInt(n) > 0) {
-                    n = parseInt(n) + 1;
-                }
-                else {
-                    var m = /\d+$/;
-                    var l = n.search(m);
-                    if (l >= 0) {
-                        var x = parseInt(n.match(m)[0]);
-                        n = n.replace(m, x+1);
-                    }
-                    else {
-                        n = n + " 2";
-                    }
-                }
-                vsc.set('voteNo', n);
-                ac.set('appState', 1);
-                vsc.set('shuffled', false);
-                router.get('voteRunningController').set('ballots_printed', false);
-                router.transitionTo('voteSetup');
-            },
-            connectOutlets: function(router) {
-                router.get('applicationController').connectOutlet('voteRunning');
-            }
-        }),
-        typing: Em.Route.extend({
-            route: '/typing',
-            connectOutlets: function(router) {
-                router.get('applicationController').connectOutlet('typing');
-            },
-            clearTable: function(router) {
-                var ac = router.get('applicationController');
-                ac.set('popup_msg', "_Really clear this pile?".loc());
-                ac.set('popup_ok', 'OK');
-                ac.set('popup_cancel', "_Cancel".loc());
-                ac.set('popup_action', function() {
-                    router.get('typingController').get('currentPile').get('ballots').clear();
-                });
-                document.getElementById('black_overlay').style.display='block';
-                document.getElementById('popup').style.display='block';
-            },
-            addBallot: function(router) {
-                router.get('typingController').get('currentPile').addBallot();
-            },
-            import: function (router) {
-                var fileChooser = document.createElement("input");
-                fileChooser.type = 'file';
-
-                fileChooser.addEventListener('change', function (evt) {
-                    var f = evt.target.files[0];
-                    if (f) {
-                        var reader = new FileReader();
-                        reader.onload = function (e) {
-                            var contents = e.target.result;
-                            import_data(contents, router.get('typingController').get('currentPile'));
-                        }
-                        const text = reader.readAsText(f);
-                    }
-                });
-                fileChooser.click();
-            },
-            done: function(router) {
-                router.get('typingController').get('currentPile').set('pileClosed', true);
-            },
-            print: function(router) {
-                var setup = STVDataSetup.fromGUI(router.get('voteSetupController'));
-                var vrc = router.get('voteRunningController');
-                var pileGroups = vrc.get('pileGroups');
-                var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
-                var c = "<h1>" + "_Vote".loc() + " " + setup.voteNo + "</h1>" +
-                    "<p><em>" + format_time(Date.now()) + "</em> " +
-                    "<p>"+ "_Candidates".loc() + ":<ol><li>" + setup.candidates.map(function(c){return c.name;}).join("</li><li>") +
-                    "</li></ol></p>" +
-                    "_Data filled by ".loc() + " " +  router.get('applicationController').get('userName') + "</p>" +
-                    STVDataPileGroup.reportGroups(setup, groups, false);
-                send_command('download_data', {
-                   header: "",
-                   footer: "",
-                   extension: "html",
-                   content: c,
-                   title:  "_Vote".loc() + " " + setup.voteNo,
-                   print: false,
-                });
-            },
-            addVoteFor: function(router, candidate) {
-                var cindex = candidate.context.get('index');
-                var c = router.get('typingController');
-                var p = c.get('currentPile');
-                if (!p.get('pileClosed')) {
-                    var lastB = p.lastIncompleteBallot();
-                    if (lastB.get('entries').objectAt(cindex).get('order')) {
-                         var bCount = p.get('ballots').content.length;
-                         lastB = p.get('ballots').objectAt(bCount - 1);
-                    }
-                    lastB.addVoteAt(cindex);
-                }
-            },
-        }),
-        connect: Em.Route.extend({
-            route: '/connect',
-            joinSession: function(router) {
-                router.get('connectingController').joinSession();
-            },
-            enter: function(router) {
-                router.get('connectingController').joinSession();
-            },
-            connectOutlets: function(router) {
-                router.get('applicationController').connectOutlet('connecting');
-            }
-        }),
-        startServer: Em.Route.extend({
-            route: '/server_start',
-            enter: function(router) {
-                console.log('Starting server');
-                send_command("start_server", {code: ''});
-            },
-            redirectsTo: 'voteSetup'
-        }),
-        copyLink: function(router) {
-            var ac = router.get('applicationController');
-            navigator.clipboard.writeText(ac.get('roomLink')).then(function() {
-                ac.set('linkCopied', true);
-                setTimeout(function() { ac.set('linkCopied', false); }, 2000);
-            });
-        },
-        changeTab: function(router, newTab) {
-            router.transitionTo(newTab.context);
-        }
-    }),
-    popupAct: function(router) {
-        router.get('applicationController').get('popup_action')();
-        document.getElementById('popup').style.display='none';
-        document.getElementById('black_overlay').style.display='none';
-    }
-});
-
-Em.Handlebars.registerHelper('findBEntry', function(ca, ba, options) {
-    var candidate = options.data.keywords[ca];
-    var ballot = options.data.keywords[ba];
-    var bentry = ballot.entries.objectAt(candidate.index);
-    options.data.keywords.bentry = bentry;
-    options.data.keywords.computedindex = ballot.get('index') + 2;
-    return options.fn(this);
-});
-
-Em.Handlebars.registerHelper('t', function(str) {
-    return str.loc();
-});
-
-/* Non-emberjs functions */
-function send_command(c, d) {
-    console.log("Sending message", c, d);
-    window.parent.postMessage({
-       command: c,
-       data: d,
-    }, '*');
-}
-
-function handle_client_message(data) {
-    var ac = App.router.get('applicationController');
-    var client = ac.get('clients').find(function (item) {
-        return item.sid == data.sid;
-    });
-    console.log("Message from client", data);
-    switch(data.command) {
-        case 'hand_shake':
-            var orig_client = ac.get('clients').find(function (item) {
-                return item.name == data.name;
-            });
-            client = Client.create({
-                sid: data.sid,
-                name: data.name,
-            });
-            if (orig_client == undefined) {
-                ac.get('clients').pushObject(client);
-                send_command('to_client', {client: client, content: {command: "accepted"}});
-            }
-            else {
-                // replace the client with the same name
-                ac.get('clients').removeObject(orig_client);
-                send_command('to_client', {client: orig_client, content: {command: "disconnect"}});
-                ac.get('clients').pushObject(client);
-                send_command('to_client', {client: client, content: {command: "accepted"}});
-                if (ac.get('appState') < 2) break;
-                var pileGroups = App.router.get('voteRunningController').get('pileGroups');
-                var setup = STVDataSetup.fromGUI(App.router.get('voteSetupController'));
-                send_command('to_client', {client: client, content: {command: "set_setup", content: setup}});
-                pileGroups.forEach(function(pileGroup) {
-                    pileGroup.forEach(function(pile) {
-                        if (pile.client.sid == orig_client.sid) {
-                            pile.set('client', client);
-                            send_command('to_client', {client: client, content: {command: "create_pile", content: STVDataPile.fromGUI(pile)}});
-                            //send_command('to_client', {client: client, content: {command: "reopen_pile", content: STVDataPile.fromGUI(pile)}});
-                        }
-                    });
-                });
-            }
-            break;
-        case 'alive':
-            client.set('last_alive', new Date())
-            break;
-        case 'pile_change':
-            App.router.get('voteRunningController').updatePileExternally(data.data.pile);
-            break;
-        case 'disconnect':
-            ac.get('clients').removeObject(client);
-            break;
-        default:
-            console.warn(data);
-    };
-}
-
-// Sends the member's piles to the chair, which may have missed changes.
-function resend_piles() {
-    App.router.get('typingController').get('pileGroups').forEach(function(g) {
-        g.forEach(function(pile) {
-            send_command('to_server', {command: "pile_change", data: {pile: STVDataPile.fromGUI(pile)}});
-        });
-    });
-}
-
-function handle_server_message(data) {
-    console.log("Message from server", data);
-    switch(data.command) {
-        case 'connected':
-            App.router.get('connectingController').set('status', 'connected');
-            resend_piles();
-            send_command('to_server', {command: "hand_shake", name: App.router.get('applicationController').get('userName')});
-            break;
-        case 'resend':
-            resend_piles();
-            break;
-        case 'cancel': // the chair went back to the setup
-            App.router.get('typingController').get('pileGroups').clear();
-            App.router.get('applicationController').set('appState', 1);
-            break;
-        case 'accepted':
-            App.router.get('connectingController').set('status', null);
-            App.router.transitionTo('typing');
-            break;
-        case 'create_pile':
-            var tc = App.router.get('typingController');
-            var pgs = tc.get('pileGroups');
-            var newPile = STVDataPile.toGUI(data.content);
-            pgs.pushObject(PileGroup.create({content: [newPile]}));
-            // Start on the member's own pile, not the one to check.
-            if (!newPile.get('note') || !tc.get('currentPile'))
-                tc.set('currentPileCaption', newPile.get('desc'));
-            newPile.addBallot();
-            App.router.get('applicationController').set('appState', 2);
-            break;
-        case 'reopen_pile':
-            var p = STVDataPile.toGUI(data.content);
-            App.router.get('voteRunningController').get('pileGroups').forEach(function(pileGroup){
-                var pindex = -1;
-                pileGroup.forEach(function(pile, i) {
-                    if (pile.get('desc') == p.get('desc')) {
-                        pindex = i;
-                    }
-                });
-                if (pindex >= 0) {
-                    pileGroup.replace(pindex, 1, [p]);
-                    App.router.get('typingController').set('currentPileCaption', null);
-                    App.router.get('typingController').set('currentPileCaption', p.get('desc'));
-                }
-            });
-            break;
-        case 'set_setup':
-            STVDataSetup.toGUI(data.content, App.router.get('voteSetupController'));
-            App.router.get('typingController').get('pileGroups').clear();
-            App.router.get('applicationController').set('appState', 2);
-            break;
-        case 'disconnect':
-            localStorage.removeItem(MEMBER_KEY);
-            App.router.transitionTo('modeSetup');
-            break;
-        default:
-            console.warn(data);
-    };
-}
-
-function handle_request (data) {
-    var command = data.command;
-    console.log(data);
-    switch(command) {
-        case 'client_request':
-            handle_client_message(data.message);
-            break;
-        case 'server_request':
-            handle_server_message(data.message);
-            break;
-        case 'room':
-            var ac = App.router.get('applicationController');
-            ac.setProperties({roomCode: data.code, roomKey: data.key, roomLink: data.link, roomPort: data.port});
-            // After a reconnect: members may have typed while the chair was away.
-            ac.get('clients').forEach(function(c) {
-                send_command('to_client', {client: c, content: {command: "resend"}});
-            });
-            break;
-        case 'room_error':
-            var key = '_room_error_' + data.message;
-            alert(key.loc() != key ? key.loc() : '_room_error'.loc() + ' (' + data.message + ')');
-            App.router.transitionTo('modeSetup');
-            break;
-        case 'status':
-            App.router.get('connectingController').set('status', data.message);
-            break;
-        default:
-            console.warn(data);
-    }
-}
-
-var messageHandler = function(e) {
-  handle_request(e.data);
+    status: null,     // of a member's connection
+    room: null,       // the chair's election: code, key, link, port
+    linkCopied: false,
+    clients: [],      // members: sid, name
+    setup: newSetup(),
+    groups: [],       // the chair's piles, a main and a check pile per member
+    piles: [],        // a member's piles
+    current: 0,       // the pile being typed
+    report: '', mandates: [], ballots_printed: false, protocol_printed: false,
 };
 
-function create_derranged_map(clients) {
-    var m = {};
-    var avail = clients.map(function(item) {return item;});
-    var i = avail.length;
-    while (--i > 0) {
-        var j = Math.floor(Math.random() * i);
-        var c = avail[i];
-        avail[i] = avail[j];
-        avail[j] = c;
-    }
-    clients.forEach(function(item, index) {
-        m[item] = avail[index];
-    });
-    return m;
+/* Setup */
+
+const ordered = () => parseInt(S.setup.orderedCount) || 0;
+const positionsFor = om => om > 0 ? new Array(om + 1).fill(true) : [];
+const ORDINALS = ['První', 'Druhá', 'Třetí', 'Čtvrtá', 'Pátá', 'Šestá', 'Sedmá', 'Osmá', 'Devátá'];
+const positionTitle = (i, om) => i == om ? 'Ostatní, rovnocenné mandáty' : (i < 9 ? ORDINALS[i] : (i + 1) + '.') + ' pozice';
+
+function setCandidateCount() {
+    const c = S.setup.candidates, n = Math.min(parseInt(S.setup.candidateCount) || 0, 200);
+    while (c.length < n) c.push({name: c.length < 26 ? String.fromCharCode(65 + c.length) : String(c.length + 1), gender: '', positions: positionsFor(ordered())});
+    c.length = n;
 }
 
-function find_pile(pileGroups, p) {
-    var r;
-    pileGroups.find(function (pileGroup) {
-        return pileGroup.find(function (pile) {
-            if (pile.get('name') == p.name && pile.get('note') == p.note) {
-                r = pile;
-                return true;
-            }
-            else {
-                return false;
-            }
-        });
-    });
-    return r;
+function setOrdered() {
+    for (const c of S.setup.candidates) c.positions = positionsFor(ordered());
 }
 
-function import_data(text, pile) {
-    const data = JSON.parse(text);
-    function parseBallotKey (keyToParse) {
-        return keyToParse.split(":");
-    }
-
-    for (var key of Object.keys(data.ballots_ab )) {
-        if (key !== "_invalid" && key !== "empty") {
-            const keys = parseBallotKey(key);
-            const amount = parseInt(data.ballots_ab[key]);
-            for(var i = 0; i < amount; i++) {
-                const ballot = pile.lastIncompleteBallot();
-
-                for (var x = 0; x < keys.length; x++) {
-                    for (var y = 0; y < keys.length; y++) {
-                        if (parseInt(keys[y]) === x + 1) {
-                            ballot.addVoteAt(y);
-                        }
-                    }
-                }
-                pile.addBallot();
-            }
-        }
-    }
+// A new row appears when the last one is filled; 0 is a valid maximum.
+function autoAddConstraint() {
+    const g = S.setup.gconstraints, last = g[g.length - 1];
+    if (['from', 'to', 'mmax', 'fmax'].every(k => last[k] !== '')) g.push(blankConstraint());
 }
 
-function print_ballots(setup, title) {
-    var ret = '<div style="-webkit-column-count: 2; -moz-column-count: 2; column-count: 2;">';
-    for (var i = 0; i < setup.ballotCount; i++) {
-        ret += '<div style="page-break-inside: avoid;"><h1>' + title + "</h1>";
-        ret += stv.ballot_header();
-        setup.candidates.forEach(function (candidate) {
-            ret += '<div style="margin-left: 3em;"><span style="font-size: 300%; line-height: .85; vertical-align: middle;">❏</span><span class="cname">' + candidate.name + "</span></div>";
-        });
-        ret += '<br/><span style="width: 0; white-space: nowrap;">✂ ' +
-        '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ' +
-        '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ' +
-        '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span><br/></div>';
+// Why the election cannot start yet, or ''.
+function launchProblem() {
+    const s = S.setup, m = parseInt(s.mandateCount) || 0, o = ordered();
+    if (!s.voteNo) return 'Vyplňte označení volby.';
+    if (!(parseInt(s.candidateCount) > 0)) return 'Vyplňte počet kandidátů.';
+    if (m <= 0) return 'Vyplňte počet mandátů.';
+    if (!(parseInt(s.ballotCount) > 0)) return 'Vyplňte počet hlasovacích lístků.';
+    if (o > m) return 'Pozic s pořadím nesmí být víc než mandátů.';
+    let rows = 0;
+    for (const c of s.gconstraints) {
+        if (['from', 'to', 'mmax', 'fmax'].every(k => c[k] === '')) continue;
+        rows++;
+        const from = parseInt(c.from) || 0, to = parseInt(c.to) || 0;
+        if ((parseInt(c.mmax) || 0) < 0 || (parseInt(c.fmax) || 0) < 0 || from <= 0 || to < from || to > o)
+            return 'Omezení pohlaví musí platit pro pozice s pořadím: od 1 do ' + o + '.';
+    }
+    const genders = parseInt(s.m_max) > 0 || parseInt(s.f_max) > 0 || rows > 0;
+    const names = new Set();
+    for (const c of s.candidates) {
+        if (!c.name) return 'Vyplňte jména všech kandidátů.';
+        if (names.has(c.name)) return 'Jméno „' + c.name + '“ je v seznamu dvakrát.';
+        names.add(c.name);
+        if (genders != (c.gender != ''))
+            return genders ? 'Vyplňte pohlaví všech kandidátů, platí omezení podle pohlaví.' : 'Pohlaví vyplňte, jen když platí omezení podle pohlaví.';
+    }
+    return '';
+}
+
+function setupData() {
+    const s = S.setup;
+    return new STVDataSetup(s.voteNo, s.candidateCount, s.mandateCount, s.ballotCount, false,
+        s.candidates.map(c => new STVDataCandidate(c.name, c.gender, c.positions.slice(), false)),
+        s.gconstraints.map(c => new STVDataGConstraint(parseInt(c.from), parseInt(c.to), parseInt(c.mmax), parseInt(c.fmax)))
+            .filter(c => c.from > 0 && c.to > 0),
+        s.m_max, s.f_max, s.orderedCount);
+}
+
+function setupFromData(d, shuffled) {
+    const str = v => v ? String(v) : '';
+    S.setup = {voteNo: String(d.voteNo ?? ''), candidateCount: String(d.candidates.length), mandateCount: str(d.mandateCount),
+        ballotCount: str(d.ballotCount), m_max: str(d.m_max), f_max: str(d.f_max), orderedCount: str(d.orderedCount),
+        candidates: d.candidates.map(c => ({name: c.name, gender: c.gender || '', positions: (c.acceptable_positions || []).slice()})),
+        gconstraints: (d.gconstraints || []).map(c => ({from: str(c.from), to: str(c.to), mmax: String(c.mmax ?? ''), fmax: String(c.fmax ?? '')}))
+            .concat([blankConstraint()]),
+        shuffled: !!shuffled};
+}
+
+/* Piles and ballots */
+
+const blankBallot = () => ({invalid: false, empty: false, entries: S.setup.candidates.map(() => ''), highlighted: false});
+const touched = b => b.entries.some(e => e !== '');
+const isReal = b => b.invalid || b.empty || touched(b);
+const desc = p => (p.name + ' ' + (p.note || '')).trim();
+const progress = p => p.ballots.filter(isReal).length;
+
+function ensureTrailing(p) {
+    const last = p.ballots[p.ballots.length - 1];
+    if (!last || isReal(last)) p.ballots.push(blankBallot());
+}
+
+function pileData(p) {
+    return new STVDataPile(p.name, p.note, p.ballots.filter(isReal).map((b, i) =>
+        new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)), touched(b), b.highlighted, i)), p.closed, p.client);
+}
+
+function pileFromData(d) {
+    const p = {name: d.name, note: d.note || '', closed: !!d.pileClosed, client: d.client ?? null,
+        ballots: d.ballots.map(b => ({invalid: !!b.invalid, empty: !!b.empty, highlighted: !!b.highlighted,
+                                     entries: b.entries.map(e => e > 0 ? String(e) : '')}))};
+    ensureTrailing(p);
+    return p;
+}
+
+function groupStatus(g) {
+    if (g.every(p => !p.closed)) return {status: 'open', title: 'Otevřená'};
+    if (!g.every(p => p.closed)) return {status: 'partial', title: 'Jednou vyplněná'};
+    const r = stv.crosscheck({piles: g.map(pileData)});
+    return r.status == 'ok' ? {status: 'ok', title: 'Hromádky byly zadány stejně'}
+        : {status: 'error', title: fill('Hromádky se od sebe liší (lišících se hlasů: {n})', {n: r.positions.length}), positions: r.positions};
+}
+
+// Short enough for the column; the tooltip explains it.
+function ballotStatus(b) {
+    if (!touched(b) && !b.invalid && !b.empty) return {text: '', cls: '', title: ''};
+    const m = stv.validate(new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)))), n = /(\d+)$/.exec(m);
+    if (m == 'ok') return {text: 'OK', cls: 'ok', title: 'Vše je v pořádku'};
+    if (/^Chybí/.test(m)) {
+        const x = +n[1], after = Math.min(...b.entries.map(Number).filter(o => o > x));
+        return {text: 'Ch: ' + x, cls: 'bad', title: x == 1 ? 'Pořadí musí být nepřerušovaná řada začínající jedničkou. Chybí 1.'
+            : fill('Pořadí musí být nepřerušovaná řada. Chybí {x}, takže jste zadali {b} a pak až {a}.', {x: x, b: x - 1, a: after})};
+    }
+    if (n) return {text: 'D: ' + n[1], cls: 'bad', title: 'Zadali jste dvakrát toto pořadí: ' + n[1]};
+    return {text: '', cls: '', title: ''};
+}
+
+// The piles typed here: a member's own, or both of the simple mode.
+const typingPiles = () => S.mode == 'client' ? S.piles : S.groups.flat();
+const currentPile = () => typingPiles()[S.current];
+
+// A member's changes reach the chair a moment later.
+const announceTimers = {};
+function announce(p, now) {
+    if (S.mode != 'client') return;
+    clearTimeout(announceTimers[desc(p)]);
+    const send = () => net.toServer({command: 'pile_change', data: {pile: pileData(p)}});
+    if (now) send(); else announceTimers[desc(p)] = setTimeout(send, 300);
+}
+
+function lastIncomplete(p) {
+    const b = p.ballots, prev = b[b.length - 2];
+    return prev && prev.entries.includes('') && !prev.empty && !prev.invalid ? prev : b[b.length - 1];
+}
+
+/* Dialogs and downloads */
+
+function confirmDialog(msg, ok, cancel = 'Zrušit') {
+    const d = document.getElementById('dialog');
+    d.querySelector('.msg').textContent = msg;
+    d.querySelector('[value=ok]').textContent = ok;
+    const c = d.querySelector('[value=cancel]');
+    c.textContent = cancel;
+    c.hidden = !cancel;
+    d.returnValue = '';
+    d.showModal();
+    return new Promise(resolve => d.addEventListener('close', () => resolve(d.returnValue == 'ok'), {once: true}));
+}
+
+function download(config) {
+    window.download_config = config;
+    window.open('download.html');
+}
+
+const voteTitle = () => 'Volba ' + S.setup.voteNo;
+
+function printBallots(setup, title) {
+    let ret = '<div class="ballots">';
+    for (let i = 0; i < setup.ballotCount; i++) {
+        ret += '<div class="ballot"><h1>' + esc(title) + '</h1>' + stv.ballot_header();
+        for (const c of setup.candidates) ret += '<div class="ballot_row"><span class="box">❏</span>' + esc(c.name) + '</div>';
+        ret += '<div class="cut">✂ ' + '- '.repeat(60) + '</div></div>';
     }
     return ret + '</div>';
 }
 
-window.addEventListener('message', messageHandler, false);
-App.initialize();
-setInterval(save_vote, 2000);
-fetch('/chair').then(function(r) { App.router.get('applicationController').set('canChair', r.ok); });
-var member = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
-if (member && !params.get('name')) {
-    App.router.get('applicationController').set('userName', member.name);
-    if (params.get('join') && norm_code(params.get('join')) == norm_code(member.code))
-        params.set('name', member.name);
-}
-if (params.get('join') && params.get('name'))
-    App.router.send('start', {context: 'client'});
+/* Persistence of the chair's or simple-mode election */
 
-/* Keeping the chair's (or standalone) vote across closing the tab */
-
-function fill(text, values) {
-    return text.replace(/\{(\w+)\}/g, function(m, k) { return values[k]; });
-}
-
-function format_time(t) {
-    return new Date(t).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
-}
-
-function saved_vote_desc() {
-    var v = JSON.parse(localStorage.getItem(VOTE_KEY) || 'null');
-    return v ? fill(('_Restore vote ' + v.mode).loc(), {name: v.setup.voteNo, date: format_time(v.time)}) : null;
-}
-
-function saved_member_desc() {
-    var m = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
-    return m ? fill('_Rejoin as member'.loc(), {code: m.code, name: m.name}) : null;
-}
-
-var last_saved = null;
-function save_vote() {
-    var ac = App.router.get('applicationController');
-    var mode = ac.get('appMode');
-    if ((mode != 'server' && mode != 'standalone') || !ac.get('appState')) return;
-    var vsc = App.router.get('voteSetupController');
-    var vrc = App.router.get('voteRunningController');
-    var v = {
-        mode: mode, state: ac.get('appState'), userName: ac.get('userName'),
-        room: {code: ac.get('roomCode'), key: ac.get('roomKey')},
-        clients: ac.get('clients').map(function(c) { return {sid: c.sid, name: c.name}; }),
-        setup: STVDataSetup.fromGUI(vsc), shuffled: vsc.get('shuffled'),
-        groups: vrc.get('pileGroups').map(function(g) {
-            return g.map(function(pile) {
-                var p = STVDataPile.fromGUI(pile);
-                p.client = pile.client ? pile.client.sid : null;
-                return p;
-            });
-        }),
-        report: vrc.get('report'),
-        mandates: vrc.get('mandates').map(function(m) { return m.getProperties('name', 'gender', 'score', 'first_score', 'is_null'); }),
-        ballots_printed: vrc.get('ballots_printed'), protocol_printed: vrc.get('protocol_printed'),
-    };
-    var json = JSON.stringify(v);
-    if (json != last_saved) {
-        last_saved = json;
+let lastSaved = null;
+function saveVote() {
+    if ((S.mode != 'server' && S.mode != 'standalone') || !S.phase) return;
+    const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
+        clients: S.clients, setup: S.setup, groups: S.groups, report: S.report, mandates: S.mandates,
+        ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
+    const json = JSON.stringify(v);
+    if (json != lastSaved) {
+        lastSaved = json;
         v.time = Date.now();
         localStorage.setItem(VOTE_KEY, JSON.stringify(v));
     }
 }
 
-function restore_vote(v) {
-    var ac = App.router.get('applicationController');
-    var vrc = App.router.get('voteRunningController');
-    setup_to_gui(v.setup, v.shuffled);
+function restoreVote() {
+    const v = load(VOTE_KEY);
+    Object.assign(S, {mode: v.mode, phase: v.phase, name: v.name, clients: v.clients, setup: v.setup, groups: v.groups,
+        report: v.report, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0});
+    for (const p of S.groups.flat()) ensureTrailing(p);
+    if (v.mode == 'server') net.start(v.room);
+    go(v.phase == 1 ? 'setup' : v.phase == 2 ? 'running' : 'results');
+}
 
-    var clients = {};
-    ac.get('clients').clear();
-    ac.get('clients').pushObjects(v.clients.map(function(c) { return clients[c.sid] = Client.create(c); }));
-    vrc.get('pileGroups').clear();
-    vrc.get('pileGroups').pushObjects(v.groups.map(function(g) {
-        return PileGroup.create({content: g.map(function(p) {
-            var pile = STVDataPile.toGUI(p);
-            pile.set('client', clients[p.client] || null);
-            pile.newBallotsCreator();
-            return pile;
-        })});
-    }));
-    vrc.setProperties({report: v.report, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed});
-    vrc.get('mandates').clear();
-    vrc.get('mandates').pushObjects(v.mandates.map(function(m) { return Em.Object.create(m); }));
-    ac.setProperties({userName: v.userName, appMode: v.mode, appState: v.state});
-    var tc = App.router.get('typingController');
-    tc.set('currentPileCaption', tc.get('pilesCaptions')[0]);
+/* The chair */
 
-    if (v.mode == 'server') {
-        ac.setProperties({joinCode: v.room.code});
-        send_command('start_server', v.room);
+// Each member checks another one's pile, nobody their own (Sattolo's shuffle).
+function checkers(n) {
+    const a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * i);
+        [a[i], a[j]] = [a[j], a[i]];
     }
-    App.router.transitionTo(v.state == 1 ? 'voteSetup' : 'voteRunning');
+    return a;
 }
 
-// Names the checkbox of a candidate's i-th position: "První pozice"…
-function position_title(i, ordered) {
-    if (i == ordered) return '_Other positions'.loc();
-    var words = '_ordinals'.loc().split(',');
-    return (i < words.length ? words[i] : (i + 1) + '.') + ' ' + '_position'.loc();
+function launch() {
+    Object.assign(S, {phase: 2, report: '', mandates: []});
+    if (S.mode == 'standalone') {
+        S.groups = [[{name: S.name, note: '', ballots: [], closed: false, client: null},
+                     {name: S.name, note: 'kontrola', ballots: [], closed: false, client: null}]];
+    } else {
+        const by = checkers(S.clients.length);
+        S.groups = S.clients.map((c, i) => [
+            {name: c.name, note: '', ballots: [], closed: false, client: c.sid},
+            {name: c.name, note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], closed: false, client: S.clients[by[i]].sid}]);
+        const setup = setupData();
+        for (const c of S.clients) net.toClient(c.sid, {command: 'set_setup', content: setup});
+        for (const p of S.groups.flat()) net.toClient(p.client, {command: 'create_pile', content: pileData(p)});
+    }
+    S.groups.flat().forEach(ensureTrailing);
+    S.current = 0;
+    go('running');
 }
 
-// Like the server: "Bříza-822" is "briza822".
-function norm_code(c) {
-    return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s-]/g, '');
+function reopen(g) {
+    const st = groupStatus(g);
+    for (const p of g) {
+        p.ballots.forEach((b, i) => b.highlighted = st.status == 'error' && st.positions.includes(i));
+        p.closed = false;
+        if (p.client) net.toClient(p.client, {command: 'reopen_pile', content: pileData(p)});
+    }
 }
 
-// Fills the setup form from a saved or imported election.
-function setup_to_gui(s, shuffled) {
-    var vsc = App.router.get('voteSetupController');
-    vsc.setProperties({voteNo: s.voteNo, mandateCount: s.mandateCount, ballotCount: s.ballotCount,
-        m_max: s.m_max, f_max: s.f_max, orderedCount: s.orderedCount, candidateCount: s.candidateCount, shuffled: shuffled});
-    var genders = vsc.get('genders');
-    vsc.set('candidates', Candidates.create({content: s.candidates.map(function(c, i) {
-        var cand = Candidate.create({name: c.name, gender: genders.findProperty('code', c.gender) || genders[0], index: i});
-        cand.get('acceptable_positions').pushObjects(c.acceptable_positions.map(function(a, i) {
-            return Em.Object.create({accepted: a, title: position_title(i, s.orderedCount)});
-        }));
-        return cand;
-    })}));
-    vsc.set('gconstraints', GConstraints.create({content: s.gconstraints.map(STVDataGConstraint.toGUI).concat([GConstraint.create()])}));
+function closeCounting() {
+    const setup = setupData(), groups = S.groups.map(g => ({piles: g.map(pileData)})), trace = [];
+    let report = '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em> Výpočet zahájen</p>' +
+        STVDataPileGroup.reportGroups(setup, groups, true);
+    stv.run(setup, STVDataBallot.combineGroups(groups), msg => report += msg, mandates => {
+        S.mandates = mandates.map(m => ({name: m.name, score: m.score, first_score: m.first_score, is_null: m.is_null}));
+        report += stv_charts(setup, trace) + '<p><em>' + formatTime(Date.now()) + '</em> Výpočet ukončen.</p>';
+    }, trace);
+    Object.assign(S, {phase: 3, report: report, protocol_printed: false});
+    go('results');
+}
+
+function newVote() {
+    const n = S.setup.voteNo, m = /\d+$/.exec(n);
+    S.setup.voteNo = m ? n.slice(0, m.index) + (parseInt(m[0]) + 1) : n + ' 2';
+    Object.assign(S, {phase: 1, ballots_printed: false});
+    S.setup.shuffled = false;
+    go('setup');
 }
 
 // Loads an election from its JSON export or a test case: setup and ballots,
 // with both piles typed the same, ready to be counted again.
-function import_vote(text) {
-    var t = JSON.parse(text), ordered = parseInt(t.ordered) || 0, ballots = [];
-    for (var k in t.ballots_ab) {
-        for (var i = 0; i < t.ballots_ab[k]; i++) {
-            var entries = k[0] == '_' ? t.candidates.map(function() { return 0; }) : k.split(':').map(Number);
-            ballots.push(new STVDataBallot(k == '_invalid', k == '_empty', entries, true, false, ballots.length));
+function importVote(text) {
+    const t = JSON.parse(text), om = parseInt(t.ordered) || 0, ballots = [];
+    for (const k in t.ballots_ab)
+        for (let i = 0; i < t.ballots_ab[k]; i++)
+            ballots.push({invalid: k == '_invalid', empty: k == '_empty', highlighted: false,
+                          entries: k[0] == '_' ? t.candidates.map(() => '') : k.split(':').map(e => e > 0 ? e : '')});
+    setupFromData({voteNo: t.name || 'Import', mandateCount: t.mandates, ballotCount: ballots.length, m_max: t.m_max, f_max: t.f_max,
+        orderedCount: om, gconstraints: t.gconstraints,
+        candidates: t.candidates.map((name, i) => {
+            const ap = (t.acceptable_positions || [])[i];
+            return {name: name, gender: (t.genders || [])[i] || '', acceptable_positions: ap && ap.length ? ap : positionsFor(om)};
+        })}, true);
+    launch();
+    for (const p of S.groups[0]) {
+        p.ballots = ballots.map(b => structuredClone(b));
+        p.closed = true;
+        ensureTrailing(p);
+    }
+    render();
+}
+
+net.on.room = room => {
+    S.room = room;
+    // After a reconnect: members may have typed while the chair was away.
+    for (const c of S.clients) net.toClient(c.sid, {command: 'resend'});
+    render();
+};
+
+net.on.roomError = async status => {
+    const texts = {409: 'Tento kód volby už je použitý.', 400: 'Kód volby smí obsahovat jen písmena a číslice.', 403: 'Předseda musí aplikaci spustit na svém počítači.'};
+    await confirmDialog(texts[status] || 'Volbu se nepodařilo zahájit (' + status + ').', 'Zpět', '');
+    go('start');
+};
+
+net.on.client = msg => {
+    const client = S.clients.find(c => c.sid == msg.sid);
+    switch (msg.command) {
+    case 'hand_shake': {
+        const orig = S.clients.find(c => c.name == msg.name), fresh = {sid: msg.sid, name: msg.name};
+        if (!orig) {
+            S.clients.push(fresh);
+        } else { // the same member again, e.g. after reloading the page
+            S.clients[S.clients.indexOf(orig)] = fresh;
+            net.toClient(orig.sid, {command: 'disconnect'});
+        }
+        net.toClient(fresh.sid, {command: 'accepted'});
+        if (orig && S.phase >= 2) {
+            net.toClient(fresh.sid, {command: 'set_setup', content: setupData()});
+            for (const p of S.groups.flat()) {
+                if (p.client != orig.sid) continue;
+                p.client = fresh.sid;
+                net.toClient(fresh.sid, {command: 'create_pile', content: pileData(p)});
+            }
+        }
+        break;
+    }
+    case 'pile_change': {
+        const d = msg.data.pile, p = S.groups.flat().find(p => p.name == d.name && p.note == d.note);
+        if (p) Object.assign(p, {ballots: pileFromData(d).ballots, closed: !!d.pileClosed});
+        break;
+    }
+    case 'disconnect':
+        S.clients = S.clients.filter(c => c != client);
+        break;
+    }
+    render();
+};
+
+/* A member */
+
+net.on.status = s => { S.status = s; render(); };
+
+function resendPiles() {
+    for (const p of S.piles) announce(p, true);
+}
+
+net.on.server = msg => {
+    switch (msg.command) {
+    case 'connected':
+        S.status = 'connected';
+        resendPiles();
+        net.toServer({command: 'hand_shake', name: S.name});
+        break;
+    case 'resend':
+        resendPiles();
+        break;
+    case 'accepted':
+        S.status = null;
+        go('typing');
+        return;
+    case 'set_setup':
+        setupFromData(msg.content, true);
+        Object.assign(S, {piles: [], current: 0, phase: 2});
+        break;
+    case 'create_pile': {
+        const p = pileFromData(msg.content);
+        S.piles.push(p);
+        // Start on the member's own pile, not the one to check.
+        if (!p.note) S.current = S.piles.length - 1;
+        S.phase = 2;
+        break;
+    }
+    case 'reopen_pile': {
+        const p = pileFromData(msg.content), i = S.piles.findIndex(q => desc(q) == desc(p));
+        if (i >= 0) S.piles[i] = p, S.current = i;
+        break;
+    }
+    case 'cancel': // the chair went back to the setup
+        Object.assign(S, {piles: [], current: 0, phase: 1});
+        break;
+    case 'disconnect':
+        localStorage.removeItem(MEMBER_KEY);
+        go('start');
+        return;
+    }
+    render();
+};
+
+function joinSession() {
+    if (!S.joinCode) return;
+    localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
+    net.join({code: S.joinCode, name: S.name});
+}
+
+/* Actions, found by data-action */
+
+function start(mode) {
+    if (mode != 'client') localStorage.removeItem(VOTE_KEY);
+    localStorage.setItem(NAME_KEY, S.name);
+    Object.assign(S, {mode: mode, phase: 1});
+    if (mode == 'client') {
+        go('connect');
+        joinSession();
+    } else {
+        if (mode == 'server') net.start({code: ''});
+        go('setup');
+    }
+}
+
+function chooseFile(accept, then) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.addEventListener('change', () => input.files[0].text().then(then));
+    input.click();
+}
+
+const actions = {
+    start: d => start(d.mode),
+    joinLink: () => { S.joinCode = S.linkCode; start('client'); },
+    rejoin: () => { const m = load(MEMBER_KEY); Object.assign(S, {name: m.name, joinCode: m.code}); start('client'); },
+    restore: restoreVote,
+    async deleteSaved() {
+        const v = load(VOTE_KEY);
+        if (await confirmDialog(fill('Opravdu smazat rozdělanou volbu „{name}“ z {date}? Nedá se to vrátit.', {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat volbu'))
+            localStorage.removeItem(VOTE_KEY);
+    },
+    async deleteMember() {
+        const m = load(MEMBER_KEY);
+        if (await confirmDialog(fill('Opravdu smazat volbu {code} z {date}? Smaže se jen z tohoto prohlížeče.', {code: m.code, date: formatTime(m.time)}), 'Smazat volbu'))
+            localStorage.removeItem(MEMBER_KEY);
+    },
+    joinSession: joinSession,
+    copyLink() {
+        navigator.clipboard.writeText(S.room.link).then(() => {
+            S.linkCopied = true;
+            render();
+            setTimeout(() => { S.linkCopied = false; render(); }, 2000);
+        });
+    },
+    disconnect: d => {
+        net.toClient(d.sid, {command: 'disconnect'});
+        S.clients = S.clients.filter(c => c.sid != d.sid);
+    },
+    shuffle() {
+        const c = S.setup.candidates;
+        for (let i = c.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [c[i], c[j]] = [c[j], c[i]];
+        }
+        S.setup.shuffled = true;
+    },
+    launch: launch,
+    importVote: () => chooseFile('.json', importVote),
+    tab: d => go(d.to),
+    reopen: d => reopen(S.groups[d.g]),
+    printBallots() {
+        download({header: '', footer: '', extension: 'html', title: 'Volba: ' + S.setup.voteNo,
+                  content: printBallots(setupData(), 'Volba: ' + S.setup.voteNo), print: true});
+        S.ballots_printed = true;
+    },
+    async cancelVote() {
+        if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou a členové komise budou čekat, až volbu znovu zahájíte.',
+                                 'Zahodit sčítání', 'Pokračovat v zadávání')) return;
+        for (const c of S.clients) net.toClient(c.sid, {command: 'cancel'});
+        Object.assign(S, {groups: [], mandates: [], report: '', phase: 1});
+        go('setup');
+    },
+    async close() {
+        if (await confirmDialog('Opravdu uzavřít sčítání? Výsledek se spočítá z hlavních hromádek a hromádky už nepůjde opravit ani znovu otevřít.',
+                                'Uzavřít sčítání', 'Pokračovat v zadávání'))
+            closeCounting();
+    },
+    exportProtocol() {
+        download({header: '', footer: '', extension: 'html', title: '', content: S.report, print: true,
+                  pdf: 'V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).'});
+        S.protocol_printed = true;
+    },
+    exportCase() {
+        const title = 'Volba_' + S.setup.voteNo;
+        download({header: '<pre>', footer: '</pre>', extension: 'json', title: title,
+                  content: STVDataFormats.jsonFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), [])});
+    },
+    exportOstv() {
+        const title = 'Volba_' + S.setup.voteNo;
+        download({header: '<pre>', footer: '</pre>', extension: 'blt', title: title,
+                  content: STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})))});
+    },
+    newVote: newVote,
+    // typing
+    async clearPile() {
+        if (!await confirmDialog('Opravdu vyprázdnit hromádku?', 'Vyprázdnit hromádku')) return;
+        const p = currentPile();
+        p.ballots = [];
+        ensureTrailing(p);
+        announce(p);
+        render();
+    },
+    vote: d => {
+        const p = currentPile(), ci = +d.c;
+        if (p.closed) return;
+        let b = lastIncomplete(p);
+        if (b.entries[ci] !== '') b = p.ballots[p.ballots.length - 1];
+        b.entries[ci] = String(Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1);
+        ensureTrailing(p);
+        announce(p);
+    },
+    addBallot: () => { currentPile().ballots.push(blankBallot()); },
+    done: () => { const p = currentPile(); p.closed = true; announce(p, true); },
+    importPile: () => chooseFile('.json', text => {
+        const p = currentPile(), data = JSON.parse(text);
+        p.ballots = p.ballots.filter(isReal);
+        for (const k in data.ballots_ab)
+            for (let i = 0; i < data.ballots_ab[k]; i++)
+                p.ballots.push({invalid: k == '_invalid', empty: k == '_empty', highlighted: false,
+                                entries: k[0] == '_' ? S.setup.candidates.map(() => '') : k.split(':').map(e => e > 0 ? e : '')});
+        ensureTrailing(p);
+        announce(p);
+        render();
+    }),
+    exportPile() {
+        const setup = setupData(), piles = typingPiles().map(pileData);
+        download({header: '', footer: '', extension: 'html', title: voteTitle(), content:
+            '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em></p><p>Kandidáti:</p><ol>' +
+            setup.candidates.map(c => '<li>' + esc(c.name) + '</li>').join('') + '</ol><p>Data vyplnil ' + esc(S.name) + '</p>' +
+            STVDataPileGroup.reportGroups(setup, piles.map(p => ({piles: [p]})), false)});
+    },
+};
+
+document.addEventListener('click', e => {
+    const el = e.target.closest('[data-action]');
+    if (!el || el.disabled) return;
+    Promise.resolve(actions[el.dataset.action](el.dataset)).then(render);
+});
+
+/* Input, found by data-bind (a path into S) or data-entry (a ballot box) */
+
+function setPath(path, value) {
+    const keys = path.split('.'), last = keys.pop();
+    keys.reduce((o, k) => o[k], S)[last] = value;
+}
+
+document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.entry !== undefined) return typeEntry(el);
+    if (el.dataset.pile !== undefined) { S.current = +el.value; return render(); }
+    const path = el.dataset.bind, b = /^ballot\.(\d+)\.(invalid|empty)$/.exec(path || '');
+    if (b) {
+        const p = currentPile();
+        p.ballots[b[1]][b[2]] = el.checked;
+        ensureTrailing(p);
+        announce(p);
+    } else if (path) {
+        setPath(path, el.type == 'checkbox' ? el.checked : el.value);
+        if (path == 'setup.candidateCount') setCandidateCount();
+        if (path == 'setup.orderedCount') setOrdered();
+        if (path.startsWith('setup.gconstraints')) autoAddConstraint();
+    } else return;
+    render();
+});
+
+// Typing a preference updates its column only, unless a new ballot is needed.
+function typeEntry(el) {
+    const p = currentPile(), b = p.ballots[el.dataset.b], wasLast = b == p.ballots[p.ballots.length - 1];
+    b.entries[el.dataset.c] = el.value.trim();
+    announce(p);
+    if (wasLast && isReal(b)) return (ensureTrailing(p), render());
+    const st = ballotStatus(b), cell = document.querySelector(`[data-status="${el.dataset.b}"]`);
+    cell.textContent = st.text;
+    cell.title = st.title;
+    cell.className = 'status ' + st.cls;
+}
+
+/* Rendering */
+
+function go(screen) {
+    S.screen = screen;
+    render();
+    window.scrollTo(0, 0);
+}
+
+function render() {
+    // Keep the focus and caret on the same field across re-rendering.
+    const a = document.activeElement, key = a && a.dataset && a.dataset.key;
+    const sel = key && a.setSelectionRange && a.type == 'text' ? [a.selectionStart, a.selectionEnd] : null;
+    document.getElementById('app').innerHTML = views[S.screen]();
+    document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? voteTitle() : '';
+    if (key) {
+        const n = document.querySelector(`[data-key="${key}"]`);
+        if (n) {
+            n.focus();
+            if (sel) n.setSelectionRange(...sel);
         }
     }
-    setup_to_gui({voteNo: t.name || 'Import', mandateCount: t.mandates, ballotCount: ballots.length,
-        m_max: t.m_max || '', f_max: t.f_max || '', orderedCount: ordered || '', candidateCount: t.candidates.length,
-        candidates: t.candidates.map(function(name, i) {
-            var ap = (t.acceptable_positions || [])[i];
-            return {name: name, gender: (t.genders || [])[i] || '',
-                    acceptable_positions: ap && ap.length ? ap : ordered ? new Array(ordered + 1).fill(true) : []};
-        }),
-        gconstraints: t.gconstraints || []}, true);
-    App.router.send('launch');
-    App.router.get('voteRunningController').get('pileGroups').forEach(function(g) {
-        g.forEach(function(pile) {
-            pile.set('ballots', Ballots.create({content: ballots.map(STVDataBallot.toGUI)}));
-            pile.newBallotsCreator();
-            pile.set('pileClosed', true);
-        });
-    });
-    App.router.transitionTo('voteRunning');
+}
+
+const btn = (action, text, attrs = '', cls = '') =>
+    `<button class="btn ${cls}" data-action="${action}" ${attrs}>${text}</button>`;
+const field = (path, label, tip, attrs = '') =>
+    `<label class="field" title="${esc(tip)}"><span>${label}</span><input type="text" data-bind="${path}" data-key="${path}"
+     value="${esc(path.split('.').reduce((o, k) => o[k], S))}" ${attrs}></label>`;
+
+function membersPanel() {
+    const r = S.room;
+    return `<aside class="panel card">
+        ${r ? `<div class="code">Kód volby <b>${esc(r.code)}</b></div>
+            <p class="small">Odkaz pro ostatní členy komise:</p>
+            <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
+            ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}
+            ${r.port ? `<p class="hint">Pokud se členové komise nemohou připojit, má předseda komise nejspíše zapnutý firewall:
+                na jeho počítači je potřeba povolit příchozí spojení na port ${esc(r.port)}. Celá komise musí být připojená ke stejné wifi.
+                Pokud to pořád nefunguje, zkuste hotspot z telefonu někoho z vás.</p>` : ''}`
+            : '<p class="small">Zakládám volbu…</p>'}
+        <h3>Připojení členové komise:</h3>
+        <ul class="members">${S.clients.map(c => `<li>${esc(c.name)}
+            ${S.phase == 1 ? `<button class="icon" title="Odpojit" data-action="disconnect" data-sid="${esc(c.sid)}">×</button>` : ''}</li>`).join('')
+            || '<li class="muted">zatím nikdo</li>'}</ul>
+    </aside>`;
+}
+
+function tabs() {
+    if (S.mode != 'standalone' || S.phase != 2) return '';
+    const t = (to, text) => `<button class="tab ${S.screen == to ? 'active' : ''}" data-action="tab" data-to="${to}">${text}</button>`;
+    return `<nav class="tabs">${t('running', 'Kontrolní panel')}${t('typing', 'Zadání lístků')}</nav>`;
+}
+
+// Chair screens get the members' panel beside them.
+const withPanel = html => S.mode == 'server' ? `<div class="layout">${membersPanel()}<div class="content">${html}</div></div>` : tabs() + html;
+
+const views = {
+    start() {
+        const v = load(VOTE_KEY), m = load(MEMBER_KEY), noName = S.name ? '' : 'disabled';
+        const choice = (mode, title, text) => `<button class="choice" data-action="start" data-mode="${mode}" ${noName}>
+            <b>${title}</b><span>${text}</span></button>`;
+        return `<section class="card narrow start">
+            <h1>Sčítání hlasů</h1>
+            <p class="muted">Volba jedním přenosným hlasem podle volebního řádu Strany zelených.</p>
+            ${field('name', 'Zadejte své jméno', 'Pod tímto jménem vás uvidí předseda komise.', 'autocomplete="name"')}
+            ${S.linkCode ? `<p>Kód volby: <b>${esc(S.linkCode)}</b></p>
+                ${btn('joinLink', 'Připojit se jako člen komise', noName, 'primary wide')}` : `
+            <div class="choices">
+                ${choice('client', 'Člen komise', 'Zadáváte hlasovací lístky.')}
+                ${S.canChair ? choice('server', 'Předseda komise', 'Založíte volbu a řídíte sčítání.') : ''}
+                ${choice('standalone', 'Jednoduchá volba bez komise', 'Sami zadáte a spočítáte lístky.')}
+            </div>
+            ${v ? `<div class="saved">${btn('restore', fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ jako předseda komise ({date})'
+                    : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: esc(v.setup.voteNo), date: formatTime(v.time)}), '', 'primary')}
+                ${btn('deleteSaved', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}
+            ${m ? `<div class="saved">${btn('rejoin', fill('Pokračovat ve volbě {code} jako člen komise „{name}“', {code: esc(m.code), name: esc(m.name)}), '', 'primary')}
+                ${btn('deleteMember', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}`}
+        </section>`;
+    },
+
+    connect() {
+        const texts = {searching: 'Hledám volbu…', connected: 'Volba nalezena, čekám na předsedu komise, až spustí volbu.',
+                       not_found: 'Volba zatím nebyla nalezena, zkouším to znovu…', too_many: 'Příliš mnoho pokusů, chvíli počkám…'};
+        return `<section class="card narrow">
+            <h2>Připojení</h2>
+            ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
+            ${btn('joinSession', 'Připojit', '', 'primary')}
+            <p class="status">${texts[S.status] || ''}</p>
+        </section>`;
+    },
+
+    setup() {
+        const s = S.setup, om = ordered(), problem = launchProblem();
+        const num = (path, label, tip) => field(path, label, tip, 'inputmode="numeric"');
+        const cons = s.gconstraints.map((c, i) => {
+            const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}" value="${esc(c[k])}">`;
+            return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
+        }).join('');
+        const positions = om ? `<div class="crow head"><span></span><span></span><span class="pos">${s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
+            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>` : '';
+        return withPanel(`<h2>Parametry volby</h2>
+        <div class="setup">
+            <section class="card">
+                ${field('setup.voteNo', 'Označení volby', 'Libovolný název volby, objeví se v protokolu, např. „Volba členů ÚRK“.')}
+                ${num('setup.candidateCount', 'Počet kandidátů', 'Kolik lidí v této volbě kandiduje. Podle toho se vytvoří seznam kandidátů.')}
+                ${num('setup.mandateCount', 'Počet mandátů', 'Kolik lidí má být zvoleno.')}
+                ${num('setup.ballotCount', 'Počet hlasovacích lístků', 'Počet oprávněných voličů. Určuje, kolik lístků se vytiskne, a ukazuje postup sčítání. Když se vrátí jiný počet lístků, všechny půjdou zadat, ať jich je méně nebo více.')}
+                ${num('setup.m_max', 'Mužů maximálně', 'Nejvýše tolik mužů smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.')}
+                ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin. Vyžaduje vyplněné pohlaví všech kandidátů.')}
+                ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí, např. 2 pro předsedu a 1. místopředsedu; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.')}
+                <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich. Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2). Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
+                    <h3>Omezení pohlaví</h3>${cons}</div>
+                ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
+            </section>
+            <section class="card">
+                <h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
+                ${positions}
+                <div class="candidates">${s.candidates.map((c, i) => `<div class="crow">
+                    <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" value="${esc(c.name)}" aria-label="Jméno kandidáta">
+                    <select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
+                        ${[['', '–'], ['F', 'Žena'], ['M', 'Muž']].map(([v, t]) => `<option value="${v}" ${c.gender == v ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                    <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, om)}" data-bind="setup.candidates.${i}.positions.${j}" ${a ? 'checked' : ''}>`).join('')}</span>
+                </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
+                <div class="split">
+                    <div>${btn('shuffle', 'Zamíchat kandidáty', `title="Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje." ${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary')}
+                        ${s.shuffled ? '' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
+                    <div class="right">${btn('launch', 'Zahájit volbu', `title="Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání." ${problem ? 'disabled' : ''}`, 'primary')}
+                        ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
+                        ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>
+                </div>
+            </section>
+        </div>`);
+    },
+
+    running() {
+        const all = S.groups.map(groupStatus), canClose = S.groups.length && all.every(s => s.status == 'ok');
+        const share = Math.max(1, (parseInt(S.setup.ballotCount) || 1) / Math.max(1, S.groups.length));
+        const bar = p => {
+            const n = progress(p);
+            return `<div class="bar ${p.closed ? 'closed' : ''}" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
+                <i style="width: ${Math.min(100, Math.round(n / share * 100))}%"></i><span>${n}</span></div>`;
+        };
+        return withPanel(`<div class="headline"><h2>Průběh volby</h2>
+            <div class="print">${btn('printBallots', 'Tisk hlasovacích lístků', '', S.ballots_printed ? 'secondary' : 'primary')}
+            <p class="note">Spustí novou stránku, ze které budete moci vytisknout předvyplněné hlasovací lístky.</p></div></div>
+        <section class="card">
+            <h3>Pokrok v zadávání</h3>
+            <table class="progress">
+                <thead><tr><th>Hromádka</th><th>Hlavní</th><th>Kontrolní</th><th>Stav</th><th></th></tr></thead>
+                <tbody>${S.groups.map((g, i) => `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
+                    <td><span class="dot ${all[i].status}" title="${esc(all[i].title)}"></span></td>
+                    <td>${btn('reopen', 'Opravit', `data-g="${i}" title="Znovu otevře hromádku, aby ji člen komise mohl opravit."`, 'secondary small')}</td></tr>`).join('')}</tbody>
+            </table>
+        </section>
+        <div class="actions">
+            ${btn('cancelVote', 'Zpět k nastavení volby', 'title="Zahodí sčítání a vrátí vás k nastavení volby, např. aby se mohl připojit další člen komise."', 'secondary')}
+            <div class="right">${canClose ? '' : '<p class="note">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>'}
+                ${btn('close', 'Uzavřít sčítání', `title="Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu otevřít." ${canClose ? '' : 'disabled'}`, 'primary')}</div>
+        </div>`);
+    },
+
+    results() {
+        return withPanel(`<h2>Volba uzavřena</h2>
+        <section class="card">
+            <h3>Výsledky – mandáty</h3>
+            <ol class="mandates">${S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join('')}</ol>
+        </section>
+        <section class="card exports">
+            <div>${btn('exportProtocol', 'Export protokolu do PDF', 'title="Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb."', 'primary')}<p class="note">Tento soubor se připojí k zápisu.</p></div>
+            <div>${btn('exportCase', 'Export do JSONu', '', 'primary')}<p class="note">Tento soubor se připojí k zápisu.</p></div>
+            <div>${btn('exportOstv', 'Export do OpenSTV', '', 'secondary')}</div>
+        </section>
+        <section class="card report"><h3>Zpráva o výpočtu</h3>${S.report}</section>
+        <div class="actions"><span></span>${btn('newVote', 'Přejít k nové volbě', `title="Uložili jste protokol?" ${S.protocol_printed ? '' : 'disabled'}`, 'primary')}</div>`);
+    },
+
+    typing() {
+        const piles = typingPiles(), p = currentPile();
+        if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
+            <p class="muted">Předseda komise ještě volbu nezahájil.</p></section>`;
+        const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
+        const row = (label, tip, cells) => `<tr><th title="${tip}">${label}</th>${cells}</tr>`;
+        return tabs() + `<div class="headline"><h2>${esc(voteTitle())}</h2>
+            <div class="toolbar"><select data-pile data-key="pile" aria-label="Hromádka">${piles.map((q, i) =>
+                `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(desc(q))}</option>`).join('')}</select>
+            ${btn('clearPile', 'Začít znovu', closed, 'secondary')}</div></div>
+        ${p.closed ? '<p class="banner">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>' : ''}
+        <div class="typing-wrap"><table class="typing">
+            ${row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně', p.ballots.map((b, i) => {
+                const st = ballotStatus(b);
+                return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
+            }).join(''))}
+            ${['invalid', 'empty'].map(k => row(k == 'invalid' ? 'Neplatný hlas' : 'Prázdný hlas',
+                k == 'invalid' ? 'Zaškrtněte, pokud se jedná o neplatný hlas' : 'Zaškrtněte, pokud se jedná o prázdný hlas',
+                p.ballots.map((b, i) => `<td title="${k == 'invalid' ? 'Zaškrtněte, pokud se jedná o neplatný hlas' : 'Zaškrtněte, pokud se jedná o prázdný hlas'}">
+                    <input type="checkbox" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join(''))).join('')}
+            ${cands.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}" ${closed}>${esc(c.name)}</button></th>
+                ${p.ballots.map((b, bi) => `<td title="${esc(c.name)}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
+                    data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed}></td>`).join('')}</tr>`).join('')}
+            <tr><th><button class="plus" data-action="addBallot" title="Přidat hlas" ${closed}>+</button>
+                <small>Klikání na jména kandidátů vyplní jejich pořadí</small></th>
+                ${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}" title="Toto je hlas č. ${i + 1}">${i + 1}</td>`).join('')}</tr>
+        </table></div>
+        <div class="actions">
+            ${btn('importPile', 'Importuj data', `title="Importuj data ze souboru" ${closed}`, 'secondary')}
+            <div class="right">${btn('exportPile', 'Export protokolu', `title="Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali." ${p.closed ? '' : 'disabled'}`, 'secondary')}
+            ${btn('done', 'Uzavřít tuto hromádku (znovu ji otevřít může jen předseda komise)', closed, 'primary')}</div>
+        </div>`;
+    },
+};
+
+/* Start */
+
+setInterval(saveVote, 2000);
+fetch('chair').then(r => { S.canChair = r.ok; if (S.screen == 'start') render(); });
+const member = load(MEMBER_KEY);
+if (member && !params.get('name')) {
+    S.name = member.name;
+    if (params.get('join') && normCode(params.get('join')) == normCode(member.code)) params.set('name', member.name);
+}
+render();
+if (params.get('join') && params.get('name')) {
+    S.name = params.get('name');
+    S.joinCode = params.get('join');
+    start('client');
 }

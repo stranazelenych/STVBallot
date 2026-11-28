@@ -49,27 +49,7 @@ function STVDataBallot(invalid, empty, entries, touched, highlighted, index) {
     this.index = index;     // integer
 }
 
-STVDataBallot.fromGUI = function (ballot) {
-    return new STVDataBallot(
-        ballot.get('invalid'),
-        ballot.get('empty'),
-        ballot.get('entries').mapProperty('order').map(function(item){return parseInt(item)}),
-        ballot.get('touched'),
-        ballot.get('highlighted'),
-        parseInt(ballot.get('index'))
-    );
-};
 
-STVDataBallot.toGUI = function(b) {
-    return Ballot.create({
-        invalid: b.invalid,
-        empty: b.empty,
-        entries: BEntries.create({content: b.entries.map(function(eorder) {return BEntry.create({order: eorder || ""});})}),
-        touched: b.touched,
-        highlighted: b.highlighted,
-        index: b.index,
-    });
-};
 
 /*
   takes array of groups, returns a single array of all ballots from primary groups
@@ -356,47 +336,24 @@ function STVDataPile(name, note, ballots, pileClosed, client) {
     this.client = client;
 }
 
-STVDataPile.fromGUI = function(pile) {
-    return new STVDataPile(
-        pile.get('name'),
-        pile.get('note'),
-        pile.get('ballots').map(function (item) {return STVDataBallot.fromGUI(item)}).filter(function (b) {return b.isReal();}),
-        pile.get('pileClosed'),
-        pile.get('client')
-    );
-};
 
-STVDataPile.toGUI = function(p) {
-    return Pile.create({
-        name: p.name,
-        note: p.note,
-        ballots: Em.ArrayProxy.create({content: p.ballots.map(function(ballot) {return STVDataBallot.toGUI(ballot);})}),
-        pileClosed: p.pileClosed,
-        client: p.client
-    });
-};
 
 function STVDataPileGroup(piles) {
     this.piles = piles; // Array of STVDataPiles
 }
 
-STVDataPileGroup.fromGUI = function(pileGroup) {
-    return new STVDataPileGroup(
-        pileGroup.map(function(item) {return STVDataPile.fromGUI(item)})
-    );
-};
 
 STVDataPileGroup.reportGroups = function(setup, groups, primary) {
-    var ret = "<h1>" + "_Piles data".loc()  +  "</h1>";
+    var ret = "<h1>Jednotlivé hromádky</h1>";
     groups.forEach(function (group) {
         var found = 0;
         group.piles.forEach(function (pile) {
             if (!primary || !pile.note) {
                 found += 1;
                 var ab = STVDataBallot.aggregateBallots(pile.ballots);
-                ret += "<h3>" + "_Pile".loc() + " " + pile.name + " " + (pile.note ? pile.note : "") + "</h3>";
+                ret += "<h3>Hromádka " + pile.name + " " + (pile.note ? pile.note : "") + "</h3>";
                 ret += STVDataBallot.reportAggregatedBallots(setup, ab);
-                ret += "_Number of invalid".loc() + ": " + ab['_invalid'] + ", " + "_number of empty".loc() + ": " + ab['_empty'];
+                ret += "Počet neplatných: " + ab['_invalid'] + ", počet prázdných: " + ab['_empty'];
             }
         });
         if (primary && found != 1) throw "Primary pile not found";
@@ -489,14 +446,13 @@ STVDataFormats.bltToCase = function(blt) {
 
 STVDataFormats.jsonFromGroups = function(title, setup, groups, mandates, replacements) {
     var ballots = STVDataBallot.combineGroups(groups);
-    console.log(setup.candidates);
     return JSON.stringify({
-        "candidates": setup.candidates.mapProperty('name'),
-        "acceptable_positions": setup.candidates.mapProperty('acceptable_positions'),
+        "candidates": setup.candidates.map(function(c) { return c.name; }),
+        "acceptable_positions": setup.candidates.map(function(c) { return c.acceptable_positions; }),
         "mandates": setup.mandateCount,
         "m_max": parseInt(setup.m_max),
         "f_max": parseInt(setup.f_max),
-        "genders": setup.candidates.mapProperty('gender'),
+        "genders": setup.candidates.map(function(c) { return c.gender; }),
         "gconstraints": setup.gconstraints,
         "ordered": parseInt(setup.orderedCount),
         "ballots_ab": STVDataBallot.aggregateBallots(ballots),
@@ -529,34 +485,7 @@ STVDataSetup.parseNum = function (value) {
     return value;
 };
 
-STVDataSetup.fromGUI = function(controller) {
-    return new STVDataSetup(
-        controller.get('voteNo'),
-        controller.get('candidateCount'),
-        controller.get('mandateCount'),
-        controller.get('ballotCount'),
-        controller.get('replacements'),
-        controller.get('candidates').map(function(candidate) {return STVDataCandidate.fromGUI(candidate);}),
-        controller.get('gconstraints').map(function(c) {return STVDataGConstraint.fromGUI(c);}).filter(function(c){return c.from > 0 && c.to > 0}),
-        controller.get('m_max'),
-        controller.get('f_max'),
-        controller.get('orderedCount')
-    );
-};
 
-STVDataSetup.toGUI = function(setup, controller) {
-    controller.set('voteNo', setup.voteNo);
-    controller.set('candidateCount', setup.candidateCount);
-    controller.set('mandateCount', setup.mandateCount);
-    controller.set('ballotCount', setup.ballotCount);
-    controller.set('replacements', setup.replacements);
-    controller.set('candidates', Em.ArrayProxy.create({
-        content: setup.candidates.map(function(candidate, index) {return STVDataCandidate.toGUI(candidate, index);})
-    }));
-    controller.set('gconstraints', GConstraints.create({
-        content: setup.gconstraints.map(function(c) {return STVDataGConstraint.toGUI(c);})
-    }));
-};
 
 function STVDataCandidate(name, gender, acceptable_positions, is_null) {
     this.name = name;
@@ -565,17 +494,7 @@ function STVDataCandidate(name, gender, acceptable_positions, is_null) {
     this.is_null = is_null;
 }
 
-STVDataCandidate.fromGUI = function (c) {
-    return new STVDataCandidate(c.get('name'), c.get('gender').code, c.get('acceptable_positions').content.mapProperty('accepted'), false);
-};
 
-STVDataCandidate.toGUI = function (c, i) {
-    return Candidate.create({
-        name: c.name,
-        gender: c.gender,
-        index: i
-    });
-};
 
 STVDataCandidate.nullCandidate = function () {
     return new STVDataCandidate("neobsazeno", '', [], true);
@@ -588,18 +507,7 @@ function STVDataGConstraint(from, to, mmax, fmax) {
     this.fmax = fmax;
 }
 
-STVDataGConstraint.fromGUI = function (c) {
-    return new STVDataGConstraint(parseInt(c.get('from')), parseInt(c.get('to')), parseInt(c.get('mmax')), parseInt(c.get('fmax')));
-};
 
-STVDataGConstraint.toGUI = function (c, i) {
-    return GConstraint.create({
-        from: c.from,
-        to: c.to,
-        mmax: c.mmax,
-        fmax: c.fmax,
-    });
-};
 
 STVDataGConstraint.desc = function (c) {
         return c.from + "-" + c.to + ": " + c.mmax + "/" + c.fmax;
