@@ -74,7 +74,7 @@ small, .small { font-size: .85rem; }
 .topbar .manual { color: #fff; font-size: .9rem; }
 @media (prefers-color-scheme: dark) { .topbar { background: #1f3a21; } }
 
-main { max-width: 1400px; margin: 0 auto; padding: 1.2rem; }
+main { padding: 1.2rem; }
 
 /* Building blocks */
 
@@ -188,7 +188,7 @@ input.tiny { width: 2.6rem; min-height: 2.2rem; padding: .2rem .4rem; text-align
     .constraint { white-space: normal; }
 }
 /* Names keep 80 % of the room left by 9 checkbox columns; more columns scroll. */
-.candidates { display: grid; grid-template-columns: minmax(max(4rem, calc((100% - 19.5rem) * .8)), 1fr) auto auto; gap: .4rem .5rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
+.candidates { display: grid; grid-template-columns: minmax(max(4rem, min(16rem, calc((100% - 19.5rem) * .8))), 1fr) auto auto; gap: .4rem .5rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
 .crow { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
 .crow input[type=text] { width: 100%; min-width: 0; }
 .crow .pos { display: flex; gap: .3rem; }
