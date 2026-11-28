@@ -685,232 +685,193 @@ function go(screen) {
     window.scrollTo(0, 0);
 }
 
+// Fills in the page for the current screen; index.html says how.
 function render() {
-    // Keep the focus and caret on the same field across re-rendering.
+    // Keep the focus and caret in a generated field that gets replaced.
     const a = document.activeElement, key = a && a.dataset && a.dataset.key;
     const sel = key && a.setSelectionRange && a.type == 'text' ? [a.selectionStart, a.selectionEnd] : null;
-    const open = document.querySelector('#app :popover-open');
-    tips = 0;
-    document.getElementById('app').innerHTML = views[S.screen]();
-    if (open) document.getElementById(open.id)?.showPopover({source: document.querySelector(`[popovertarget="${open.id}"]`)});
+    const app = document.getElementById('app');
+    const slot = app.querySelector(`[data-screen="${S.screen}"] .panel-slot`);
+    if (slot && S.mode == 'server') slot.append(document.getElementById('panel'));
+    // In document order, so a parent is decided before its children.
+    for (const el of app.querySelectorAll('[data-screen], [data-if]')) {
+        if (el.dataset.screen && el.dataset.screen != S.screen) el.hidden = true;
+        else if (!el.parentElement.closest('[hidden]')) el.hidden = !!el.dataset.if && !is(el.dataset.if);
+    }
+    const shown = selector => [...app.querySelectorAll(selector)].filter(el => !el.closest('[hidden]'));
+    for (const el of shown('[data-list]')) {
+        const html = lists[el.dataset.list]();
+        if (el.listed !== html) el.innerHTML = el.listed = html;
+    }
+    for (const el of shown('[data-text]')) {
+        const t = String(text[el.dataset.text]() ?? '');
+        if (el.textContent != t) el.textContent = t;
+    }
+    for (const el of shown('[data-href]')) el.href = text[el.dataset.href]();
+    for (const el of shown('[data-disabled]')) el.disabled = is(el.dataset.disabled);
+    for (const el of shown('[data-class]'))
+        for (const [cls, name] of el.dataset.class.split(' ').map(c => c.split(':'))) el.classList.toggle(cls, is(name));
+    for (const el of shown('[data-bind]:not([data-list])')) {
+        const v = el.dataset.bind.split('.').reduce((o, k) => o?.[k], S);
+        if (v === undefined) continue;
+        if (el.type == 'checkbox') el.checked = v;
+        else if (el.value != v) el.value = v;
+    }
     document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '';
     if (key) {
         const n = document.querySelector(`[data-key="${key}"]`);
-        if (n) {
+        if (n && n != a) {
             n.focus();
             if (sel) n.setSelectionRange(...sel);
         }
     }
 }
 
+// <help-tip>text</help-tip> becomes a "?" showing the text in a popup,
+// which works on phones too, and as a tooltip.
+let tips = 0;
+customElements.define('help-tip', class extends HTMLElement {
+    connectedCallback() {
+        if (this.box) return; // moved with the chair's panel
+        const box = this.box = document.createElement('div'), button = document.createElement('button');
+        box.id = 'tip' + ++tips;
+        box.popover = 'auto';
+        box.className = 'tipbox';
+        box.append(...this.childNodes);
+        const paras = box.querySelectorAll('p');
+        button.type = 'button';
+        button.className = 'tip';
+        button.textContent = '?';
+        button.ariaLabel = 'Nápověda';
+        button.title = [...(paras.length ? paras : [box])].map(p => p.textContent.trim().replace(/\s+/g, ' ')).join('\n\n');
+        button.setAttribute('popovertarget', box.id);
+        this.append(button, box);
+    }
+});
+const tip = text => `<help-tip>${text.split('\n\n').map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</help-tip>`;
+
 const btn = (action, text, attrs = '', cls = '') =>
     `<button class="btn ${cls}" data-action="${action}" ${attrs}>${text}</button>`;
-// A "?" that shows the text in a popup; works on phones too, unlike title.
-let tips = 0;
-const tip = text => `<button type="button" class="tip" popovertarget="tip${++tips}" aria-label="Nápověda" title="${esc(text)}">?</button><div popover id="tip${tips}" class="tipbox">${esc(text)}</div>`;
-const field = (path, label, help, attrs = '') =>
-    `<div class="field"><span><label for="${path}">${label}</label>${tip(help)}</span><input type="text" id="${path}" data-bind="${path}" data-key="${path}"
-     value="${esc(path.split('.').reduce((o, k) => o[k], S))}" ${attrs}></div>`;
-
-function membersPanel() {
-    const r = S.room;
-    return `<aside class="panel card">
-        ${r ? `<div class="code">Kód volby: <b>${esc(r.code)}</b></div>
-            <p class="linkrow">Odkaz pro komisi: <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
-            ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}</p>
-            ${r.port ? `<p class="hint">Pokud se členové komise nemohou připojit, má předseda komise nejspíše zapnutý firewall:
-                na jeho počítači je potřeba povolit příchozí spojení na port ${esc(r.port)}. Celá komise musí být připojená ke stejné wifi.
-                Veřejné wifi od sebe připojená zařízení někdy stíní, v&nbsp;takovém případě zkuste hotspot telefonu.</p>` : ''}`
-            : '<p class="small">Zakládám volbu…</p>'}
-        <h3>Připojení členové komise:</h3>
-        <ul class="members">${S.clients.map(c => `<li>${esc(c.name)}${S.phase >= 2 && !hasPiles(c) ? ' <span class="muted">(bez hromádky)</span>' : ''}
-            ${S.phase == 1 ? `<button class="icon" title="Odpojit" data-action="disconnect" data-sid="${esc(c.sid)}">×</button>` : ''}</li>`).join('')
-            || '<li class="muted">zatím nikdo</li>'}</ul>
-    </aside>`;
-}
-
-function tabs() {
-    if (S.mode != 'standalone' || S.phase != 2) return '';
-    const t = (to, text) => `<button class="tab ${S.screen == to ? 'active' : ''}" data-action="tab" data-to="${to}">${text}</button>`;
-    return `<nav class="tabs">${t('running', 'Kontrolní panel')}${t('typing', 'Zadání lístků')}</nav>`;
-}
-
-// Chair screens get the members' panel beside them.
-const withPanel = html => S.mode == 'server' ? `<div class="layout">${membersPanel()}<div class="content">${html}</div></div>` : tabs() + html;
 
 const STATUS = {searching: 'Hledám volbu…', connected: 'Volba nalezena, čekám na předsedu komise, až spustí volbu.',
                 not_found: 'Volba zatím nebyla nalezena, zkouším to znovu…', too_many: 'Příliš mnoho pokusů, chvíli počkám…',
                 reconnecting: 'Spojení se přerušilo, připojuji se znovu…'};
 
-const views = {
-    start() {
-        const v = load(VOTE_KEY), m = load(MEMBER_KEY), noName = S.name ? '' : 'disabled';
-        const choice = (mode, title, text, help) => `<div class="choicerow"><button class="choice" data-action="start" data-mode="${mode}" ${noName}>
-            <b>${title}</b><span>${text}</span></button>${help ? tip(help) : ''}</div>`;
-        return `<section class="card narrow start">
-            <h1>Sčítání hlasů</h1>
-            <p class="muted">Volba jedním přenosným hlasem podle volebního řádu Strany zelených.</p>
-            ${field('name', 'Zadejte své jméno', 'Pod tímto jménem vás uvidí předseda komise.', 'autocomplete="name"')}
-            <div class="choices">
-                ${choice('client', 'Člen komise', 'Zadáváte hlasovací lístky.',
-                    'Slouží k zadávání lístků pro řadové členy komise. Připojíte se k volbě, kterou založí předseda komise nebo někdo, koho tím pověřil.')}
-                ${S.canChair ? choice('server', 'Předseda komise', 'Založíte volbu a řídíte sčítání.',
-                    'Sami v této záložce pak nezadáváte lístky, to dělají členové komise. Pokud chcete zadávat lístky, musíte si otevřít další záložku nebo okno prohlížeče.') : ''}
-                ${choice('standalone', 'Jednoduchá volba bez komise', 'Sami zadáte a spočítáte lístky.',
-                    'Tato volba slouží zejména pro testování a pro případ, kdy chcete importovat a prozkoumat již proběhlou volbu nebo volbu, kde se hlasy sečetly externě: pak potřebujete příslušný soubor JSON s hlasy.\n\nVolební komise musí vždy být alespoň dvoučlenná a pro kontrolu je lepší i v takovém případě použít dvě zařízení a spočítat hlasy nadvakrát.')}
-            </div>
-            ${v ? `<div class="saved">${btn('restore', fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ jako předseda komise ({date})'
-                    : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: esc(v.setup.voteNo), date: formatTime(v.time)}), '', 'primary')}
-                ${btn('deleteSaved', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}
-            ${m ? `<div class="saved">${btn('rejoin', fill('Pokračovat ve volbě {code} jako člen komise „{name}“', {code: esc(m.code), name: esc(S.name)}), noName, 'primary')}
-                ${btn('deleteMember', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}
-        </section>`;
+// data-if, data-disabled and data-class: name or !name
+const is = name => name[0] == '!' ? !when[name.slice(1)]() : !!when[name]();
+const when = {
+    tabs: () => S.mode == 'standalone' && S.phase == 2,
+    onRunning: () => S.screen == 'running',
+    onTyping: () => S.screen == 'typing',
+    noName: () => !S.name,
+    canChair: () => S.canChair,
+    savedVote: () => load(VOTE_KEY),
+    savedMember: () => load(MEMBER_KEY),
+    found: () => S.found?.length,
+    cannotJoin: () => !S.name || !S.joinCode,
+    member: () => S.mode == 'client',
+    lostConnection: () => S.status && S.status != 'connected',
+    late: () => S.late,
+    waiting: () => S.phase != 2 || !currentPile(),
+    pileClosed: () => currentPile()?.closed,
+    server: () => S.mode == 'server',
+    standalone: () => S.mode == 'standalone',
+    room: () => S.room,
+    roomPort: () => S.room?.port,
+    noCandidates: () => !S.setup.candidates.length,
+    posHint: () => ordered() && S.setup.candidates.length,
+    shuffled: () => S.setup.shuffled,
+    cannotShuffle: () => S.setup.shuffled || !S.setup.candidates.length,
+    launchProblem: () => launchProblem(),
+    startWarning: () => S.mode == 'server' && S.clients.length >= 2,
+    ballotsPrinted: () => S.ballots_printed,
+    canClose: () => S.groups.length && S.groups.every(g => groupStatus(g).status == 'ok'),
+    protocolPrinted: () => S.protocol_printed,
+};
+
+// data-text and data-href
+const text = {
+    savedVote() {
+        const v = load(VOTE_KEY);
+        return fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ jako předseda komise ({date})'
+            : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: v.setup.voteNo, date: formatTime(v.time)});
+    },
+    savedMember: () => fill('Pokračovat ve volbě {code} jako člen komise „{name}“', {code: load(MEMBER_KEY).code, name: S.name}),
+    status: () => STATUS[S.status],
+    joinCode: () => S.joinCode,
+    voteTitle: () => voteTitle(),
+    launchProblem: () => launchProblem(),
+    roomCode: () => S.room.code,
+    roomLink: () => S.room.link,
+    roomPort: () => S.room.port,
+    copyLabel: () => S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz',
+};
+
+// data-list: generated HTML. Fields get their values from data-bind, so the
+// HTML stays the same while typing and the fields are not replaced.
+const lists = {
+    found: () => '<option value="">Vyberte volbu…</option>' +
+        S.found.map(c => `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join(''),
+
+    members: () => S.clients.map(c => `<li>${esc(c.name)}${S.phase >= 2 && !hasPiles(c) ? ' <span class="muted">(bez hromádky)</span>' : ''}
+        ${S.phase == 1 ? `<button class="icon" title="Odpojit" data-action="disconnect" data-sid="${esc(c.sid)}">×</button>` : ''}</li>`).join('')
+        || '<li class="muted">zatím nikdo</li>',
+
+    constraints: () => S.setup.gconstraints.map((c, i) => {
+        const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}">`;
+        return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
+    }).join(''),
+
+    positionNumbers: () => {
+        const om = ordered(), c = S.setup.candidates[0];
+        return om && c ? c.positions.map((x, i) => `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'Ost.'}</span>`).join('') : '';
     },
 
-    connect() {
-        return `<section class="card narrow">
-            <h2>Připojení</h2>
-            ${field('name', 'Vaše jméno', 'Pod tímto jménem vás uvidí předseda komise.', 'autocomplete="name"')}
-            ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
-            ${S.found?.length ? `<div class="field"><span><label for="found">Nalezené volby</label>${tip('Volby spuštěné v místní síti. Výběrem vyplníte kód volby.')}</span>
-                <select id="found" data-bind="joinCode"><option value="">Vyberte volbu…</option>${S.found.map(c =>
-                    `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` : ''}
-            <div class="buttons">${btn('joinSession', 'Připojit', S.name && S.joinCode ? '' : 'disabled', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
-            <p class="status">${STATUS[S.status] || ''}</p>
-        </section>`;
-    },
+    candidates: () => S.setup.candidates.map((c, i) => `<div class="crow">
+        <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" aria-label="Jméno kandidáta">
+        ${usesGender() ? `<select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
+            <option value="">–</option><option value="F">Žena</option><option value="M">Muž</option></select>` : '<span></span>'}
+        <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, ordered())}" data-bind="setup.candidates.${i}.positions.${j}">`).join('')}</span>
+    </div>`).join(''),
 
-    setup() {
-        const s = S.setup, om = ordered(), problem = launchProblem(), gender = usesGender();
-        const num = (path, label, tip) => field(path, label, tip, 'inputmode="numeric"');
-        const cons = s.gconstraints.map((c, i) => {
-            const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}" value="${esc(c[k])}">`;
-            return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
-        }).join('');
-        const head = `<div class="crow head"><h3>Seznam kandidátů ${tip(`Jména kandidátů v pořadí na lístku a jejich pohlaví (viditelné, pokud aplikujeme kvóty, což obvykle děláme). Zaškrtnutí určuje, na které pozice kandidát kandiduje.
-
-Pokud kandidátka kandiduje jen na první místopředsedkyni (spolupředsedové jsou již zvoleni), zaškrtneme políčko pod jedničkou a ostatní necháme volná, pokud kandiduje jen na řadovou členku PSZ, kteří se volí bez pořadí, zaškrtneme jen políčko pod „Ost.“, pokud kandiduje na všechny pozice, zaškrtneme všechna políčka.`)}</h3>
-            <span class="pos">${om && s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
-            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'Ost.'}</span>`).join('') : ''}</span></div>`;
-        return (S.mode == 'server' ? '' : tabs()) + `<div class="headline"><h2>Parametry volby</h2>
-            ${'<span class="nobr">' + btn('toStart', 'Zpět na úvodní obrazovku', '', 'secondary') + tip('Zahodí tuto volbu a vrátí vás na úvodní obrazovku, např. abyste mohli založit volbu s novým kódem.') + '</span>'}</div>
-        <div class="setup">
-            <div class="stack">${S.mode == 'server' ? membersPanel() : ''}<section class="card">
-                ${field('setup.voteNo', 'Označení volby', 'Libovolný název volby. Objeví se v protokolu, na příklad: „Volba členů ÚRK“.')}
-                ${num('setup.candidateCount', 'Počet kandidátů', 'Kolik lidí v této volbě kandiduje. Určuje počet řádků v seznamu kandidátů.')}
-                ${num('setup.mandateCount', 'Počet mandátů', 'Kolik lidí má být zvoleno.')}
-                ${num('setup.ballotCount', 'Počet hlasovacích lístků', 'Počet oprávněných voličů. Určuje, kolik lístků se vytiskne, a ukazuje postup sčítání. Když se vrátí jiný počet lístků, všechny půjdou zadat, nehledě na to, zda jich je méně nebo více.')}
-                ${num('setup.m_max', 'Mužů maximálně', 'Nejvýše tolik mužů smí celkem být zvoleno. Pokud žádnou hodnotu nezadáte, kvóta pro ženy se neuplatňuje. Vyžaduje vyplněné pohlaví všech kandidátů.')}
-                ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin, kdy aspoň třetina kandidátů musí být muži, ledaže o ještě nižší mužské kvótě rozhodne orgán čtyřpětinovou většinou. Vyžaduje vyplněné pohlaví všech kandidátů.')}
-                ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika čelních mandátů záleží na pořadí. Zbylé mandáty jsou rovnocenné. Pokud žádnou hodnotu nezadáte, na pořadí zvolení nezáleží. Pokud zadáte nějakou hodnotu, na seznamu kandidátů je pak možné zaškrtnout, že kandidují jen na určité pozice.\n\nToto se používá typicky pro volby do PSZ, kdy záleží na pozici prvních dvou, kteří se stanou místopředsedy. Pak se použije hodnota 2.\n\nPokud volíte kandidátní listinu, zadejte zde číslo rovné počtu volených mandátů.')}
-                <div class="constraints">
-                    <h3>Omezení pohlaví na pozicích s pořadím ${tip(`Zde nastavte podrobnější omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.
-
-Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).
-
-Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.
-
-Mimo volby kandidátní listiny se používá na společnou volbu místopředsedů SZ a dalších členů PSZ a na volbu delegátů, kde v každé ukončené trojici musí být alespoň jedna žena.`)}</h3>${cons}</div>
-                ${S.mode == 'standalone' ? '<span class="nobr">' + btn('importVote', 'Načíst volbu ze souboru JSON', '', 'secondary') + tip('Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat.') + '</span>' : ''}
-            </section></div>
-            <section class="card">
-                <div class="candidates">${head}${s.candidates.map((c, i) => `<div class="crow">
-                    <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" value="${esc(c.name)}" aria-label="Jméno kandidáta">
-                    ${gender ? `<select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
-                        ${[['', '–'], ['F', 'Žena'], ['M', 'Muž']].map(([v, t]) => `<option value="${v}" ${c.gender == v ? 'selected' : ''}>${t}</option>`).join('')}
-                    </select>` : '<span></span>'}
-                    <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, om)}" data-bind="setup.candidates.${i}.positions.${j}" ${a ? 'checked' : ''}>`).join('')}</span>
-                </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
-                ${om && s.candidates.length ? '<p class="poshint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>' : ''}
-                <div class="split">
-                    <div>${'<span class="nobr">' + btn('shuffle', 'Zamíchat kandidáty', `${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary') + tip('Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.\n\nPokud jste tlačítko zmáčkli omylem moc brzy, vylosujte pořadí kandidátů fyzicky například pomocí tahání jejich jmen z\u00a0klobouku. Omezení na jedno míchání je zde proto, aby se nemíchalo podruhé, pokud se vám první výsledek nelíbí.') + '</span>'}
-                        ${s.shuffled ? '<p class="note plain">Kandidáti již byli zamícháni.</p>' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
-                    <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.\n\nZahájení volby lze vrátit a neztratíte nastavení, ale ztratí se všechny doposud zadané lístky. Pokud se někdo v průběhu volby odpojí, může se zase připojit pod stejným jménem, ale musí tam být v okamžiku, kdy je volba zahájena.') + '</span>'}
-                        ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
-                        ${S.mode == 'server' && S.clients.length >= 2 ? `<p class="note plain">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>` : ''}</div>
-                </div>
-            </section>
-        </div>`;
-    },
-
-    running() {
-        const all = S.groups.map(groupStatus), canClose = S.groups.length && all.every(s => s.status == 'ok');
+    progress: () => {
         const share = Math.max(1, (parseInt(S.setup.ballotCount) || 1) / Math.max(1, S.groups.length));
         const bar = p => {
             const n = progress(p);
             return `<div class="bar ${p.closed ? 'closed' : ''}" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
                 <i style="--p: ${Math.min(100, Math.round(n / share * 100))}%"></i><span>${n}</span></div>`;
         };
-        return withPanel(`<div class="headline"><h2>Průběh volby</h2>
-            <div class="print">${btn('printBallots', 'Tisk hlasovacích lístků', '', S.ballots_printed ? 'secondary' : 'primary')}
-            <p class="note">Spustí novou stránku, ze které budete moci vytisknout předvyplněné hlasovací lístky.</p></div></div>
-        <section class="card">
-            <h3>Pokrok v zadávání</h3>
-            <table class="progress">
-                <thead><tr><th>Hromádka</th><th>Hlavní</th><th>Kontrolní</th><th>Stav</th><th></th></tr></thead>
-                <tbody>${S.groups.map((g, i) => `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
-                    <td><span class="dot ${all[i].status}" title="${esc(all[i].title)}"></span></td>
-                    <td>${btn('reopen', 'Opravit', `data-g="${i}" title="Znovu otevře hromádku, aby ji člen komise mohl opravit."`, 'secondary small')}</td></tr>`).join('')}</tbody>
-            </table>
-        </section>
-        <div class="actions">
-            ${'<span class="nobr">' + btn('cancelVote', 'Zpět k nastavení volby', '', 'secondary') + tip('Zahodí sčítání a vrátí vás k nastavení volby, např. aby se mohl připojit další člen komise.') + '</span>'}
-            <div class="right">${canClose ? '' : '<p class="note">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>'}
-                ${'<span class="nobr">' + btn('close', 'Uzavřít sčítání', `${canClose ? '' : 'disabled'}`, 'primary') + tip('Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu otevřít.') + '</span>'}</div>
-        </div>`);
+        return S.groups.map((g, i) => {
+            const st = groupStatus(g);
+            return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
+                <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
+                <td>${btn('reopen', 'Opravit', `data-g="${i}" title="Znovu otevře hromádku, aby ji člen komise mohl opravit."`, 'secondary small')}</td></tr>`;
+        }).join('');
     },
 
-    results() {
-        return withPanel(`<h2>Volba uzavřena</h2>
-        <section class="card">
-            <h3>Výsledky – mandáty</h3>
-            <ol class="mandates">${S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join('')}</ol>
-        </section>
-        <section class="card exports">
-            <div>${'<span class="nobr">' + btn('exportProtocol', 'Export protokolu do PDF', '', 'primary') + tip('Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.') + '</span>'}<p class="note">Tento soubor se připojí k zápisu.</p></div>
-            <div>${btn('exportCase', 'Export do JSONu', '', 'primary')}<p class="note">Tento soubor se připojí k zápisu.</p></div>
-            <div>${btn('exportOstv', 'Export do OpenSTV', '', 'secondary')}</div>
-        </section>
-        <section class="card report"><h3>Zpráva o výpočtu</h3>${S.report}</section>
-        <div class="actions"><span></span>${btn('newVote', 'Přejít k nové volbě', `title="Uložili jste protokol?" ${S.protocol_printed ? '' : 'disabled'}`, 'primary')}</div>`);
-    },
+    mandates: () => S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join(''),
 
-    typing() {
-        const piles = typingPiles(), p = currentPile();
-        if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
-            ${S.late ? `<div class="muted">Volba už běží bez vás.${tip('Předseda komise zahájil volbu dřív, než jste se připojili, a hromádky už rozdělil. Pokud máte zadávat lístky, musí předseda volbu vrátit do nastavení a zahájit ji znovu.')}</div>`
-                : `<div class="muted">Předseda komise ještě volbu nezahájil.${tip('Předseda musí volbu nastavit a spustit. Pokud jste si již v\u00a0komisi hlasy rozdělili na hromádky, nemáte nyní nic na práci.')}</div>`}
-            ${S.mode == 'client' ? `<p>Kód volby: <b>${esc(S.joinCode)}</b></p>
-                ${S.status && S.status != 'connected' ? `<p class="status">${STATUS[S.status]}</p>` : ''}` + field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
-                `<div class="buttons">${btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary')} ${btn('leave', 'Odejít z volby', '', 'secondary')}</div>` : ''}</section>`;
-        const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
+    report: () => S.report,
+
+    piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(desc(q))}</option>`).join(''),
+
+    ballots: () => {
+        const p = currentPile(), closed = p.closed ? 'disabled' : '';
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
-        return tabs() + `<div class="headline"><h2>${esc(voteTitle())}</h2>
-            <div class="toolbar"><select data-pile data-key="pile" aria-label="Hromádka">${piles.map((q, i) =>
-                `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(desc(q))}</option>`).join('')}</select>
-            ${btn('clearPile', 'Začít znovu', closed, 'secondary')}</div></div>
-        ${p.closed ? '<p class="banner">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>' : ''}
-        <div class="typing-wrap"><table class="typing">
-            ${row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
+        const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}">
+            <input type="checkbox" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
+        return row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
                 return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
-            }).join(''))}
-            ${['invalid', 'empty'].map(k => row(k == 'invalid' ? 'Neplatný hlas' : 'Prázdný hlas',
-                k == 'invalid' ? 'Zaškrtněte, pokud se jedná o neplatný hlas' : 'Zaškrtněte, pokud se jedná o prázdný hlas',
-                p.ballots.map((b, i) => `<td title="${k == 'invalid' ? 'Zaškrtněte, pokud se jedná o neplatný hlas' : 'Zaškrtněte, pokud se jedná o prázdný hlas'}">
-                    <input type="checkbox" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join(''))).join('')}
-            ${cands.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}" ${closed}>${esc(c.name)}</button></th>
+            }).join(''))
+            + row('Neplatný hlas', 'Zaškrtněte, pokud se jedná o neplatný hlas', check('invalid', 'Zaškrtněte, pokud se jedná o neplatný hlas'))
+            + row('Prázdný hlas', 'Zaškrtněte, pokud se jedná o prázdný hlas', check('empty', 'Zaškrtněte, pokud se jedná o prázdný hlas'))
+            + S.setup.candidates.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}" ${closed}>${esc(c.name)}</button></th>
                 ${p.ballots.map((b, bi) => `<td title="${esc(c.name)}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
-                    data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed}></td>`).join('')}</tr>`).join('')}
-            <tr><th><button class="plus" data-action="addBallot" title="Přidat hlas" ${closed}>+</button>
+                    data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed}></td>`).join('')}</tr>`).join('')
+            + `<tr><th><button class="plus" data-action="addBallot" title="Přidat hlas" ${closed}>+</button>
                 <small>Klikání na jména kandidátů vyplní jejich pořadí</small></th>
-                ${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}" title="Toto je hlas č. ${i + 1}">${i + 1}</td>`).join('')}</tr>
-        </table></div>
-        <div class="actions">
-            ${btn('importPile', 'Importuj data', `title="Importuj data ze souboru" ${closed}`, 'secondary')}
-            <div class="right">${'<span class="nobr">' + btn('exportPile', 'Export protokolu', `${p.closed ? '' : 'disabled'}`, 'secondary') + tip('Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali.') + '</span>'}
-            ${btn('done', 'Uzavřít tuto hromádku (znovu ji otevřít může jen předseda komise)', closed, 'primary')}</div>
-        </div>`;
+                ${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}" title="Toto je hlas č. ${i + 1}">${i + 1}</td>`).join('')}</tr>`;
     },
 };
 

@@ -75,6 +75,9 @@ small, .small { font-size: .85rem; }
 @media (prefers-color-scheme: dark) { .topbar { background: #1f3a21; } }
 
 main { padding: 1.2rem; }
+[hidden] { display: none !important; }
+/* Wrappers in index.html that the layout should not see */
+.panel-slot, .rows { display: contents; }
 
 /* Building blocks */
 
@@ -123,9 +126,12 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
 .tip:hover, .tip:focus-visible { color: var(--green); border-color: var(--green); }
 .tipbox {
     max-width: min(28rem, 90vw); padding: .7rem .9rem; font-size: .9rem; font-weight: 400; line-height: 1.45;
-    text-align: left; white-space: pre-line; color: var(--text); background: var(--card);
+    text-align: left; white-space: normal; color: var(--text); background: var(--card);
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
+help-tip { display: contents; }
+.tipbox p { margin: 0; }
+.tipbox p + p { margin-top: 1.45em; }
 @media (min-width: 56em) { @supports (position-area: bottom) {
     .tipbox { margin: .3rem 0; position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block; }
 } }
