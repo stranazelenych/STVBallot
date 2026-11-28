@@ -108,6 +108,7 @@ function launchProblem() {
         names.add(c.name);
         if (usesGender() && !c.gender) return 'Vyplňte pohlaví všech kandidátů, platí omezení podle pohlaví.';
     }
+    if (S.mode == 'server' && S.clients.length < 2) return 'Nelze zahájit volbu, dokud nejsou připojeni alespoň dva členové komise.';
     return '';
 }
 

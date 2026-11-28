@@ -59,6 +59,7 @@ Po výpadku serveru se předseda i členové připojí znovu sami.
     - Pozic s pořadím je větší číslo než Počet mandátů
     - V omezení pohlaví je některé číslo nevyplněno, A > B nebo B > Pozic s pořadím
     - Jména některých kandidátů se shodují
+    - Nejsou připojeni alespoň dva členové komise
     - Jsou vyplněna pohlaví, i když na nich nezáleží, nebo na pohlaví záleží, ale nejsou všechna vyplněna
 
 ## !Tlačítko zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!
