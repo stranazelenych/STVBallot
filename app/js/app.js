@@ -619,7 +619,7 @@ function render() {
     const a = document.activeElement, key = a && a.dataset && a.dataset.key;
     const sel = key && a.setSelectionRange && a.type == 'text' ? [a.selectionStart, a.selectionEnd] : null;
     document.getElementById('app').innerHTML = views[S.screen]();
-    document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? voteTitle() : '';
+    document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '';
     if (key) {
         const n = document.querySelector(`[data-key="${key}"]`);
         if (n) {
