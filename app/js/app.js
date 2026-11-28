@@ -845,6 +845,11 @@ Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zad
 /* Start */
 
 setInterval(saveVote, 2000);
+// Save at once when the page is hidden or left, and ask before leaving an open election.
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveVote(); });
+addEventListener('beforeunload', e => {
+    if (S.phase == 2 || S.phase == 1 && S.mode == 'server') e.preventDefault();
+});
 fetch('chair').then(r => { S.canChair = r.ok; if (S.screen == 'start') render(); });
 const member = load(MEMBER_KEY);
 if (member && !params.get('name')) {
