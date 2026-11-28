@@ -383,7 +383,12 @@ func main() {
 	h := &hub{hosted: *hosted, port: *port, rooms: map[string]*room{}, fails: map[string]int{}, lastUsed: time.Now()}
 	mux := http.NewServeMux()
 	app, _ := fs.Sub(embedded, "app")
-	mux.Handle("/", http.FileServerFS(app))
+	// Embedded files carry no date, so make browsers revalidate after an upgrade.
+	files := http.FileServerFS(app)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("POST /room", h.create)
 	mux.HandleFunc("GET /room", h.exists)
 	mux.HandleFunc("GET /chair", func(w http.ResponseWriter, r *http.Request) {
