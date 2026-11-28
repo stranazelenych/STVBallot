@@ -177,26 +177,26 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
 
 /* Setup */
 
-.setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.setup { display: grid; grid-template-columns: 1fr minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .stack { display: grid; }
 .stack .panel { position: static; width: 0; min-width: 100%; }
 .constraints { margin-top: 1.2rem; cursor: help; }
 .constraint { line-height: 2.6; margin: 0; white-space: nowrap; }
-input.tiny { width: 3.2rem; min-height: 2.2rem; padding: .2rem .4rem; text-align: right; cursor: text; }
+input.tiny { width: 2.6rem; min-height: 2.2rem; padding: .2rem .4rem; text-align: right; cursor: text; }
 @media (max-width: 1250px) {
     .setup { grid-template-columns: minmax(0, 1fr); }
     .constraint { white-space: normal; }
 }
-.candidates { display: grid; grid-template-columns: minmax(max-content, 1fr); gap: .4rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
-.crow { display: flex; gap: .5rem; align-items: center; }
-.crow input[type=text] { flex: 1; min-width: 5rem; width: 0; }
+/* Names keep room for 9 checkbox columns; more of them scroll. */
+.candidates { display: grid; grid-template-columns: minmax(max(5rem, calc(100% - 19.5rem)), 1fr) auto auto; gap: .4rem .5rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
+.crow { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+.crow input[type=text] { width: 100%; min-width: 0; }
 .crow .pos { display: flex; gap: .3rem; }
 .crow .pos input { margin: 0; }
+.candidates > p { grid-column: 1 / -1; }
 .crow.head .pos span { width: 1.3rem; text-align: center; font-size: .75rem; color: var(--muted); }
 .crow.head { position: sticky; top: 0; z-index: 1; background: var(--card); }
-.crow.head > span:first-child { flex: 1; min-width: 5rem; }
-.crow select { width: 5.5rem; }
-.crow.head > span:nth-child(2) { width: 5.5rem; }
+.crow select { padding-inline: .4rem; }
 .split { display: flex; justify-content: space-between; gap: 1rem; }
 .split > div { max-width: 16rem; }
 .right { text-align: right; margin-left: auto; }
