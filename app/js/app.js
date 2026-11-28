@@ -63,10 +63,15 @@ function setOrdered() {
 }
 
 // A new row appears when the last one is filled; 0 is a valid maximum.
-function autoAddConstraint() {
-    const g = S.setup.gconstraints, last = g[g.length - 1];
-    if (['from', 'to', 'mmax', 'fmax'].every(k => last[k] !== '')) g.push(blankConstraint());
+// Emptied rows disappear; a completed last row gets an empty one after it.
+const KEYS = ['from', 'to', 'mmax', 'fmax'], emptyRow = c => KEYS.every(k => c[k] === '');
+function tidyConstraints() {
+    const g = S.setup.gconstraints = S.setup.gconstraints.filter(c => !emptyRow(c)), last = g[g.length - 1];
+    if (!last || KEYS.every(k => last[k] !== '')) g.push(blankConstraint());
 }
+
+// Genders matter only with a limit on men or women.
+const usesGender = () => parseInt(S.setup.m_max) > 0 || parseInt(S.setup.f_max) > 0 || !S.setup.gconstraints.every(emptyRow);
 
 // Why the election cannot start yet, or ''.
 function launchProblem() {
@@ -78,7 +83,7 @@ function launchProblem() {
     if (o > m) return 'Pozic s pořadím nesmí být víc než mandátů.';
     let rows = 0;
     for (const c of s.gconstraints) {
-        if (['from', 'to', 'mmax', 'fmax'].every(k => c[k] === '')) continue;
+        if (emptyRow(c)) continue;
         rows++;
         const from = parseInt(c.from) || 0, to = parseInt(c.to) || 0, row = rows + '. řádek omezení pohlaví';
         if (!o) return 'Omezení pohlaví platí jen pro pozice s pořadím, vyplňte „Pozic s pořadím“.';
@@ -88,14 +93,12 @@ function launchProblem() {
         if (to > o) return row + ' sahá až na ' + to + '. pozici, ale hodnota „Pozic s pořadím“ je pouze ' + o + '. Zvyšte hodnotu „Pozic s pořadím“ nebo posuňte rozmezí omezení pohlaví.';
         if (!(parseInt(c.mmax) >= 0) || !(parseInt(c.fmax) >= 0)) return row + ': vyplňte nejvyšší počet mužů i žen.';
     }
-    const genders = parseInt(s.m_max) > 0 || parseInt(s.f_max) > 0 || rows > 0;
     const names = new Set();
     for (const c of s.candidates) {
         if (!c.name) return 'Vyplňte jména všech kandidátů.';
         if (names.has(c.name)) return 'Jméno „' + c.name + '“ je v seznamu dvakrát.';
         names.add(c.name);
-        if (genders != (c.gender != ''))
-            return genders ? 'Vyplňte pohlaví všech kandidátů, platí omezení podle pohlaví.' : 'Pohlaví vyplňte, jen když platí omezení podle pohlaví.';
+        if (usesGender() && !c.gender) return 'Vyplňte pohlaví všech kandidátů, platí omezení podle pohlaví.';
     }
     return '';
 }
@@ -103,7 +106,7 @@ function launchProblem() {
 function setupData() {
     const s = S.setup;
     return new STVDataSetup(s.voteNo, s.candidateCount, s.mandateCount, s.ballotCount, false,
-        s.candidates.map(c => new STVDataCandidate(c.name, c.gender, c.positions.slice(), false)),
+        s.candidates.map(c => new STVDataCandidate(c.name, usesGender() ? c.gender : '', c.positions.slice(), false)),
         s.gconstraints.map(c => new STVDataGConstraint(parseInt(c.from), parseInt(c.to), parseInt(c.mmax), parseInt(c.fmax)))
             .filter(c => c.from > 0 && c.to > 0),
         s.m_max, s.f_max, s.orderedCount);
@@ -602,7 +605,7 @@ document.addEventListener('input', e => {
         setPath(path, el.type == 'checkbox' ? el.checked : el.value);
         if (path == 'setup.candidateCount') setCandidateCount();
         if (path == 'setup.orderedCount') setOrdered();
-        if (path.startsWith('setup.gconstraints')) autoAddConstraint();
+        if (path.startsWith('setup.gconstraints')) tidyConstraints();
     } else return;
     render();
 });
@@ -649,9 +652,9 @@ const btn = (action, text, attrs = '', cls = '') =>
     `<button class="btn ${cls}" data-action="${action}" ${attrs}>${text}</button>`;
 // A "?" that shows the text in a popup; works on phones too, unlike title.
 let tips = 0;
-const tip = text => `<button type="button" class="tip" popovertarget="tip${++tips}" aria-label="Nápověda">?</button><div popover id="tip${tips}" class="tipbox">${text}</div>`;
+const tip = text => `<button type="button" class="tip" popovertarget="tip${++tips}" aria-label="Nápověda" title="${esc(text)}">?</button><div popover id="tip${tips}" class="tipbox">${esc(text)}</div>`;
 const field = (path, label, help, attrs = '') =>
-    `<div class="field"><span><label for="${path}">${label}</label>${tip(esc(help))}</span><input type="text" id="${path}" data-bind="${path}" data-key="${path}"
+    `<div class="field"><span><label for="${path}">${label}</label>${tip(help)}</span><input type="text" id="${path}" data-bind="${path}" data-key="${path}"
      value="${esc(path.split('.').reduce((o, k) => o[k], S))}" ${attrs}></div>`;
 
 function membersPanel() {
@@ -716,15 +719,17 @@ const views = {
     },
 
     setup() {
-        const s = S.setup, om = ordered(), problem = launchProblem();
+        const s = S.setup, om = ordered(), problem = launchProblem(), gender = usesGender();
         const num = (path, label, tip) => field(path, label, tip, 'inputmode="numeric"');
         const cons = s.gconstraints.map((c, i) => {
             const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}" value="${esc(c[k])}">`;
             return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
         }).join('');
-        const head = `<div class="crow head"><h3>Seznam kandidátů ${tip('Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.')}</h3>
+        const head = `<div class="crow head"><h3>Seznam kandidátů ${tip(`Jména kandidátů v pořadí na lístku a jejich pohlaví (relevantní, pokud aplikujeme kvóty, což obvykle děláme). Zaškrtnutí určuje, na které pozice kandidát kandiduje.
+
+Pokud kandidátka kandiduje jen na první místopředsedkyni (spolupředsedové jsou již zvoleni), zaškrtneme políčko pod jedničkou a ostatní necháme volná, pokud kandiduje jen na řadového člena PSZ, kteří se volí bez pořadí, zaškrtneme jen políčko pod „Ost.“, pokud kandiduje na všechny pozice, zaškrtneme všechna políčka.`)}</h3>
             <span class="pos">${om && s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
-            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>`;
+            `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'Ost.'}</span>`).join('') : ''}</span></div>`;
         return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
         <div class="setup">
             <div class="stack">${S.mode == 'server' ? membersPanel() : ''}<section class="card">
@@ -736,7 +741,7 @@ const views = {
                 ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.\n\nToto se používá typicky pro volby do PSZ, kdy záleží na pozici prvních dvou, kteří se stanou místopředsedy. Pak se použije hodnota 2.\n\nPokud volíte kandidátní listinu, zadejte zde číslo rovné počtu volených mandátů.')}
                 <div class="constraints">
-                    <h3>Omezení pohlaví ${tip(`Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.
+                    <h3>Omezení pohlaví na pozicích s pořadím ${tip(`Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.
 
 Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).
 
@@ -746,9 +751,9 @@ Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zad
             <section class="card">
                 <div class="candidates">${head}${s.candidates.map((c, i) => `<div class="crow">
                     <input type="text" data-bind="setup.candidates.${i}.name" data-key="setup.candidates.${i}.name" value="${esc(c.name)}" aria-label="Jméno kandidáta">
-                    <select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
+                    ${gender ? `<select data-bind="setup.candidates.${i}.gender" data-key="setup.candidates.${i}.gender" aria-label="Pohlaví">
                         ${[['', '–'], ['F', 'Žena'], ['M', 'Muž']].map(([v, t]) => `<option value="${v}" ${c.gender == v ? 'selected' : ''}>${t}</option>`).join('')}
-                    </select>
+                    </select>` : '<span></span>'}
                     <span class="pos">${c.positions.map((a, j) => `<input type="checkbox" title="${positionTitle(j, om)}" data-bind="setup.candidates.${i}.positions.${j}" ${a ? 'checked' : ''}>`).join('')}</span>
                 </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
                 ${om && s.candidates.length ? '<p class="poshint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>' : ''}
