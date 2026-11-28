@@ -113,6 +113,7 @@ Ember.STRINGS = {
     '_Continue typing'            : 'Pokračovat v zadávání',
     '_Print ballots note'         : 'Spustí novou stránku, ze které budete moci vytisknout předvyplněné hlasovací lístky.',
     '_Add ballot_tip'             : 'Přidat hlas',
+    '_Click hint'                 : 'Klikání na jména kandidátů vyplní jejich pořadí',
     '_Invalid_tip'                : 'Zaškrtněte, pokud se jedná o neplatný hlas',
     '_Empty_tip'                  : 'Zaškrtněte, pokud se jedná o prázdný hlas',
     '_Status_tip'                 : 'Tento řádek vám řekne, pokud jste zadali hlas špatně',

@@ -107,6 +107,7 @@
                    <tr>
                       <td class="headcol">
                        <button class="addBallot" title="{{t "_Add ballot_tip"}}" {{ action addBallot }}{{bindAttr disabled="currentPile.pileClosed"}}>+</button>
+                       <small class="click_hint">{{t "_Click hint"}}</small>
                    </td>
                        {{#each b in currentPile.ballots}}
                            {{#if b.highlighted}}

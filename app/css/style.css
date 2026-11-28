@@ -135,7 +135,8 @@ a:hover { color: #036; }
 
 td {padding-right: 1em;}
 b {font-weight: bold}
-.typing input {width: 2.6em}
+.typing input {width: 2.6em; text-align: center;}
+.click_hint {display: block; white-space: normal; font-size: small;}
 .typing td {padding: 0px; min-width: 3.6em; text-align: center;}
 .status_ok {background: #9d9;}
 .status_bad {background: #e99;}
