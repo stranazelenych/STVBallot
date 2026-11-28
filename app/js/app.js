@@ -710,8 +710,8 @@ const withPanel = html => S.mode == 'server' ? `<div class="layout">${membersPan
 const views = {
     start() {
         const v = load(VOTE_KEY), m = load(MEMBER_KEY), noName = S.name ? '' : 'disabled';
-        const choice = (mode, title, text) => `<button class="choice" data-action="start" data-mode="${mode}" ${noName}>
-            <b>${title}</b><span>${text}</span></button>`;
+        const choice = (mode, title, text, help) => `<div class="choicerow"><button class="choice" data-action="start" data-mode="${mode}" ${noName}>
+            <b>${title}</b><span>${text}</span></button>${help ? tip(help) : ''}</div>`;
         return `<section class="card narrow start">
             <h1>Sčítání hlasů</h1>
             <p class="muted">Volba jedním přenosným hlasem podle volebního řádu Strany zelených.</p>
@@ -720,8 +720,10 @@ const views = {
                 ${btn('joinLink', 'Připojit se jako člen komise', noName, 'primary wide')}` : `
             <div class="choices">
                 ${choice('client', 'Člen komise', 'Zadáváte hlasovací lístky.')}
-                ${S.canChair ? choice('server', 'Předseda komise', 'Založíte volbu a řídíte sčítání.') : ''}
-                ${choice('standalone', 'Jednoduchá volba bez komise', 'Sami zadáte a spočítáte lístky.')}
+                ${S.canChair ? choice('server', 'Předseda komise', 'Založíte volbu a řídíte sčítání.',
+                    'Sami v této záložce pak nezadáváte lístky, to dělají členové komise. Pokud chcete zadávat lístky, musíte si otevřít další záložku nebo okno prohlížeče.') : ''}
+                ${choice('standalone', 'Jednoduchá volba bez komise', 'Sami zadáte a spočítáte lístky.',
+                    'Tato volba slouží zejména pro testování a pro případ, kdy chcete importovat a prozkoumat již proběhlou volbu nebo volbu, kde se hlasy sečetly externě: pak potřebujete příslušný soubor JSON s hlasy. Volební komise musí vždy být alespoň dvoučlenná a pro kontrolu je lepší i v takovém případě použít dvě zařízení a spočítat hlasy nadvakrát.')}
             </div>
             ${v ? `<div class="saved">${btn('restore', fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ jako předseda komise ({date})'
                     : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: esc(v.setup.voteNo), date: formatTime(v.time)}), '', 'primary')}
