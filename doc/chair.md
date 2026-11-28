@@ -64,6 +64,10 @@ Po výpadku serveru se předseda i členové připojí znovu sami.
 
 ## !Tlačítko zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!
 
+Kdo se připojí až po zahájení, má v seznamu členů poznámku *(bez hromádky)*. Aby
+mohl zadávat, vraťte volbu tlačítkem *Zpět k nastavení volby* a zahajte ji znovu;
+dosud zadané lístky se tím ztratí.
+
 ### Průběh volby
 
 Průběh volby tlačítko "Tisk hlasovacích lístků", které vyvolá dialog umožňující vytisknout lístky nebo uložit HTML soubor, který lze dále využít pro tisk hlasovacích lístků.

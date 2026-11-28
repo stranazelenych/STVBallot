@@ -374,6 +374,7 @@ net.on.client = msg => {
                 net.toClient(fresh.sid, {command: 'create_pile', content: pileData(p)});
             }
         }
+        if (S.phase >= 2 && !hasPiles(fresh)) net.toClient(fresh.sid, {command: 'late'});
         break;
     }
     case 'pile_change': {
@@ -385,13 +386,15 @@ net.on.client = msg => {
         S.clients = S.clients.filter(c => c != client);
         break;
     case 'left': // after the start the member keeps their piles until they return
-        if (S.phase == 1) S.clients = S.clients.filter(c => c != client);
+        if (client && (S.phase == 1 || !hasPiles(client))) S.clients = S.clients.filter(c => c != client);
         break;
     }
     render();
 };
 
 /* A member */
+
+const hasPiles = c => S.groups.flat().some(p => p.client == c.sid);
 
 net.on.status = s => { S.status = s; render(); };
 
@@ -422,7 +425,7 @@ net.on.server = msg => {
         S.piles.push(p);
         // Start on the member's own pile, not the one to check.
         if (!p.note) S.current = S.piles.length - 1;
-        S.phase = 2;
+        Object.assign(S, {phase: 2, late: false});
         break;
     }
     case 'reopen_pile': {
@@ -431,7 +434,10 @@ net.on.server = msg => {
         break;
     }
     case 'cancel': // the chair went back to the setup
-        Object.assign(S, {piles: [], current: 0, phase: 1});
+        Object.assign(S, {piles: [], current: 0, phase: 1, late: false});
+        break;
+    case 'late': // joined after the start
+        S.late = true;
         break;
     case 'disconnect':
         net.stop();
@@ -712,7 +718,7 @@ function membersPanel() {
                 Veřejné wifi od sebe připojená zařízení někdy stíní, v&nbsp;takovém případě zkuste hotspot telefonu.</p>` : ''}`
             : '<p class="small">Zakládám volbu…</p>'}
         <h3>Připojení členové komise:</h3>
-        <ul class="members">${S.clients.map(c => `<li>${esc(c.name)}
+        <ul class="members">${S.clients.map(c => `<li>${esc(c.name)}${S.phase >= 2 && !hasPiles(c) ? ' <span class="muted">(bez hromádky)</span>' : ''}
             ${S.phase == 1 ? `<button class="icon" title="Odpojit" data-action="disconnect" data-sid="${esc(c.sid)}">×</button>` : ''}</li>`).join('')
             || '<li class="muted">zatím nikdo</li>'}</ul>
     </aside>`;
@@ -815,9 +821,9 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
                 <div class="split">
                     <div>${'<span class="nobr">' + btn('shuffle', 'Zamíchat kandidáty', `${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary') + tip('Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.\n\nPokud jste tlačítko zmáčkli omylem moc brzy, vylosujte pořadí kandidátů fyzicky například pomocí tahání jejich jmen z\u00a0klobouku. Omezení na jedno míchání je zde proto, aby se nemíchalo podruhé, pokud se vám první výsledek nelíbí.') + '</span>'}
                         ${s.shuffled ? '<p class="note plain">Kandidáti již byli zamícháni.</p>' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
-                    <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.') + '</span>'}
+                    <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.\n\nZahájení volby lze vrátit a neztratíte nastavení, ale ztratí se všechny doposud zadané lístky. Pokud se někdo v průběhu volby odpojí, může se zase připojit pod stejným jménem, ale musí tam být v okamžiku, kdy je volba zahájena.') + '</span>'}
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
-                        ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>
+                        ${S.mode == 'server' ? `<p class="note${S.clients.length >= 2 ? ' plain' : ''}">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>` : ''}</div>
                 </div>
             </section>
         </div>`;
@@ -868,7 +874,8 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
     typing() {
         const piles = typingPiles(), p = currentPile();
         if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
-            <div class="muted">Předseda komise ještě volbu nezahájil.${tip('Předseda musí volbu nastavit a spustit. Pokud jste si již v\u00a0komisi hlasy rozdělili na hromádky, nemáte nyní nic na práci.')}</div>
+            ${S.late ? `<div class="muted">Volba už běží bez vás.${tip('Předseda komise zahájil volbu dřív, než jste se připojili, a hromádky už rozdělil. Pokud máte zadávat lístky, musí předseda volbu vrátit do nastavení a zahájit ji znovu.')}</div>`
+                : `<div class="muted">Předseda komise ještě volbu nezahájil.${tip('Předseda musí volbu nastavit a spustit. Pokud jste si již v\u00a0komisi hlasy rozdělili na hromádky, nemáte nyní nic na práci.')}</div>`}
             ${S.mode == 'client' ? `<p>Kód volby: <b>${esc(S.joinCode)}</b></p>
                 ${S.status && S.status != 'connected' ? `<p class="status">${STATUS[S.status]}</p>` : ''}` + field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
                 `<div class="buttons">${btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary')} ${btn('leave', 'Odejít z volby', '', 'secondary')}</div>` : ''}</section>`;
