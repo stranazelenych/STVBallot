@@ -825,6 +825,7 @@ App.Router = Em.Router.extend({
                     "<p><em>" + format_time(Date.now()) + "</em> " + "_Computation started".loc() + "</p>");
                 vrc.report_append(STVDataPileGroup.reportGroups(setup, groups, true));
                 var ballots = STVDataBallot.combineGroups(groups);
+                var trace = [];
                 stv.run(setup, ballots, function(msg) {
                     //console.log(msg);
                     vrc.report_append(msg);
@@ -832,8 +833,9 @@ App.Router = Em.Router.extend({
                 function(mandates, replacements) {
                     vrc.get('mandates').pushObjects(mandates.map(function(m){return Em.Object.create(m);}));
                     vrc.get('replacements').pushObjects(replacements);
+                    vrc.report_append(stv_charts(setup, trace));
                     vrc.report_append("<p><em>" + format_time(Date.now()) + "</em> " + "_Computation done".loc() + ".</p>");
-                });
+                }, trace);
             },
             resetAll: function(router) {
                 var ac = router.get('applicationController');

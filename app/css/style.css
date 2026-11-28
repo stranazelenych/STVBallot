@@ -305,3 +305,5 @@ h4 { font-size: larger; text-align: center;}
 .exports small {font-size: small;}
 @media print {.noprint, #controls {display: none;}}
 .import_vote {margin-left: 30px;}
+.stv_flow svg {max-width: 100%; height: auto;}
+.stv_bars {display: flex; flex-wrap: wrap; gap: 1.5em;}

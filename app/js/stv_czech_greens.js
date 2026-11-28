@@ -134,6 +134,7 @@ STV.prototype.stv_round = function(op) {
                 }
             }
             mandates.push([first_candidate, fp[i][0]]);
+            if (op.trace) op.trace.push({scores: fp, elected: fp[i][1]});
             op.ab = STVDataBallot.removeCandidateFromAggregatedBallots(op.ab, fp[i][1], op.quota, false, this.debug);
             if (this.debug) console.error("elected:" + fp[i][1]);
             op.report("<p>Kandidát " + first_candidate.name +" (" + fp[i][1] +
@@ -161,12 +162,14 @@ STV.prototype.stv_round = function(op) {
                 }
                 last_alive = [op.setup.candidates[fp[last][1]-1], fp[last][0]];
                 op.report("<p>Žádný kandidát není zvolen, odstraňuji kandidáta " + last_alive[0].name + " ("  + fp[last][1] + ")</p>");
+                if (op.trace) op.trace.push({scores: fp, removed: fp[last][1]});
                 op.ab = STVDataBallot.removeCandidateFromAggregatedBallots(op.ab, fp[last][1], 0, op.soft_remove, this.debug);
                 if (this.debug) console.error("removed:" + fp[last][1]);
                 break;
             }
         }
     }
+    if (op.trace) op.trace.push({scores: STVDataBallot.aggregateFirstPreferences(op.ab, op.setup, op.original_fp)});
     if (op.deathmatch) {
         if (last_alive != null && last_alive[1] >= op.quota + 0.00001) {
             op.report("Kandidát " + last_alive[0].name + " vyřazen jako poslední a tím zvolen s počtem hlasů " + STVDataSetup.round(last_alive[1]));
@@ -232,7 +235,8 @@ STV.prototype.stv_top_down = function(setup, valid_ballots_count, original_ab, r
     return mandates;
 };
 
-STV.prototype.run = function(setup, ballots, report, done) {
+// trace, if given, collects the votes of each step of a plain count.
+STV.prototype.run = function(setup, ballots, report, done, trace) {
     setup.debug = this.debug;
     var ab = STVDataBallot.aggregateBallots(ballots);
     var original_ab = STVDataBallot.clone_ab(ab);
@@ -267,8 +271,9 @@ STV.prototype.run = function(setup, ballots, report, done) {
     if (setup.orderedCount == 0 && setup.f_max == 0 && setup.m_max == 0) {
         // plain STV:
         var quota = valid_ballots_count / (setup.mandateCount + 1);
+        if (trace) trace.quota = quota;
         mandates_scores = this.stv_round({
-            "setup": setup, "ab": ab, "report": report, "quota": quota, "original_fp": original_fp
+            "setup": setup, "ab": ab, "report": report, "quota": quota, "original_fp": original_fp, "trace": trace
         });
     }
     else {
