@@ -95,8 +95,9 @@ var net = (function() {
 
     // Leaves the election: no more reconnecting.
     function stop() {
-        if (chair_es) chair_es.close();
-        chair_es = null;
+        join_try++;
+        [chair_es, member_es].forEach(function(es) { if (es) es.close(); });
+        chair_es = member_es = member_id = null;
     }
 
     return {

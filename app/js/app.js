@@ -425,7 +425,9 @@ net.on.server = msg => {
         Object.assign(S, {piles: [], current: 0, phase: 1});
         break;
     case 'disconnect':
+        net.stop();
         localStorage.removeItem(MEMBER_KEY);
+        S.linkCode = S.joinCode = '';
         go('start');
         return;
     }
@@ -519,6 +521,15 @@ const actions = {
         localStorage.removeItem(VOTE_KEY);
         Object.assign(S, {mode: null, phase: 0, room: null, clients: [], setup: newSetup()});
         go('start');
+        return true;
+    },
+    async leave() {
+        if (!await confirmDialog('Opravdu odejít z této volby? Vrátit se můžete znovu zadáním jejího kódu.', 'Odejít', 'Zůstat')) return;
+        net.stop();
+        localStorage.removeItem(MEMBER_KEY);
+        Object.assign(S, {mode: null, phase: 0, status: null, linkCode: '', joinCode: ''});
+        go('start');
+        return true;
     },
     async cancelVote() {
         if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou a členové komise budou čekat, až volbu znovu zahájíte.',
@@ -635,6 +646,9 @@ function typeEntry(el) {
 /* Rendering */
 
 function go(screen) {
+    // Browser Back from the other screens goes through the popstate handler.
+    if (screen != 'start' && !history.state) history.pushState('app', '');
+    if (screen == 'start' && history.state) history.back();
     S.screen = screen;
     render();
     window.scrollTo(0, 0);
@@ -723,7 +737,7 @@ const views = {
         return `<section class="card narrow">
             <h2>Připojení</h2>
             ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
-            ${btn('joinSession', 'Připojit', '', 'primary')}
+            <div class="buttons">${btn('joinSession', 'Připojit', '', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
             <p class="status">${texts[S.status] || ''}</p>
         </section>`;
     },
@@ -828,7 +842,7 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
         if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
             <p class="muted">Předseda komise ještě volbu nezahájil.</p>
             ${S.mode == 'client' ? field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
-                btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary') : ''}</section>`;
+                `<div class="buttons">${btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary')} ${btn('leave', 'Odejít z volby', '', 'secondary')}</div>` : ''}</section>`;
         const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         return tabs() + `<div class="headline"><h2>${esc(voteTitle())}</h2>
@@ -867,6 +881,11 @@ setInterval(saveVote, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveVote(); });
 addEventListener('beforeunload', e => {
     if (S.phase == 2 || S.phase == 1 && S.mode == 'server') e.preventDefault();
+});
+// Back asks before leaving the setup or the waiting room, and is ignored while counting.
+addEventListener('popstate', async () => {
+    const out = S.screen != 'start' && S.phase == 1 && (S.mode == 'client' ? 'leave' : 'toStart');
+    if (S.screen != 'start' && !(out && await actions[out]())) history.pushState('app', '');
 });
 fetch('chair').then(r => { S.canChair = r.ok; if (S.screen == 'start') render(); });
 const member = load(MEMBER_KEY);

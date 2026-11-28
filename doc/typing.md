@@ -14,6 +14,10 @@ a aplikace se připojí, jakmile to půjde.
 
 Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit volbu*, měl by se aktivovat vyplňovací formulář.
 
+Před zahájením volby lze změnit jméno tlačítkem *Změnit jméno* nebo z volby
+odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči). Během
+sčítání tlačítko Zpět v prohlížeči nic nedělá.
+
 ### Ovládací prvky kolem vyplňování
 
 Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě položky.

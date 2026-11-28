@@ -345,7 +345,8 @@ dialog {
 }
 dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(2px); }
 dialog .msg { font-weight: 600; }
-dialog .buttons { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+.buttons { display: flex; gap: .6rem; flex-wrap: wrap; }
+dialog .buttons { justify-content: flex-end; }
 
 /* The export page */
 

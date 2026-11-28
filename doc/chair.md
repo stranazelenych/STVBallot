@@ -6,7 +6,7 @@ Předseda vyplní své jméno a stiskne *Předseda komise*. Kód volby se vytvo�
 sám (např. `lipa472`). Vlevo nahoře se objeví kód volby a odkaz pro členy
 komise, které jim předseda pošle nebo přečte. Tlačítkem *Zpět na úvodní obrazovku*
 lze volbu ještě před zahájením zahodit, např. kvůli novému kódu a odkazu;
-připojení členové komise se odpojí.
+připojení členové komise se odpojí. Totéž udělá tlačítko Zpět v prohlížeči.
 
 V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
 počítači.
