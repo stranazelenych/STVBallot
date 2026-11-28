@@ -1,4 +1,18 @@
-var fs = require('fs');
+// Runs under Node.js, or gjs on GNOME systems.
+var node = typeof require != 'undefined';
+var out = node ? console.log : print, err = node ? console.error : printerr;
+var fs = node ? require('fs') : (function() {
+    var GLib = imports.gi.GLib, dec = new TextDecoder();
+    globalThis.process = {argv: ['gjs', 'test.js'].concat(ARGV)};
+    return {
+        readFileSync: function(p) { return dec.decode(GLib.file_get_contents(p)[1]); },
+        readdirSync: function(d) {
+            var dir = GLib.Dir.open(d, 0), names = [], n;
+            while ((n = dir.read_name()) !== null) names.push(n);
+            return names;
+        },
+    };
+})();
 
 eval(fs.readFileSync('../app/js/data.js')+'');
 eval(fs.readFileSync('../app/js/stv_czech_greens.js')+'');
@@ -54,39 +68,39 @@ function test(fname, debug) {
                while(Object.keys(x).length > 0) {
                    var mandate = mandates.shift();
                    if (!mandate) {
-                       console.error("Expected: " + JSON.stringify(Object.keys(x)) + ", got nothing");
+                       err("Expected: " + JSON.stringify(Object.keys(x)) + ", got nothing");
                        ok = false;
                        break;
                    }
                    if (!delete x[mandate.name]) {
-                       console.error("Expected: " + JSON.stringify(Object.keys(x)) + ", got: " + mandate.name);
+                       err("Expected: " + JSON.stringify(Object.keys(x)) + ", got: " + mandate.name);
                        ok = false;
                        break;
                    }
                }
            });           
            if (mandates.length > 0) {
-               console.error("Expected nothing, got " + JSON.stringify(mandates.map(function(m){return m.name})));
+               err("Expected nothing, got " + JSON.stringify(mandates.map(function(m){return m.name})));
                ok = false;
            }
            if (false /*replacements disabled*/ && test.expected_replacements != null && test.expected_replacements.length > 0) {
                 var rnames = replacements.map(function(rr){return rr.map(function(r){return r.name})});
                 if (test.expected_replacements < rnames || rnames < test.expected_replacements) { // http://stackoverflow.com/a/5115066/331271
-                    console.error(rnames);
-                    console.error(test.expected_replacements);
-                    console.error("Error in replacements");                    
+                    err(rnames);
+                    err(test.expected_replacements);
+                    err("Error in replacements");                    
                     ok = false;
                 }
            }
            if (ok) {
-               console.error(fname + " OK");
+               err(fname + " OK");
                if (debug) {
-                   console.log(envelope(msgs));
+                   out(envelope(msgs));
                }
            }
            else {
-               console.log(envelope(msgs));
-               console.error("Failed " + fname);
+               out(envelope(msgs));
+               err("Failed " + fname);
            }
         });
     }

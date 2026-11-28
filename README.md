@@ -12,7 +12,7 @@ Tests
 -----
 
 `make test` counts the elections in `test/*.json` and compares the results
-with the expected ones. It needs Node.js; `node test.js case.json >
+with the expected ones. It needs Node.js or gjs; `node test.js case.json >
 protocol.html` in `test/` also writes the protocol of one case.
 
 Local network

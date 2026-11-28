@@ -1,3 +1,3 @@
 test:
-	node test.js
+	$(shell command -v node || echo gjs) test.js
 .PHONY: test
