@@ -274,6 +274,10 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 			h.mu.Lock()
 			delete(rm.members, id)
 			h.mu.Unlock()
+			select { // tell the chair, so a member who left before the start disappears
+			case rm.chair <- fmt.Appendf(nil, `{"sid":%q,"msg":{"command":"left"}}`, id):
+			default:
+			}
 		}()
 	}
 	h.mu.Unlock()

@@ -372,6 +372,9 @@ net.on.client = msg => {
     case 'disconnect':
         S.clients = S.clients.filter(c => c != client);
         break;
+    case 'left': // after the start the member keeps their piles until they return
+        if (S.phase == 1) S.clients = S.clients.filter(c => c != client);
+        break;
     }
     render();
 };
