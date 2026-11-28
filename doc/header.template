@@ -7,5 +7,5 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
-<main class="doc card">
+  <header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
+  <main class="doc card">

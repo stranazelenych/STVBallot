@@ -7,106 +7,45 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
-<main class="doc card">
-<h2 id="člen-volební-komise-zadávání-hlasovacích-lístků">Člen volební
-komise: zadávání hlasovacích lístků</h2>
-<h3 id="připojení-člena-komise">Připojení člena komise</h3>
-<p>Člen komise se připojí jedním z těchto způsobů:</p>
-<ol type="1">
-<li>Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne
-<em>Připojit</em>.</li>
-<li>Otevře aplikaci (na serveru její adresu), vyplní jméno, stiskne
-<em>Člen komise</em> a zadá kód volby od předsedy.</li>
-<li>V místní síti si spustí program <code>stvballot</code>, vyplní
-jméno, stiskne <em>Člen komise</em> a zadá kód volby. Program sám najde
-počítač předsedy.</li>
-</ol>
-<p>Na diakritice, velkých písmenech, mezerách ani pomlčkách v kódu
-nezáleží. Pokud předseda volbu ještě nezahájil, objeví se <em>Volba
-zatím nebyla nalezena, zkouším to znovu…</em> a aplikace se připojí,
-jakmile to půjde. Bez serveru, tj. v místní síti, nabídne aplikace
-spuštěné volby v seznamu <em>Nalezené volby</em>, takže kód nemusíte
-opisovat. Tlačítkem <em>Zpět na úvodní obrazovku</em> (nebo tlačítkem
-Zpět v prohlížeči) se vrátíte na úvodní obrazovku, která pak nabídne
-pokračovat v této volbě.</p>
-<p>Po úspěšném připojení okno zšedne a objeví se nápis <em>Čekám na
-zadání</em>. Jakmile předseda komise stiskne <em>Zahájit volbu</em>, měl
-by se aktivovat vyplňovací formulář.</p>
-<p>Před zahájením volby lze změnit jméno tlačítkem <em>Změnit jméno</em>
-nebo z volby odejít tlačítkem <em>Odejít z volby</em> (nebo tlačítkem
-Zpět v prohlížeči), aplikace se nejdřív zeptá. Úvodní obrazovka pak
-nabídne se do volby vrátit, i pod jiným jménem; vraťte se ale dřív, než
-předseda zahájí sčítání. Během sčítání tlačítko Zpět v prohlížeči nic
-nedělá.</p>
-<h3 id="ovládací-prvky-kolem-vyplňování">Ovládací prvky kolem
-vyplňování</h3>
-<p>Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má
-dvě položky.</p>
-<ol type="1">
-<li>Hlavní hromádku. Ta neobsahuje jméno v závorce.</li>
-<li>Kontrolní hromádku. Ta obsahuje jméno v závorce.</li>
-</ol>
-<p><strong>Na začátku je třeba vybrat hlavní hromádku</strong>. Po jejím
-vyplnění si musí člen komise říct členu komise uvedenému v kontrolní
-hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude
-svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až
-ho také někdo vyzve k předání.</p>
-<p>Tlačítko <em>Začít znovu</em> smaže všechny lístky z aktuální
-hromádky. Normálně by nemělo být potřeba.</p>
-<p>Tlačítko <em>Hotovo</em> označí danou hromádku jako kompletně
-zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně
-úpravy povolit může předseda.</p>
-<p>Tlačítko <em>Export protokolu</em> umožňuje uložit vyplněnou hromádku
-jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise
-vyplnil.</p>
-<p>V případě, že kontrolní hromádka se neshoduje s hlavní, jsou
-problematické lístky označeny tučným číslem lístku (pod sloupcem).</p>
-<h3 id="zadání-lístků">Zadání lístků</h3>
-<p>V oblasti zadání lístků jsou vlevo tlačítka se jmény kandidátů a pod
-nimi tlačítko + pro přidávání nových lístků. Každému hlasovacímu lístku
-odpovídá jeden sloupec. Sloupce jsou číslovány pro lepší zpětnou
-kontrolu. Pokud je detekována neshoda na některém lístku. Jeho číslo se
-objevuje tučně.</p>
-<p>Hlasovací lístek lze zadat dvěma základními způsoby:</p>
-<ol type="1">
-<li>myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které
-má preferenci 2, atd. Tímto způsobem se do sloupce vyplňují po řadě daná
-čísla. Pro vyplnění dalšího lístku je možné buď kliknout na tlačítko +,
-nebo pokud nejpreferovanější kandidát z dalšího lístku byl uveden i na
-právě vyplněném, je možné prostým kliknutím na jeho jméno začít
-vyplňovat nový lístek.</li>
-<li>klávesnicí: Je možné přímo zadávat čísla do jednotlivých buněk.</li>
-</ol>
-<p>Nad sloupcem je kontrolní nápis <em>ok</em>, který se změní v
-případě, že lístek není zadán korektně (t.j. nejde o souvislou řadu
-přirozených čísel začínající jedničkou). Pokud je chyba v samotném
-hlasovacím lístku, je nutné ho označit jako <em>Neplatný</em>. V takovém
-případě není třeba u takového lístku čísla vyplňovat, protože se na ně
-stejně nebere ohled.</p>
-<p>Prázdné lístky je vždy nutné označit jako <em>Prázdný</em>, nestačí
-nechat čísla nevyplněná.</p>
-<h3 id="řešení-problémů">Řešení problémů</h3>
-<p>Při problémech s připojením v místní síti je dobré zjistit, zda
-spojení s počítačem předsedy nebrání firewall.</p>
-<p>Pokud se po nějakém problému nedaří členu komise připojit, může
-pomoci znovu načíst stránku (F5).</p>
-<p>Pokud během vyplňování dojde k přerušení spojení, například někdo
-omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze
-zásuvky, je možné se znovu k předsedovi připojit a pokračovat v
-rozdělané práci, při připojování je však třeba zadat <em>naprosto
-shodné</em> jméno člena komise jako při prvním přihlášení. Ve stejném
-prohlížeči si aplikace jméno pamatuje a po otevření odkazu se připojí
-sama.</p>
-<p>Pokud dojde k výpadku routeru, může se změnit adresa předsedy a jeho
-odkaz přestane fungovat. Pak stačí zadat kód volby ve spuštěném programu
-<code>stvballot</code>, nebo si od předsedy vzít nový odkaz.</p>
-<p>Pokud u některého člena komise přetrvávají problémy s připojením
-(stalo se nám, že se přeneslo vždycky jen prvních 12 lístků a další ne),
-je možné se nouzově připojit pod stejným jménem z jiného stroje nebo
-dokonce ze stroje jiného člena komise. Aplikaci je možné otevřít ve více
-záložkách prohlížeče a tak je možné na jednom stroji zpracovávat i víc
-hromádek.</p>
-</main>
+  <header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
+  <main class="doc card">
+    <h2 id="člen-volební-komise-zadávání-hlasovacích-lístků">Člen volební komise: zadávání hlasovacích lístků</h2>
+    <h3 id="připojení-člena-komise">Připojení člena komise</h3>
+    <p>Člen komise se připojí jedním z těchto způsobů:</p>
+    <ol type="1">
+      <li>Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne <em>Připojit</em>.</li>
+      <li>Otevře aplikaci (na serveru její adresu), vyplní jméno, stiskne <em>Člen komise</em> a zadá kód volby od předsedy.</li>
+      <li>V místní síti si spustí program <code>stvballot</code>, vyplní jméno, stiskne <em>Člen komise</em> a zadá kód volby. Program sám najde počítač předsedy.</li>
+    </ol>
+    <p>Na diakritice, velkých písmenech, mezerách ani pomlčkách v kódu nezáleží. Pokud předseda volbu ještě nezahájil, objeví se <em>Volba zatím nebyla nalezena, zkouším to znovu…</em> a aplikace se připojí, jakmile to půjde. Bez serveru, tj. v místní síti, nabídne aplikace spuštěné volby v seznamu <em>Nalezené volby</em>, takže kód nemusíte opisovat. Tlačítkem <em>Zpět na úvodní obrazovku</em> (nebo tlačítkem Zpět v prohlížeči) se vrátíte na úvodní obrazovku, která pak nabídne pokračovat v této volbě.</p>
+    <p>Po úspěšném připojení okno zšedne a objeví se nápis <em>Čekám na zadání</em>. Jakmile předseda komise stiskne <em>Zahájit volbu</em>, měl by se aktivovat vyplňovací formulář.</p>
+    <p>Před zahájením volby lze změnit jméno tlačítkem <em>Změnit jméno</em> nebo z volby odejít tlačítkem <em>Odejít z volby</em> (nebo tlačítkem Zpět v prohlížeči), aplikace se nejdřív zeptá. Úvodní obrazovka pak nabídne se do volby vrátit, i pod jiným jménem; vraťte se ale dřív, než předseda zahájí sčítání. Během sčítání tlačítko Zpět v prohlížeči nic nedělá.</p>
+    <h3 id="ovládací-prvky-kolem-vyplňování">Ovládací prvky kolem vyplňování</h3>
+    <p>Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě položky.</p>
+    <ol type="1">
+      <li>Hlavní hromádku. Ta neobsahuje jméno v závorce.</li>
+      <li>Kontrolní hromádku. Ta obsahuje jméno v závorce.</li>
+    </ol>
+    <p><strong>Na začátku je třeba vybrat hlavní hromádku</strong>. Po jejím vyplnění si musí člen komise říct členu komise uvedenému v kontrolní hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až ho také někdo vyzve k předání.</p>
+    <p>Tlačítko <em>Začít znovu</em> smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.</p>
+    <p>Tlačítko <em>Hotovo</em> označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.</p>
+    <p>Tlačítko <em>Export protokolu</em> umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.</p>
+    <p>V případě, že kontrolní hromádka se neshoduje s hlavní, jsou problematické lístky označeny tučným číslem lístku (pod sloupcem).</p>
+    <h3 id="zadání-lístků">Zadání lístků</h3>
+    <p>V oblasti zadání lístků jsou vlevo tlačítka se jmény kandidátů a pod nimi tlačítko + pro přidávání nových lístků. Každému hlasovacímu lístku odpovídá jeden sloupec. Sloupce jsou číslovány pro lepší zpětnou kontrolu. Pokud je detekována neshoda na některém lístku. Jeho číslo se objevuje tučně.</p>
+    <p>Hlasovací lístek lze zadat dvěma základními způsoby:</p>
+    <ol type="1">
+      <li>myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které má preferenci 2, atd. Tímto způsobem se do sloupce vyplňují po řadě daná čísla. Pro vyplnění dalšího lístku je možné buď kliknout na tlačítko +, nebo pokud nejpreferovanější kandidát z dalšího lístku byl uveden i na právě vyplněném, je možné prostým kliknutím na jeho jméno začít vyplňovat nový lístek.</li>
+      <li>klávesnicí: Je možné přímo zadávat čísla do jednotlivých buněk.</li>
+    </ol>
+    <p>Nad sloupcem je kontrolní nápis <em>ok</em>, který se změní v případě, že lístek není zadán korektně (t.j. nejde o souvislou řadu přirozených čísel začínající jedničkou). Pokud je chyba v samotném hlasovacím lístku, je nutné ho označit jako <em>Neplatný</em>. V takovém případě není třeba u takového lístku čísla vyplňovat, protože se na ně stejně nebere ohled.</p>
+    <p>Prázdné lístky je vždy nutné označit jako <em>Prázdný</em>, nestačí nechat čísla nevyplněná.</p>
+    <h3 id="řešení-problémů">Řešení problémů</h3>
+    <p>Při problémech s připojením v místní síti je dobré zjistit, zda spojení s počítačem předsedy nebrání firewall.</p>
+    <p>Pokud se po nějakém problému nedaří členu komise připojit, může pomoci znovu načíst stránku (F5).</p>
+    <p>Pokud během vyplňování dojde k přerušení spojení, například někdo omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze zásuvky, je možné se znovu k předsedovi připojit a pokračovat v rozdělané práci, při připojování je však třeba zadat <em>naprosto shodné</em> jméno člena komise jako při prvním přihlášení. Ve stejném prohlížeči si aplikace jméno pamatuje a po otevření odkazu se připojí sama.</p>
+    <p>Pokud dojde k výpadku routeru, může se změnit adresa předsedy a jeho odkaz přestane fungovat. Pak stačí zadat kód volby ve spuštěném programu <code>stvballot</code>, nebo si od předsedy vzít nový odkaz.</p>
+    <p>Pokud u některého člena komise přetrvávají problémy s připojením (stalo se nám, že se přeneslo vždycky jen prvních 12 lístků a další ne), je možné se nouzově připojit pod stejným jménem z jiného stroje nebo dokonce ze stroje jiného člena komise. Aplikaci je možné otevřít ve více záložkách prohlížeče a tak je možné na jednom stroji zpracovávat i víc hromádek.</p>
+  </main>
 </body>
 </html>

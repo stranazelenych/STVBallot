@@ -7,215 +7,119 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
-<main class="doc card">
-<h2 id="předseda-volební-komise-nastavení-a-průběh-volby">Předseda
-volební komise: nastavení a průběh volby</h2>
-<h3 id="zahájení">Zahájení</h3>
-<p>Předseda vyplní své jméno a stiskne <em>Předseda komise</em>. Kód
-volby se vytvoří sám (např. <code>lipa472</code>). Vlevo nahoře se
-objeví kód volby a odkaz pro členy komise, které jim předseda pošle nebo
-přečte. Tlačítkem <em>Zpět na úvodní obrazovku</em> lze volbu ještě před
-zahájením zahodit, např. kvůli novému kódu a odkazu; připojení členové
-komise se odpojí. Totéž udělá tlačítko Zpět v prohlížeči.</p>
-<p>V místní síti musí předseda aplikaci otevřít programem
-<code>stvballot</code> na svém počítači.</p>
-<p>Rozpracovaná volba se ukládá v prohlížeči předsedy. Pokud předseda
-okno omylem zavře, otevře aplikaci znovu ve stejném prohlížeči a na
-úvodní obrazovce zvolí <em>Pokračovat v rozdělané volbě</em>; členové
-komise zůstávají připojeni. Po výpadku serveru se předseda i členové
-připojí znovu sami. Volbu řídí vždy jen jedna záložka; pokud je otevřená
-v jiné záložce nebo okně, nejdřív ji tam zavřete.</p>
-<h3 id="nastavení-volby">Nastavení volby</h3>
-<ul>
-<li><p><em>Připojení</em>: Zde se průběžně ukazují členové komise,
-kterým se podařilo úspěšně připojit. Červeným tlačítkem vedle jejich
-jména je možné je v této fázi odpojit.</p></li>
-<li><p><em>Označení volby</em>: Libovolný text, který se bude objevovat
-v protokolu. Např. <em>Volba členů ÚRK</em></p></li>
-<li><p><em>Počet kandidátů</em>: Číslo vyjadřující počet lidí, kteří do
-orgánu nebo na kandidátku v této volbě kandidují. Musí být
-vyplněno.</p></li>
-<li><p><em>Počet mandátů</em>: Velikost orgánu nebo kandidátky. Tedy
-kolik lidí má být v ideálním případě zvoleno. Musí být
-vyplněno.</p></li>
-<li><p><em>Počet hlasovacích lístků</em>: Počet oprávněných volitelů.
-Toto číslo je potřeba při případném tisku volebních lístků. Toto číslo
-nemá na výsledek volby vliv, ale pomáhá odhadovat, jaká část lístků už
-je členy komise zpracována. Musí být vyplněno</p></li>
-<li><p><em>Mužů maximálně</em>: Globální omezení počtu mužů v orgánu
-nebo na kandidátce. Pokud při výpočtu je obsazen uvedený počet míst
-muži, z obsazování dalších míst jsou vyřazeni. Pokud není žádné omezení
-na celkový počet mužů, může zůstat pole prázdné.</p></li>
-<li><p><em>Žen maximálně</em>: Totéž jako předchozí pole pro
-muže</p></li>
-<li><p><em>Pozic s pořadím</em>: Pokud je nevyplněno, je volba spočítána
-jednodušším způsobem bez ohledu na pořadí (ale pokud jsou aktivní
-genderová omezení, toto neplatí, protože pořadí je nutné znát kvůli
-nim). Pokud je vyplněno, číslo udává, u kolika mandátů záleží na jejich
-pořadí. Nemusí být vyplněno, pak je to totéž jako nula.</p>
-<p>Příklad 1: u volby na kandidátní listinu bude <em>Pozic s
-pořadím</em> stejné číslo jako <em>Počet mandátů</em>, protože v celé
-délce kandidátky záleží na pořadí</p>
-<p>Příklad 2: u volby PSZ bude <em>Pozic s pořadím</em> 2 a <em>Počet
-mandátů</em> 5, protože na pořadí záleží jen pro stanovení 2. a 3.
-místopředsedy SZ, další 3 mandáty jsou rovnocenné</p></li>
-<li><p><em>Na <strong>A</strong>. až <strong>B</strong>. pozici je
-nejvyšší možný počet mužů <strong>M</strong> a žen
-<strong>Ž</strong></em>: Omezení pohlaví dle čl. 10 stanov na pozicích
-<strong>A</strong> až <strong>B</strong>. Po vyplnění řádku se objeví
-další, smazaný řádek zmizí. Rozmezí určená jednotlivými řádky se mohou
-překrývat a platí všechna zároveň. Omezení platí jen pro pozice s
-pořadím, takže <strong>B</strong> nesmí být větší než <em>Pozic s
-pořadím</em>. Když dané pohlaví může obsadit všechny pozice v daném
-rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí
-(pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen
-je 2).</p>
-<p>Příklad: Kandidátní listina o 9 lidech podle čl. 10 odst. 4 stanov (v
-první dvojici alespoň jedna žena, v první pětici alespoň dvě ženy,
-celkem každé pohlaví alespoň ⅓; požadavek alespoň ⅓ žen v první třetině,
-tj. na prvních třech místech, už splňuje první řádek):</p>
-<table class="griddy">
-<tr>
-<th>
-<p>A</p>
-</th>
-<th>
-<p>B</p>
-</th>
-<th>
-<p>M</p>
-</th>
-<th>
-<p>Ž</p>
-</th>
-</tr>
-<tr>
-<td>
-<p>1</p>
-</td>
-<td>
-<p>2</p>
-</td>
-<td>
-<p>1</p>
-</td>
-<td>
-<p>2</p>
-</td>
-</tr>
-<tr>
-<td>
-<p>1</p>
-</td>
-<td>
-<p>5</p>
-</td>
-<td>
-<p>3</p>
-</td>
-<td>
-<p>5</p>
-</td>
-</tr>
-<tr>
-<td>
-<p>1</p>
-</td>
-<td>
-<p>9</p>
-</td>
-<td>
-<p>6</p>
-</td>
-<td>
-<p>6</p>
-</td>
-</tr>
-</table></li>
-<li><p><em>Seznam kandidátů</em>: Pole se jmény a pohlavími kandidátů.
-Pohlaví se zobrazí, jen když platí nějaké omezení podle pohlaví
-(<em>Mužů maximálně</em>, <em>Žen maximálně</em> nebo omezení pohlaví na
-pozicích s pořadím); pak musí být vyplněno u všech kandidátů. Jména jsou
-na počátku nahrazena písmeny, je třeba, aby všechna jména byla vyplněna
-a žádné se neopakovalo. Pokud je vyplněno <em>Pozic s pořadím</em>,
-vpravo od pohlaví se objeví ještě zaškrtávací políčka, kterými lze
-indikovat, že daný kandidát na některou pozici nekandiduje.
-Zaškrtávacích políček je <em>Pozic s pořadím</em> + 1, zleva doprava
-odpovídají pozicím od nejvyšší po nejnižší a poslední políčko indikuje,
-zda daný kandidát kandiduje na zbývající místa, kde na pořadí už
-nezáleží. Na počátku jsou všechna políčka zaškrtnutá, t.j. všichni
-kandidáti mají zájem kandidovat na všechna místa.</p></li>
-<li><p><em>Zamíchat kandidáty</em>: Pořadí kandidátů musí být
-vylosováno. Pokud ho komise nevylosovala fyzicky, vylosuje ho stisk
-tohoto tlačítka (jen jednou).</p></li>
-<li><p><em>Zahájit volbu</em>: Tlačítko pro zahájení zpracování lístků.
-Pokud je tlačítko zelené, lze zahájit zpracování. Pokud je šedé, ve
-vyplněném nastavení je nějaký problém. Například:</p>
-<ul>
-<li>Označení volby je prázdné</li>
-<li>Počet kandidátů, Počet mandátů, Počet hlasovacích lístků, Mužů
-maximálně, Žen maximálně nebo Pozic s pořadím není kladné celé
-číslo</li>
-<li>Pozic s pořadím je větší číslo než Počet mandátů</li>
-<li>V omezení pohlaví je některé číslo nevyplněno, A &gt; B nebo B &gt;
-Pozic s pořadím</li>
-<li>Jména některých kandidátů se shodují</li>
-<li>Nejsou připojeni alespoň dva členové komise</li>
-<li>Jsou vyplněna pohlaví, i když na nich nezáleží, nebo na pohlaví
-záleží, ale nejsou všechna vyplněna</li>
-</ul></li>
-</ul>
-<h2
-id="tlačítko-zahájit-volbu-stiskněte-až-v-okamžiku-kdy-jsou-všichni-členové-komise-připojeni">!Tlačítko
-zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise
-připojeni!</h2>
-<p>Kdo se připojí až po zahájení, má v seznamu členů poznámku <em>(bez
-hromádky)</em>. Aby mohl zadávat, vraťte volbu tlačítkem <em>Zpět k
-nastavení volby</em> a zahajte ji znovu; dosud zadané lístky se tím
-ztratí.</p>
-<h3 id="průběh-volby">Průběh volby</h3>
-<p>Průběh volby tlačítko “Tisk hlasovacích lístků”, které vyvolá dialog
-umožňující vytisknout lístky nebo uložit HTML soubor, který lze dále
-využít pro tisk hlasovacích lístků.</p>
-<p>Dále se ukazuje tabulka “hromádek” a pokroku v jejich sčítání. Každá
-řádka tabulky odpovídá jednomu členu komise. Sloupce ukazují pokrok ve
-vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status
-hromádky:</p>
-<ul>
-<li>šedá: data ještě nejsou zadána ani jednou</li>
-<li>žlutá: data jsou zadána jednou</li>
-<li>červená: data jsou zadána dvakrát a liší se</li>
-<li>zelená: data jsou zadána dvakrát a mají shodný obsah</li>
-</ul>
-<p>Pokud člen komise u některé hromádky stiskne <em>Hotovo</em>, už ji
-nemůže dále upravovat. Tlačítkem <em>Opravit</em> může předseda komise
-vrátit hromádku do otevřeného stavu, aby ji příslušní členové mohli zase
-upravovat. Pokud byl před tím stav <em>červená</em>, členům komise se
-zvýrazní lístky, ve kterých byly nalezeny rozdíly.</p>
-<p>Tlačítko <em>Uzavřít sčítání</em> spustí výpočet výsledku volby a
-zobrazí výsledky. Tlačítko by mělo být stisknuto až v momentě, kdy u
-všech hromádek svítí zelená a jsou tedy zkontrolované.</p>
-<h3 id="zpráva-o-výpočtu">Zpráva o výpočtu</h3>
-<p>Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých
-míst.</p>
-<ul>
-<li><em>Export protokolu</em>: umožňuje uložit zprávu o výpočtu jako
-HTML soubor.</li>
-<li><em>Export do OpenSTV</em>: umožňuje uložit hlasovací lístky ve
-formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny
-funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se
-genderová omezení a nic okolo pozic s pořadím.</li>
-<li><em>Export do JSONu</em>: umožňuje vyplněné lístky uložit pro možnou
-kontrolu výpočtu: v <em>Jednoduché volbě bez komise</em> ho lze načíst
-tlačítkem <em>Načíst volbu ze souboru JSON</em> a volbu znovu spočítat.
-Tento soubor by měl být součástí dat archivovaných volební komisí z
-každé volby</li>
-<li><em>Přejít k nové volbě</em>: Umožňuje s připojenými členy komise
-provést další volbu, všechna nastavení se zachovávají, pouze Označení
-volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem,
-aktivuje se až po použití tlačítka <em>Export protokolu</em>.</li>
-</ul>
-</main>
+  <header class="topbar"><a class="brand" href="index.html">STV Ballot: návod k použití</a></header>
+  <main class="doc card">
+    <h2 id="předseda-volební-komise-nastavení-a-průběh-volby">Předseda volební komise: nastavení a průběh volby</h2>
+    <h3 id="zahájení">Zahájení</h3>
+    <p>Předseda vyplní své jméno a stiskne <em>Předseda komise</em>. Kód volby se vytvoří sám (např. <code>lipa472</code>). Vlevo nahoře se objeví kód volby a odkaz pro členy komise, které jim předseda pošle nebo přečte. Tlačítkem <em>Zpět na úvodní obrazovku</em> lze volbu ještě před zahájením zahodit, např. kvůli novému kódu a odkazu; připojení členové komise se odpojí. Totéž udělá tlačítko Zpět v prohlížeči.</p>
+    <p>V místní síti musí předseda aplikaci otevřít programem <code>stvballot</code> na svém počítači.</p>
+    <p>Rozpracovaná volba se ukládá v prohlížeči předsedy. Pokud předseda okno omylem zavře, otevře aplikaci znovu ve stejném prohlížeči a na úvodní obrazovce zvolí <em>Pokračovat v rozdělané volbě</em>; členové komise zůstávají připojeni. Po výpadku serveru se předseda i členové připojí znovu sami. Volbu řídí vždy jen jedna záložka; pokud je otevřená v jiné záložce nebo okně, nejdřív ji tam zavřete.</p>
+    <h3 id="nastavení-volby">Nastavení volby</h3>
+    <ul>
+      <li><p><em>Připojení</em>: Zde se průběžně ukazují členové komise, kterým se podařilo úspěšně připojit. Červeným tlačítkem vedle jejich jména je možné je v této fázi odpojit.</p></li>
+      <li><p><em>Označení volby</em>: Libovolný text, který se bude objevovat v protokolu. Např. <em>Volba členů ÚRK</em></p></li>
+      <li><p><em>Počet kandidátů</em>: Číslo vyjadřující počet lidí, kteří do orgánu nebo na kandidátku v této volbě kandidují. Musí být vyplněno.</p></li>
+      <li><p><em>Počet mandátů</em>: Velikost orgánu nebo kandidátky. Tedy kolik lidí má být v ideálním případě zvoleno. Musí být vyplněno.</p></li>
+      <li><p><em>Počet hlasovacích lístků</em>: Počet oprávněných volitelů. Toto číslo je potřeba při případném tisku volebních lístků. Toto číslo nemá na výsledek volby vliv, ale pomáhá odhadovat, jaká část lístků už je členy komise zpracována. Musí být vyplněno</p></li>
+      <li><p><em>Mužů maximálně</em>: Globální omezení počtu mužů v orgánu nebo na kandidátce. Pokud při výpočtu je obsazen uvedený počet míst muži, z obsazování dalších míst jsou vyřazeni. Pokud není žádné omezení na celkový počet mužů, může zůstat pole prázdné.</p></li>
+      <li><p><em>Žen maximálně</em>: Totéž jako předchozí pole pro muže</p></li>
+      <li><p><em>Pozic s pořadím</em>: Pokud je nevyplněno, je volba spočítána jednodušším způsobem bez ohledu na pořadí (ale pokud jsou aktivní genderová omezení, toto neplatí, protože pořadí je nutné znát kvůli nim). Pokud je vyplněno, číslo udává, u kolika mandátů záleží na jejich pořadí. Nemusí být vyplněno, pak je to totéž jako nula.</p>
+      <p>Příklad 1: u volby na kandidátní listinu bude <em>Pozic s pořadím</em> stejné číslo jako <em>Počet mandátů</em>, protože v celé délce kandidátky záleží na pořadí</p>
+      <p>Příklad 2: u volby PSZ bude <em>Pozic s pořadím</em> 2 a <em>Počet mandátů</em> 5, protože na pořadí záleží jen pro stanovení 2. a 3. místopředsedy SZ, další 3 mandáty jsou rovnocenné</p></li>
+      <li><p><em>Na <strong>A</strong>. až <strong>B</strong>. pozici je nejvyšší možný počet mužů <strong>M</strong> a žen <strong>Ž</strong></em>: Omezení pohlaví dle čl. 10 stanov na pozicích <strong>A</strong> až <strong>B</strong>. Po vyplnění řádku se objeví další, smazaný řádek zmizí. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. Omezení platí jen pro pozice s pořadím, takže <strong>B</strong> nesmí být větší než <em>Pozic s pořadím</em>. Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).</p>
+      <p>Příklad: Kandidátní listina o 9 lidech podle čl. 10 odst. 4 stanov (v první dvojici alespoň jedna žena, v první pětici alespoň dvě ženy, celkem každé pohlaví alespoň ⅓; požadavek alespoň ⅓ žen v první třetině, tj. na prvních třech místech, už splňuje první řádek):</p>
+      <table class="griddy">
+      <tr>
+      <th>
+      <p>A</p>
+      </th>
+      <th>
+      <p>B</p>
+      </th>
+      <th>
+      <p>M</p>
+      </th>
+      <th>
+      <p>Ž</p>
+      </th>
+      </tr>
+      <tr>
+      <td>
+      <p>1</p>
+      </td>
+      <td>
+      <p>2</p>
+      </td>
+      <td>
+      <p>1</p>
+      </td>
+      <td>
+      <p>2</p>
+      </td>
+      </tr>
+      <tr>
+      <td>
+      <p>1</p>
+      </td>
+      <td>
+      <p>5</p>
+      </td>
+      <td>
+      <p>3</p>
+      </td>
+      <td>
+      <p>5</p>
+      </td>
+      </tr>
+      <tr>
+      <td>
+      <p>1</p>
+      </td>
+      <td>
+      <p>9</p>
+      </td>
+      <td>
+      <p>6</p>
+      </td>
+      <td>
+      <p>6</p>
+      </td>
+      </tr>
+      </table></li>
+      <li><p><em>Seznam kandidátů</em>: Pole se jmény a pohlavími kandidátů. Pohlaví se zobrazí, jen když platí nějaké omezení podle pohlaví (<em>Mužů maximálně</em>, <em>Žen maximálně</em> nebo omezení pohlaví na pozicích s pořadím); pak musí být vyplněno u všech kandidátů. Jména jsou na počátku nahrazena písmeny, je třeba, aby všechna jména byla vyplněna a žádné se neopakovalo. Pokud je vyplněno <em>Pozic s pořadím</em>, vpravo od pohlaví se objeví ještě zaškrtávací políčka, kterými lze indikovat, že daný kandidát na některou pozici nekandiduje. Zaškrtávacích políček je <em>Pozic s pořadím</em> + 1, zleva doprava odpovídají pozicím od nejvyšší po nejnižší a poslední políčko indikuje, zda daný kandidát kandiduje na zbývající místa, kde na pořadí už nezáleží. Na počátku jsou všechna políčka zaškrtnutá, t.j. všichni kandidáti mají zájem kandidovat na všechna místa.</p></li>
+      <li><p><em>Zamíchat kandidáty</em>: Pořadí kandidátů musí být vylosováno. Pokud ho komise nevylosovala fyzicky, vylosuje ho stisk tohoto tlačítka (jen jednou).</p></li>
+      <li><p><em>Zahájit volbu</em>: Tlačítko pro zahájení zpracování lístků. Pokud je tlačítko zelené, lze zahájit zpracování. Pokud je šedé, ve vyplněném nastavení je nějaký problém. Například:</p>
+      <ul>
+        <li>Označení volby je prázdné</li>
+        <li>Počet kandidátů, Počet mandátů, Počet hlasovacích lístků, Mužů maximálně, Žen maximálně nebo Pozic s pořadím není kladné celé číslo</li>
+        <li>Pozic s pořadím je větší číslo než Počet mandátů</li>
+        <li>V omezení pohlaví je některé číslo nevyplněno, A &gt; B nebo B &gt; Pozic s pořadím</li>
+        <li>Jména některých kandidátů se shodují</li>
+        <li>Nejsou připojeni alespoň dva členové komise</li>
+        <li>Jsou vyplněna pohlaví, i když na nich nezáleží, nebo na pohlaví záleží, ale nejsou všechna vyplněna</li>
+      </ul></li>
+    </ul>
+    <h2 id="tlačítko-zahájit-volbu-stiskněte-až-v-okamžiku-kdy-jsou-všichni-členové-komise-připojeni">!Tlačítko zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!</h2>
+    <p>Kdo se připojí až po zahájení, má v seznamu členů poznámku <em>(bez hromádky)</em>. Aby mohl zadávat, vraťte volbu tlačítkem <em>Zpět k nastavení volby</em> a zahajte ji znovu; dosud zadané lístky se tím ztratí.</p>
+    <h3 id="průběh-volby">Průběh volby</h3>
+    <p>Průběh volby tlačítko “Tisk hlasovacích lístků”, které vyvolá dialog umožňující vytisknout lístky nebo uložit HTML soubor, který lze dále využít pro tisk hlasovacích lístků.</p>
+    <p>Dále se ukazuje tabulka “hromádek” a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:</p>
+    <ul>
+      <li>šedá: data ještě nejsou zadána ani jednou</li>
+      <li>žlutá: data jsou zadána jednou</li>
+      <li>červená: data jsou zadána dvakrát a liší se</li>
+      <li>zelená: data jsou zadána dvakrát a mají shodný obsah</li>
+    </ul>
+    <p>Pokud člen komise u některé hromádky stiskne <em>Hotovo</em>, už ji nemůže dále upravovat. Tlačítkem <em>Opravit</em> může předseda komise vrátit hromádku do otevřeného stavu, aby ji příslušní členové mohli zase upravovat. Pokud byl před tím stav <em>červená</em>, členům komise se zvýrazní lístky, ve kterých byly nalezeny rozdíly.</p>
+    <p>Tlačítko <em>Uzavřít sčítání</em> spustí výpočet výsledku volby a zobrazí výsledky. Tlačítko by mělo být stisknuto až v momentě, kdy u všech hromádek svítí zelená a jsou tedy zkontrolované.</p>
+    <h3 id="zpráva-o-výpočtu">Zpráva o výpočtu</h3>
+    <p>Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých míst.</p>
+    <ul>
+      <li><em>Export protokolu</em>: umožňuje uložit zprávu o výpočtu jako HTML soubor.</li>
+      <li><em>Export do OpenSTV</em>: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.</li>
+      <li><em>Export do JSONu</em>: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v <em>Jednoduché volbě bez komise</em> ho lze načíst tlačítkem <em>Načíst volbu ze souboru JSON</em> a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby</li>
+      <li><em>Přejít k nové volbě</em>: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka <em>Export protokolu</em>.</li>
+    </ul>
+  </main>
 </body>
 </html>
