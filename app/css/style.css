@@ -167,21 +167,26 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .panel { position: sticky; top: 4rem; }
 .panel .code { font-size: 1.1rem; }
-.panel .code b { font-size: 1.5rem; display: block; letter-spacing: .04em; color: var(--green); }
-.panel .link { display: block; word-break: break-all; margin-bottom: .5rem; font-size: .9rem; }
+.panel .code b { font-size: 1.5rem; letter-spacing: .04em; color: var(--green); }
+.panel .linkrow { margin: .4rem 0; }
+.panel .link { word-break: break-all; margin-right: .3rem; font-size: .8rem; }
+.layout .panel .link { display: block; margin-bottom: .4rem; }
 .members { list-style: none; padding: 0; margin: 0; }
 .members li { display: flex; justify-content: space-between; align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--line); }
 .icon { font: inherit; border: 0; background: none; color: var(--red); font-size: 1.3rem; cursor: pointer; line-height: 1; }
 
 /* Setup */
 
-.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
-.stack { display: grid; gap: 1.2rem; }
-.stack .panel { position: static; }
+.setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.stack { display: grid; }
+.stack .panel { position: static; width: 0; min-width: 100%; }
 .constraints { margin-top: 1.2rem; cursor: help; }
-.constraint { line-height: 2.8; margin: 0; }
+.constraint { line-height: 2.6; margin: 0; white-space: nowrap; }
 input.tiny { width: 3.2rem; min-height: 2.2rem; padding: .2rem .4rem; text-align: right; cursor: text; }
-.constraint { line-height: 2.6; }
+@media (max-width: 1250px) {
+    .setup { grid-template-columns: minmax(0, 1fr); }
+    .constraint { white-space: normal; }
+}
 .candidates { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; max-height: 60vh; overflow: auto; margin-bottom: 1rem; }
 .crow { display: flex; gap: .5rem; align-items: center; }
 .crow input[type=text] { flex: 1; min-width: 0; width: 0; }

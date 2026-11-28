@@ -638,10 +638,9 @@ const field = (path, label, tip, attrs = '') =>
 function membersPanel() {
     const r = S.room;
     return `<aside class="panel card">
-        ${r ? `<div class="code">Kód volby <b>${esc(r.code)}</b></div>
-            <p class="small">Odkaz pro ostatní členy komise:</p>
-            <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
-            ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}
+        ${r ? `<div class="code">Kód volby: <b>${esc(r.code)}</b></div>
+            <p class="linkrow">Odkaz pro členy komise: <a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
+            ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}</p>
             ${r.port ? `<p class="hint">Pokud se členové komise nemohou připojit, má předseda komise nejspíše zapnutý firewall:
                 na jeho počítači je potřeba povolit příchozí spojení na port ${esc(r.port)}. Celá komise musí být připojená ke stejné wifi.
                 Pokud to pořád nefunguje, zkuste hotspot z telefonu někoho z vás.</p>` : ''}`
@@ -708,7 +707,7 @@ const views = {
             `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>` : '';
         return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
         <div class="setup">
-            <section class="card">
+            <div class="stack">${S.mode == 'server' ? membersPanel() : ''}<section class="card">
                 ${field('setup.voteNo', 'Označení volby', 'Libovolný název volby, objeví se v protokolu, např. „Volba členů ÚRK“.')}
                 ${num('setup.candidateCount', 'Počet kandidátů', 'Kolik lidí v této volbě kandiduje. Podle toho se vytvoří seznam kandidátů.')}
                 ${num('setup.mandateCount', 'Počet mandátů', 'Kolik lidí má být zvoleno.')}
@@ -719,8 +718,8 @@ const views = {
                 <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.&#10;&#10;Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).&#10;&#10;Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
                     <h3>Omezení pohlaví</h3>${cons}</div>
                 ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
-            </section>
-            <div class="stack"><section class="card">
+            </section></div>
+            <section class="card">
                 <h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
                 ${positions}
                 <div class="candidates">${s.candidates.map((c, i) => `<div class="crow">
@@ -737,7 +736,7 @@ const views = {
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
                         ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>
                 </div>
-            </section>${S.mode == 'server' ? membersPanel() : ''}</div>
+            </section>
         </div>`;
     },
 
