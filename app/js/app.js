@@ -785,7 +785,8 @@ App.Router = Em.Router.extend({
                    extension: "html",
                    content: vrc.get('report'),
                    title: "",
-                   print: false,
+                   print: true,
+                   pdf: "_PDF hint".loc(),
                 });
                 vrc.set('protocol_printed', true);
             },
@@ -810,7 +811,7 @@ App.Router = Em.Router.extend({
                 var pileGroups = vrc.get('pileGroups');
                 var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
                 vrc.report_append("<h1>" + "_Vote".loc() + " " + setup.voteNo + "</h1>" +
-                    "<p><em>" + new Date() + "</em> " + "_Computation started".loc() + "</p>");
+                    "<p><em>" + format_time(Date.now()) + "</em> " + "_Computation started".loc() + "</p>");
                 vrc.report_append(STVDataPileGroup.reportGroups(setup, groups, true));
                 var ballots = STVDataBallot.combineGroups(groups);
                 stv.run(setup, ballots, function(msg) {
@@ -820,7 +821,7 @@ App.Router = Em.Router.extend({
                 function(mandates, replacements) {
                     vrc.get('mandates').pushObjects(mandates.map(function(m){return Em.Object.create(m);}));
                     vrc.get('replacements').pushObjects(replacements);
-                    vrc.report_append("<p><em>" + new Date() + "</em> " + "_Computation done".loc() + ".</p>");
+                    vrc.report_append("<p><em>" + format_time(Date.now()) + "</em> " + "_Computation done".loc() + ".</p>");
                 });
             },
             resetAll: function(router) {
@@ -896,7 +897,7 @@ App.Router = Em.Router.extend({
                 var pileGroups = vrc.get('pileGroups');
                 var groups = pileGroups.map(function (group) {return STVDataPileGroup.fromGUI(group);});
                 var c = "<h1>" + "_Vote".loc() + " " + setup.voteNo + "</h1>" +
-                    "<p><em>" + new Date() + "</em> " +
+                    "<p><em>" + format_time(Date.now()) + "</em> " +
                     "<p>"+ "_Candidates".loc() + ":<ol><li>" + setup.candidates.map(function(c){return c.name;}).join("</li><li>") +
                     "</li></ol></p>" +
                     "_Data filled by ".loc() + " " +  router.get('applicationController').get('userName') + "</p>" +

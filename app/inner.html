@@ -176,9 +176,11 @@
        <h4>{{t "_Counting report"}}</h4>
        <div class="report">{{{ report }}}</div>
 
-       <button title="{{t "_Export protocol_tip"}}" {{ action exportProtocol }}{{bindAttr disabled="isRunning"}}>{{t "_Export protocol"}}</button>
-       <button {{ action exportOstv }}>{{t "_Export to OpenSTV"}}</button>
-       <button {{ action exportCase }}>{{t "_Export to JSON"}}</button>
+       <div class="exports">
+           <div><button title="{{t "_Export protocol_tip"}}" {{ action exportProtocol }}{{bindAttr disabled="isRunning"}}>{{t "_Export protocol PDF"}}</button><br><small>{{t "_Attached to minutes"}}</small></div>
+           <div><button {{ action exportCase }}>{{t "_Export to JSON"}}</button><br><small>{{t "_Attached to minutes"}}</small></div>
+           <div><button {{ action exportOstv }}>{{t "_Export to OpenSTV"}}</button></div>
+       </div>
        <button class="btn btnfixedbr" title="{{t "_Available after exporting protocol"}}" {{ action resetAll }}{{bindAttr disabled="cantReset"}}>{{t "_Prepare new vote"}}</button>
        {{/if}}
     </script>

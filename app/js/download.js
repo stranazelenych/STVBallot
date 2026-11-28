@@ -45,6 +45,10 @@ var mHandler = function(e) {
     content = config.content;
     extension = config.extension;
     document.getElementById("content").innerHTML = config.header + content + config.footer;
+    if (config.pdf) { // saved through the print dialog
+        document.getElementById("save").style.display = "none";
+        document.getElementById("hint").textContent = config.pdf;
+    }
     if (config.print) {
         window.print();
     }

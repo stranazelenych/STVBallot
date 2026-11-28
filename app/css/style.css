@@ -301,3 +301,6 @@ h4 { font-size: larger; text-align: center;}
 .done_pane {display: flex; align-items: flex-end; gap: 0.5em;}
 .manual_link {position: fixed; top: 6px; right: 12px; font-size: small; z-index: 10;}
 .close_note {position: fixed; bottom: 60px; right: 12px; max-width: 16em; text-align: right; font-size: small; color: #B00;}
+.exports {display: flex; gap: 1.5em; margin: 1em 0;}
+.exports small {font-size: small;}
+@media print {.noprint, #controls {display: none;}}
