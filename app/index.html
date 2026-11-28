@@ -24,7 +24,7 @@
 <body>
   <header class="topbar">
     <span class="brand">STV Ballot</span>
-    <span id="topinfo"></span>
+    <span id="topinfo" data-text="topinfo"></span>
     <a class="manual" href="doc/index.html" target="_blank">Návod k použití</a>
   </header>
 
@@ -358,7 +358,7 @@
           <div class="print">
             <button class="btn" data-action="printBallots"
                     data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button>
-            <p class="note">Spustí novou stránku, ze které budete moci vytisknout předvyplněné hlasovací lístky.</p>
+            <p class="note">Otevře okno tisku s předvyplněnými hlasovacími lístky.</p>
           </div>
         </div>
         <section class="card">
@@ -404,7 +404,10 @@
             <span class="nobr">
               <button class="btn primary" data-action="exportProtocol">Export protokolu do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.</help-tip>
             </span>
-            <p class="note">Tento soubor se připojí k zápisu.</p>
+            <p class="note">
+              V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
+              Tento soubor se připojí k zápisu.
+            </p>
           </div>
           <div>
             <button class="btn primary" data-action="exportCase">Export do JSONu</button>
@@ -450,6 +453,9 @@
       </aside>
     </div>
   </main>
+
+  <!-- What is printed instead of the page: ballots or the protocol -->
+  <div id="print"></div>
 
   <dialog id="dialog">
     <form method="dialog">

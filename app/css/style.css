@@ -155,7 +155,6 @@ help-tip { display: contents; }
 .btn.secondary { background: transparent; color: var(--green); border-color: var(--green); }
 .btn.secondary:hover:not(:disabled) { background: var(--green-soft); }
 .btn.small { min-height: 2.2rem; padding: .25rem .9rem; font-size: .9rem; }
-.btn.wide { width: 100%; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (prefers-color-scheme: dark) { .btn.primary { color: #0d160e; } }
 
@@ -365,10 +364,6 @@ dialog .buttons { justify-content: flex-end; }
 
 /* The export page */
 
-.export-page { padding: 1.2rem; }
-#controls { display: flex; gap: .6rem; margin-bottom: 1rem; }
-#hint { color: var(--muted); }
-#content { background: var(--card); border-radius: var(--radius); padding: 1rem 1.4rem; border: 1px solid var(--line); overflow-x: auto; }
 .ballots { column-count: 2; }
 .ballot { break-inside: avoid; }
 .ballot_row { margin-left: 2em; }
@@ -392,10 +387,11 @@ dialog .buttons { justify-content: flex-end; }
     .saved { flex-direction: column; }
 }
 
+/* Printing shows only #print, filled by printPage() */
+@media screen { #print { display: none; } }
 @media print {
-    .topbar, .actions, #controls, #hint, .tabs { display: none; }
+    body > :not(#print) { display: none !important; }
     body { background: #fff; color: #000; }
-    #content, .card { border: 0; box-shadow: none; padding: 0; }
 }
 
 /* The manual */

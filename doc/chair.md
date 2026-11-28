@@ -72,7 +72,7 @@ dosud zadané lístky se tím ztratí.
 
 ### Průběh volby
 
-Průběh volby tlačítko "Tisk hlasovacích lístků", které vyvolá dialog umožňující vytisknout lístky nebo uložit HTML soubor, který lze dále využít pro tisk hlasovacích lístků.
+Průběh volby tlačítko "Tisk hlasovacích lístků", které otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF.
 
 Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu
 členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:
@@ -91,7 +91,7 @@ Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí 
 
 Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých míst.
 
-- *Export protokolu*: umožňuje uložit zprávu o výpočtu jako HTML soubor.
+- *Export protokolu do PDF*: otevře okno tisku se zprávou o výpočtu; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
 - *Export do OpenSTV*: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.
 - *Export do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v *Jednoduché volbě bez komise* ho lze načíst tlačítkem *Načíst volbu ze souboru JSON* a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
 - *Přejít k nové volbě*: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka *Export protokolu*.

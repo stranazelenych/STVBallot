@@ -102,7 +102,7 @@
     <h2 id="tlačítko-zahájit-volbu-stiskněte-až-v-okamžiku-kdy-jsou-všichni-členové-komise-připojeni">!Tlačítko zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!</h2>
     <p>Kdo se připojí až po zahájení, má v seznamu členů poznámku <em>(bez hromádky)</em>. Aby mohl zadávat, vraťte volbu tlačítkem <em>Zpět k nastavení volby</em> a zahajte ji znovu; dosud zadané lístky se tím ztratí.</p>
     <h3 id="průběh-volby">Průběh volby</h3>
-    <p>Průběh volby tlačítko “Tisk hlasovacích lístků”, které vyvolá dialog umožňující vytisknout lístky nebo uložit HTML soubor, který lze dále využít pro tisk hlasovacích lístků.</p>
+    <p>Průběh volby tlačítko “Tisk hlasovacích lístků”, které otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF.</p>
     <p>Dále se ukazuje tabulka “hromádek” a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:</p>
     <ul>
       <li>šedá: data ještě nejsou zadána ani jednou</li>
@@ -115,7 +115,7 @@
     <h3 id="zpráva-o-výpočtu">Zpráva o výpočtu</h3>
     <p>Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých míst.</p>
     <ul>
-      <li><em>Export protokolu</em>: umožňuje uložit zprávu o výpočtu jako HTML soubor.</li>
+      <li><em>Export protokolu do PDF</em>: otevře okno tisku se zprávou o výpočtu; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).</li>
       <li><em>Export do OpenSTV</em>: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.</li>
       <li><em>Export do JSONu</em>: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v <em>Jednoduché volbě bez komise</em> ho lze načíst tlačítkem <em>Načíst volbu ze souboru JSON</em> a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby</li>
       <li><em>Přejít k nové volbě</em>: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka <em>Export protokolu</em>.</li>

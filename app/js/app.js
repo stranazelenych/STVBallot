@@ -1,5 +1,5 @@
-// STV Ballot user interface: one state object, screens rendered from
-// templates, and handlers found through data-action and data-bind attributes.
+// STV Ballot user interface: one state object S, the screens in index.html
+// filled in by render(), and handlers found through data-action and data-bind.
 'use strict';
 
 const VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member', NAME_KEY = 'stvballot-name';
@@ -210,10 +210,30 @@ function confirmDialog(msg, ok, cancel = 'Zrušit') {
     return new Promise(resolve => d.addEventListener('close', () => resolve(d.returnValue == 'ok'), {once: true}));
 }
 
-function download(config) {
-    window.download_config = config;
-    window.open('download.html');
+function saveFile(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+const htmlFile = (title, body) => `<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>body { font-family: system-ui, sans-serif; } table { border-collapse: collapse; } td, th { padding: .1rem .5rem; }
+table.griddy td, table.griddy th { border: 1px solid #ccc; text-align: center; }</style></head><body>${body}</body></html>`;
+
+// Prints only this HTML; the title is the name of a PDF saved from the print dialog.
+function printPage(title, html) {
+    const area = document.getElementById('print'), was = document.title;
+    area.innerHTML = html;
+    document.title = title;
+    addEventListener('afterprint', () => { area.innerHTML = ''; document.title = was; }, {once: true});
+    print();
+}
+
+// Ballots of a JSON export or test case: "1:3:2" ranks candidates, "_invalid" and "_empty" count those.
+const ballotsOf = (t, n) => Object.entries(t.ballots_ab).flatMap(([k, count]) => Array.from({length: count}, () =>
+    ({invalid: k == '_invalid', empty: k == '_empty', highlighted: false, entries: k[0] == '_' ? Array(n).fill('') : k.split(':').map(e => e > 0 ? e : '')})));
 
 const voteTitle = () => 'Volba ' + S.setup.voteNo;
 
@@ -315,11 +335,7 @@ function newVote() {
 // Loads an election from its JSON export or a test case: setup and ballots,
 // with both piles typed the same, ready to be counted again.
 function importVote(text) {
-    const t = JSON.parse(text), om = parseInt(t.ordered) || 0, ballots = [];
-    for (const k in t.ballots_ab)
-        for (let i = 0; i < t.ballots_ab[k]; i++)
-            ballots.push({invalid: k == '_invalid', empty: k == '_empty', highlighted: false,
-                          entries: k[0] == '_' ? t.candidates.map(() => '') : k.split(':').map(e => e > 0 ? e : '')});
+    const t = JSON.parse(text), om = parseInt(t.ordered) || 0, ballots = ballotsOf(t, t.candidates.length);
     setupFromData({voteNo: t.name || 'Import', mandateCount: t.mandates, ballotCount: ballots.length, m_max: t.m_max, f_max: t.f_max,
         orderedCount: om, gconstraints: t.gconstraints,
         candidates: t.candidates.map((name, i) => {
@@ -343,8 +359,7 @@ net.on.room = room => {
 };
 
 net.on.roomError = async status => {
-    const texts = {409: 'Tento kód volby už je použitý.', 400: 'Kód volby smí obsahovat jen písmena a číslice.', 403: 'Předseda musí aplikaci spustit na svém počítači.'};
-    await confirmDialog(texts[status] || 'Volbu se nepodařilo zahájit (' + status + ').', 'Zpět', '');
+    await confirmDialog(status == 403 ? 'Předseda musí aplikaci spustit na svém počítači.' : 'Volbu se nepodařilo zahájit (' + status + ').', 'Zpět', '');
     go('start');
 };
 
@@ -539,8 +554,7 @@ const actions = {
     tab: d => go(d.to),
     reopen: d => reopen(S.groups[d.g]),
     printBallots() {
-        download({header: '', footer: '', extension: 'html', title: 'Volba: ' + S.setup.voteNo,
-                  content: printBallots(setupData(), 'Volba: ' + S.setup.voteNo), print: true});
+        printPage('Lístky – ' + voteTitle(), printBallots(setupData(), 'Volba: ' + S.setup.voteNo));
         S.ballots_printed = true;
     },
     async toStart() {
@@ -575,19 +589,16 @@ const actions = {
             closeCounting();
     },
     exportProtocol() {
-        download({header: '', footer: '', extension: 'html', title: '', content: S.report, print: true,
-                  pdf: 'V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).'});
+        printPage('Protokol – ' + voteTitle(), S.report);
         S.protocol_printed = true;
     },
     exportCase() {
         const title = 'Volba_' + S.setup.voteNo;
-        download({header: '<pre>', footer: '</pre>', extension: 'json', title: title,
-                  content: STVDataFormats.jsonFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), [])});
+        saveFile(title + '.json', STVDataFormats.jsonFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), []));
     },
     exportOstv() {
         const title = 'Volba_' + S.setup.voteNo;
-        download({header: '<pre>', footer: '</pre>', extension: 'blt', title: title,
-                  content: STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})))});
+        saveFile(title + '.blt', STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)}))));
     },
     newVote: newVote,
     // typing
@@ -611,22 +622,18 @@ const actions = {
     addBallot: () => { currentPile().ballots.push(blankBallot()); },
     done: () => { const p = currentPile(); p.closed = true; announce(p, true); },
     importPile: () => chooseFile('.json', text => {
-        const p = currentPile(), data = JSON.parse(text);
-        p.ballots = p.ballots.filter(isReal);
-        for (const k in data.ballots_ab)
-            for (let i = 0; i < data.ballots_ab[k]; i++)
-                p.ballots.push({invalid: k == '_invalid', empty: k == '_empty', highlighted: false,
-                                entries: k[0] == '_' ? S.setup.candidates.map(() => '') : k.split(':').map(e => e > 0 ? e : '')});
+        const p = currentPile();
+        p.ballots = p.ballots.filter(isReal).concat(ballotsOf(JSON.parse(text), S.setup.candidates.length));
         ensureTrailing(p);
         announce(p);
         render();
     }),
     exportPile() {
         const setup = setupData(), piles = typingPiles().map(pileData);
-        download({header: '', footer: '', extension: 'html', title: voteTitle(), content:
+        saveFile(voteTitle() + ' – ' + S.name + '.html', htmlFile(voteTitle(),
             '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em></p><p>Kandidáti:</p><ol>' +
             setup.candidates.map(c => '<li>' + esc(c.name) + '</li>').join('') + '</ol><p>Data vyplnil ' + esc(S.name) + '</p>' +
-            STVDataPileGroup.reportGroups(setup, piles.map(p => ({piles: [p]})), false)});
+            STVDataPileGroup.reportGroups(setup, piles.map(p => ({piles: [p]})), false)));
     },
 };
 
@@ -690,7 +697,7 @@ function render() {
     // Keep the focus and caret in a generated field that gets replaced.
     const a = document.activeElement, key = a && a.dataset && a.dataset.key;
     const sel = key && a.setSelectionRange && a.type == 'text' ? [a.selectionStart, a.selectionEnd] : null;
-    const app = document.getElementById('app');
+    const app = document.body;
     const slot = app.querySelector(`[data-screen="${S.screen}"] .panel-slot`);
     if (slot && S.mode == 'server') slot.append(document.getElementById('panel'));
     // In document order, so a parent is decided before its children.
@@ -717,7 +724,6 @@ function render() {
         if (el.type == 'checkbox') el.checked = v;
         else if (el.value != v) el.value = v;
     }
-    document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '';
     if (key) {
         const n = document.querySelector(`[data-key="${key}"]`);
         if (n && n != a) {
@@ -805,6 +811,7 @@ const text = {
     roomLink: () => S.room.link,
     roomPort: () => S.room.port,
     copyLabel: () => S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz',
+    topinfo: () => S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '',
 };
 
 // data-list: generated HTML. Fields get their values from data-bind, so the
