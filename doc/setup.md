@@ -39,5 +39,5 @@ k problémům způsobeným pokusy o komunikaci přes bezdrátovou síť.
 ### Kód volby
 
 Členové komise se k předsedovi připojují pomocí kódu volby nebo odkazu, které
-předseda uvidí po zahájení v levém panelu aplikace. IP adresu předsedy není
+předseda uvidí po zahájení pod seznamem kandidátů. IP adresu předsedy není
 třeba zjišťovat.

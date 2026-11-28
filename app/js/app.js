@@ -80,9 +80,13 @@ function launchProblem() {
     for (const c of s.gconstraints) {
         if (['from', 'to', 'mmax', 'fmax'].every(k => c[k] === '')) continue;
         rows++;
-        const from = parseInt(c.from) || 0, to = parseInt(c.to) || 0;
-        if ((parseInt(c.mmax) || 0) < 0 || (parseInt(c.fmax) || 0) < 0 || from <= 0 || to < from || to > o)
-            return 'Omezení pohlaví musí platit pro pozice s pořadím: od 1 do ' + o + '.';
+        const from = parseInt(c.from) || 0, to = parseInt(c.to) || 0, row = rows + '. řádek omezení pohlaví';
+        if (!o) return 'Omezení pohlaví platí jen pro pozice s pořadím, vyplňte „Pozic s pořadím“.';
+        if (from <= 0 || to <= 0) return row + ': vyplňte obě pozice, nejmenší je 1.';
+        if (to < from) return row + ': druhá pozice nesmí být menší než první.';
+        if (to - from + 1 > o) return row + ' stanoví rozmezí ' + (to - from + 1) + (to == from ? ' pozice' : ' pozic') + ', ale hodnota „Pozic s pořadím“ je pouze ' + o + '. Zvyšte hodnotu „Pozic s pořadím“ nebo snižte rozsah omezení pohlaví.';
+        if (to > o) return row + ' sahá až na ' + to + '. pozici, ale hodnota „Pozic s pořadím“ je pouze ' + o + '. Zvyšte hodnotu „Pozic s pořadím“ nebo posuňte rozmezí omezení pohlaví.';
+        if (!(parseInt(c.mmax) >= 0) || !(parseInt(c.fmax) >= 0)) return row + ': vyplňte nejvyšší počet mužů i žen.';
     }
     const genders = parseInt(s.m_max) > 0 || parseInt(s.f_max) > 0 || rows > 0;
     const names = new Set();
@@ -702,7 +706,7 @@ const views = {
         }).join('');
         const positions = om ? `<div class="crow head"><span></span><span></span><span class="pos">${s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
             `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>` : '';
-        return withPanel(`<h2>Parametry volby</h2>
+        return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
         <div class="setup">
             <section class="card">
                 ${field('setup.voteNo', 'Označení volby', 'Libovolný název volby, objeví se v protokolu, např. „Volba členů ÚRK“.')}
@@ -712,11 +716,11 @@ const views = {
                 ${num('setup.m_max', 'Mužů maximálně', 'Nejvýše tolik mužů smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí, např. 2 pro předsedu a 1. místopředsedu; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.')}
-                <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich. Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2). Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
+                <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.&#10;&#10;Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).&#10;&#10;Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
                     <h3>Omezení pohlaví</h3>${cons}</div>
                 ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
             </section>
-            <section class="card">
+            <div class="stack"><section class="card">
                 <h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
                 ${positions}
                 <div class="candidates">${s.candidates.map((c, i) => `<div class="crow">
@@ -733,8 +737,8 @@ const views = {
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
                         ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>
                 </div>
-            </section>
-        </div>`);
+            </section>${S.mode == 'server' ? membersPanel() : ''}</div>
+        </div>`;
     },
 
     running() {
