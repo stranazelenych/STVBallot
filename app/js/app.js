@@ -643,7 +643,7 @@ function membersPanel() {
             ${btn('copyLink', S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz', '', 'secondary small')}</p>
             ${r.port ? `<p class="hint">Pokud se členové komise nemohou připojit, má předseda komise nejspíše zapnutý firewall:
                 na jeho počítači je potřeba povolit příchozí spojení na port ${esc(r.port)}. Celá komise musí být připojená ke stejné wifi.
-                Pokud to pořád nefunguje, zkuste hotspot z telefonu někoho z vás.</p>` : ''}`
+                Veřejné wifi od sebe připojená zařízení někdy stíní, v takovém případě zkuste hotspot telefonu.</p>` : ''}`
             : '<p class="small">Zakládám volbu…</p>'}
         <h3>Připojení členové komise:</h3>
         <ul class="members">${S.clients.map(c => `<li>${esc(c.name)}
@@ -714,7 +714,7 @@ const views = {
                 ${num('setup.ballotCount', 'Počet hlasovacích lístků', 'Počet oprávněných voličů. Určuje, kolik lístků se vytiskne, a ukazuje postup sčítání. Když se vrátí jiný počet lístků, všechny půjdou zadat, ať jich je méně nebo více.')}
                 ${num('setup.m_max', 'Mužů maximálně', 'Nejvýše tolik mužů smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin. Vyžaduje vyplněné pohlaví všech kandidátů.')}
-                ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí, např. 2 pro předsedu a 1. místopředsedu; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.')}
+                ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.\n\nToto se používá typicky pro volby do PSZ, kdy záleží na pozici prvních dvou, kteří se stanou místopředsedy. Pak se použije hodnota 2.\n\nPokud volíte kandidátní listinu, zadejte zde číslo rovné počtu volených mandátů.')}
                 <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.&#10;&#10;Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).&#10;&#10;Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
                     <h3>Omezení pohlaví</h3>${cons}</div>
                 ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
