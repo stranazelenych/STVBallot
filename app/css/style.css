@@ -216,8 +216,11 @@ input.tiny { width: 2.6rem; min-height: 2.2rem; padding: .2rem .4rem; text-align
 .poshint { font-size: .8rem; color: var(--muted); text-align: right; margin: -.6rem 0 1rem; }
 .crow.head { position: sticky; top: 0; z-index: 1; background: var(--card); }
 .crow select { padding-inline: .4rem; }
-.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; }
-.split > div { flex: 1 1 0; max-width: 16rem; }
+.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; container-type: inline-size; }
+.split > div { flex: 1 1 15rem; max-width: 16rem; }
+.split > .right { flex-basis: 12rem; }
+/* Wrapped below each other: both on the left. */
+@container (width < 27.6rem) { .split .right { text-align: left; margin-left: 0; } }
 .right { text-align: right; margin-left: auto; }
 
 /* Counting */
