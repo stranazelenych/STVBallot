@@ -719,6 +719,10 @@ function tabs() {
 // Chair screens get the members' panel beside them.
 const withPanel = html => S.mode == 'server' ? `<div class="layout">${membersPanel()}<div class="content">${html}</div></div>` : tabs() + html;
 
+const STATUS = {searching: 'Hledám volbu…', connected: 'Volba nalezena, čekám na předsedu komise, až spustí volbu.',
+                not_found: 'Volba zatím nebyla nalezena, zkouším to znovu…', too_many: 'Příliš mnoho pokusů, chvíli počkám…',
+                reconnecting: 'Spojení se přerušilo, připojuji se znovu…'};
+
 const views = {
     start() {
         const v = load(VOTE_KEY), m = load(MEMBER_KEY), noName = S.name ? '' : 'disabled';
@@ -747,8 +751,6 @@ const views = {
     },
 
     connect() {
-        const texts = {searching: 'Hledám volbu…', connected: 'Volba nalezena, čekám na předsedu komise, až spustí volbu.',
-                       not_found: 'Volba zatím nebyla nalezena, zkouším to znovu…', too_many: 'Příliš mnoho pokusů, chvíli počkám…'};
         return `<section class="card narrow">
             <h2>Připojení</h2>
             ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
@@ -756,7 +758,7 @@ const views = {
                 <select id="found" data-bind="joinCode"><option value="">Vyberte volbu…</option>${S.found.map(c =>
                     `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` : ''}
             <div class="buttons">${btn('joinSession', 'Připojit', '', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
-            <p class="status">${texts[S.status] || ''}</p>
+            <p class="status">${STATUS[S.status] || ''}</p>
         </section>`;
     },
 
@@ -859,7 +861,8 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
         const piles = typingPiles(), p = currentPile();
         if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
             <p class="muted">Předseda komise ještě volbu nezahájil.</p>
-            ${S.mode == 'client' ? field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
+            ${S.mode == 'client' ? `<p>Kód volby: <b>${esc(S.joinCode)}</b></p>
+                ${S.status && S.status != 'connected' ? `<p class="status">${STATUS[S.status]}</p>` : ''}` + field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
                 `<div class="buttons">${btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary')} ${btn('leave', 'Odejít z volby', '', 'secondary')}</div>` : ''}</section>`;
         const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;

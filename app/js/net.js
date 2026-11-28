@@ -89,6 +89,8 @@ var net = (function() {
             if (es.readyState == EventSource.CLOSED) { // the server forgot the election, wait for the chair
                 member_es = member_id = null;
                 setTimeout(function() { join(data); }, 5000);
+            } else {
+                on.status('reconnecting');
             }
         };
     }
