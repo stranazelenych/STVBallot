@@ -823,7 +823,7 @@ Mimo volby kandidátní listiny se používá na společnou volbu místopředsed
                         ${s.shuffled ? '<p class="note plain">Kandidáti již byli zamícháni.</p>' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
                     <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.\n\nZahájení volby lze vrátit a neztratíte nastavení, ale ztratí se všechny doposud zadané lístky. Pokud se někdo v průběhu volby odpojí, může se zase připojit pod stejným jménem, ale musí tam být v okamžiku, kdy je volba zahájena.') + '</span>'}
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
-                        ${S.mode == 'server' ? `<p class="note${S.clients.length >= 2 ? ' plain' : ''}">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>` : ''}</div>
+                        ${S.mode == 'server' && S.clients.length >= 2 ? `<p class="note plain">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>` : ''}</div>
                 </div>
             </section>
         </div>`;
