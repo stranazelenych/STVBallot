@@ -341,7 +341,12 @@ net.on.client = msg => {
     const client = S.clients.find(c => c.sid == msg.sid);
     switch (msg.command) {
     case 'hand_shake': {
-        const orig = S.clients.find(c => c.name == msg.name), fresh = {sid: msg.sid, name: msg.name};
+        const fresh = {sid: msg.sid, name: msg.name}, renamed = S.clients.find(c => c.sid == msg.sid);
+        if (renamed) {
+            renamed.name = msg.name;
+            break;
+        }
+        const orig = S.clients.find(c => c.name == msg.name);
         if (!orig) {
             S.clients.push(fresh);
         } else { // the same member again, e.g. after reloading the page
@@ -466,6 +471,11 @@ const actions = {
             localStorage.removeItem(MEMBER_KEY);
     },
     joinSession: joinSession,
+    rename() {
+        localStorage.setItem(NAME_KEY, S.name);
+        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
+        net.toServer({command: 'hand_shake', name: S.name});
+    },
     copyLink() {
         navigator.clipboard.writeText(S.room.link).then(() => {
             S.linkCopied = true;
@@ -785,7 +795,9 @@ const views = {
     typing() {
         const piles = typingPiles(), p = currentPile();
         if (S.phase != 2 || !p) return tabs() + `<section class="card narrow waiting"><h2>Čekám na zadání</h2>
-            <p class="muted">Předseda komise ještě volbu nezahájil.</p></section>`;
+            <p class="muted">Předseda komise ještě volbu nezahájil.</p>
+            ${S.mode == 'client' ? field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
+                btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary') : ''}</section>`;
         const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
         const row = (label, tip, cells) => `<tr><th title="${tip}">${label}</th>${cells}</tr>`;
         return tabs() + `<div class="headline"><h2>${esc(voteTitle())}</h2>
