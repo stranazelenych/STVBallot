@@ -18,7 +18,7 @@ spuštěné volby v seznamu *Nalezené volby*, takže kód nemusíte opisovat. T
 Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit volbu*, měl by se aktivovat vyplňovací formulář.
 
 Před zahájením volby lze změnit jméno tlačítkem *Změnit jméno* nebo z volby
-odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči), aplikace se nejdřív zeptá. Během
+odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči), aplikace se nejdřív zeptá. Úvodní obrazovka pak nabídne se do volby vrátit, i pod jiným jménem; vraťte se ale dřív, než předseda zahájí sčítání. Během
 sčítání tlačítko Zpět v prohlížeči nic nedělá.
 
 ### Ovládací prvky kolem vyplňování
