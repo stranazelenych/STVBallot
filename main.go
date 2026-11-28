@@ -40,8 +40,9 @@ type room struct {
 	key       string // the chair's secret
 	chair     chan []byte
 	members   map[string]chan []byte
-	chairs    int       // open chair streams
-	idleSince time.Time // since when chairs == 0
+	chairs    int           // open chair streams
+	kick      chan struct{} // closes the current chair stream for a newer one
+	idleSince time.Time     // since when chairs == 0
 	done      chan struct{}
 }
 
@@ -171,6 +172,15 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := r.URL.Query().Get("key")
+	// Taking an election back yields to a chair connected in another tab:
+	// locally to any election, as starting one ends the others.
+	for c, o := range h.rooms {
+		same := c == code && subtle.ConstantTimeCompare([]byte(key), []byte(o.key)) == 1
+		if key != "" && o.chairs > 0 && (same || !h.hosted) {
+			http.Error(w, "volbu řídí jiná záložka", http.StatusLocked)
+			return
+		}
+	}
 	if rm := h.rooms[code]; rm != nil && key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(rm.key)) == 1 {
 		h.roomJSON(w, r, code, rm)
 		return
@@ -286,6 +296,7 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var ch chan []byte
+	var kick chan struct{}
 	id := ""
 	h.mu.Lock()
 	if k := q.Get("key"); k != "" {
@@ -296,10 +307,19 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 		}
 		ch = rm.chair
 		rm.chairs++
+		// One chair at a time, or two tabs would split the members' messages.
+		if rm.kick != nil {
+			close(rm.kick)
+		}
+		kick = make(chan struct{})
+		rm.kick = kick
 		defer func() {
 			h.mu.Lock()
 			if rm.chairs--; rm.chairs == 0 {
 				rm.idleSince = time.Now()
+			}
+			if rm.kick == kick {
+				rm.kick = nil
 			}
 			h.mu.Unlock()
 		}()
@@ -332,6 +352,10 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "data: %s\n\n", msg)
 		case <-ping.C:
 			fmt.Fprint(w, ": ping\n\n")
+		case <-kick:
+			fmt.Fprint(w, "event: replaced\ndata: 1\n\n")
+			w.(http.Flusher).Flush()
+			return
 		case <-rm.done:
 			return
 		case <-r.Context().Done():

@@ -349,6 +349,13 @@ net.on.roomError = async status => {
     go('start');
 };
 
+// Another tab chairs this or, locally, another election: stop here, also saving.
+net.on.replaced = async () => {
+    Object.assign(S, {mode: null, phase: 0, room: null, clients: []});
+    go('start');
+    await confirmDialog('Tuto volbu, nebo jinou na tomto počítači, teď řídí jiná záložka nebo okno prohlížeče. Pokud ji chcete řídit zde, zavřete je a na úvodní obrazovce zvolte „Pokračovat v rozdělané volbě“.', 'Rozumím', '');
+};
+
 net.on.client = msg => {
     const client = S.clients.find(c => c.sid == msg.sid);
     switch (msg.command) {

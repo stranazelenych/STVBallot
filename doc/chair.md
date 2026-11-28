@@ -15,6 +15,8 @@ Rozpracovaná volba se ukládá v prohlížeči předsedy. Pokud předseda okno
 omylem zavře, otevře aplikaci znovu ve stejném prohlížeči a na úvodní obrazovce
 zvolí *Pokračovat v rozdělané volbě*; členové komise zůstávají připojeni.
 Po výpadku serveru se předseda i členové připojí znovu sami.
+Volbu řídí vždy jen jedna záložka; pokud je otevřená v jiné záložce nebo okně,
+nejdřív ji tam zavřete.
 
 ### Nastavení volby
 

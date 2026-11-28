@@ -17,10 +17,12 @@ var net = (function() {
     }
 
     // Starts the election, or with data.key takes it back after the page or
-    // the server was restarted. Reconnects whenever the server forgets it.
+    // the server was restarted, unless another tab chairs it. Reconnects
+    // whenever the server forgets it.
     function start(data) {
         var q = 'code=' + encodeURIComponent(data.code || '') + (data.key ? '&key=' + data.key : '');
         fetch('/room?' + q, {method: 'POST'}).then(function(r) {
+            if (r.status == 423) return on.replaced();
             if (!r.ok) return on.roomError(r.status);
             return r.json().then(function(room) {
                 room_q = 'room=' + encodeURIComponent(room.code) + '&key=' + room.key;
@@ -31,6 +33,10 @@ var net = (function() {
                     m.msg.sid = m.sid;
                     on.client(m.msg);
                 };
+                es.addEventListener('replaced', function() {
+                    stop();
+                    on.replaced();
+                });
                 es.onerror = function() {
                     if (es.readyState == EventSource.CLOSED && es == chair_es)
                         setTimeout(function() { start(room); }, 3000);
