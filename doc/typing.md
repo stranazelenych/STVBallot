@@ -4,7 +4,7 @@
 
 Člen komise se připojí jedním z těchto způsobů:
 
-1. Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne *Připojit se jako člen komise*.
+1. Otevře v prohlížeči odkaz od předsedy, vyplní své jméno a stiskne *Připojit*.
 1. Otevře aplikaci (na serveru její adresu), vyplní jméno, stiskne *Člen komise* a zadá kód volby od předsedy.
 1. V místní síti si spustí program `stvballot`, vyplní jméno, stiskne *Člen komise* a zadá kód volby. Program sám najde počítač předsedy.
 

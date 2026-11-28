@@ -32,7 +32,6 @@ const S = {
     phase: 0,         // 1 setup, 2 counting, 3 closed
     name: params.get('name') || localStorage.getItem(NAME_KEY) || '',
     joinCode: params.get('join') || '',
-    linkCode: params.get('join'), // opened the members' link
     canChair: false,
     status: null,     // of a member's connection
     found: [],        // elections running on the local network, null if hosted
@@ -449,7 +448,7 @@ net.on.server = msg => {
     case 'disconnect':
         net.stop();
         localStorage.removeItem(MEMBER_KEY);
-        S.linkCode = S.joinCode = '';
+        S.joinCode = '';
         go('start');
         return;
     }
@@ -467,21 +466,21 @@ function findElections() {
 setInterval(() => { if (S.screen == 'connect') findElections(); }, 5000);
 
 function joinSession() {
-    if (!S.joinCode) return;
+    if (!S.joinCode || !S.name) return;
     localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
     net.join({code: S.joinCode, name: S.name});
 }
 
 /* Actions, found by data-action */
 
-function start(mode) {
+function start(mode, join = true) {
     if (mode != 'client') localStorage.removeItem(VOTE_KEY);
     localStorage.setItem(NAME_KEY, S.name);
     Object.assign(S, {mode: mode, phase: 1});
     if (mode == 'client') {
         go('connect');
         findElections();
-        joinSession();
+        if (join) joinSession();
     } else {
         if (mode == 'server') net.start({code: ''});
         go('setup');
@@ -498,7 +497,6 @@ function chooseFile(accept, then) {
 
 const actions = {
     start: d => start(d.mode),
-    joinLink: () => { S.joinCode = S.linkCode; start('client'); },
     rejoin: () => { S.joinCode = load(MEMBER_KEY).code; start('client'); },
     restore: restoreVote,
     async deleteSaved() {
@@ -560,7 +558,7 @@ const actions = {
     async leave() {
         if (S.screen != 'connect' && !await confirmDialog('Opravdu odejít z této volby? Můžete se znovu vrátit, ale udělejte to předtím, než předseda zahájí sčítání hlasů.', 'Odejít', 'Zůstat')) return;
         net.stop();
-        Object.assign(S, {mode: null, phase: 0, status: null, linkCode: '', joinCode: ''});
+        Object.assign(S, {mode: null, phase: 0, status: null, joinCode: ''});
         go('start');
         return true;
     },
@@ -753,8 +751,6 @@ const views = {
             <h1>Sčítání hlasů</h1>
             <p class="muted">Volba jedním přenosným hlasem podle volebního řádu Strany zelených.</p>
             ${field('name', 'Zadejte své jméno', 'Pod tímto jménem vás uvidí předseda komise.', 'autocomplete="name"')}
-            ${S.linkCode ? `<p>Kód volby: <b>${esc(S.linkCode)}</b></p>
-                ${btn('joinLink', 'Připojit se jako člen komise', noName, 'primary wide')}` : `
             <div class="choices">
                 ${choice('client', 'Člen komise', 'Zadáváte hlasovací lístky.',
                     'Slouží k zadávání lístků pro řadové členy komise. Připojíte se k volbě, kterou založí předseda komise nebo někdo, koho tím pověřil.')}
@@ -767,18 +763,19 @@ const views = {
                     : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: esc(v.setup.voteNo), date: formatTime(v.time)}), '', 'primary')}
                 ${btn('deleteSaved', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}
             ${m ? `<div class="saved">${btn('rejoin', fill('Pokračovat ve volbě {code} jako člen komise „{name}“', {code: esc(m.code), name: esc(S.name)}), noName, 'primary')}
-                ${btn('deleteMember', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}`}
+                ${btn('deleteMember', 'Smazat tuto volbu', '', 'secondary')}</div>` : ''}
         </section>`;
     },
 
     connect() {
         return `<section class="card narrow">
             <h2>Připojení</h2>
+            ${field('name', 'Vaše jméno', 'Pod tímto jménem vás uvidí předseda komise.', 'autocomplete="name"')}
             ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
             ${S.found?.length ? `<div class="field"><span><label for="found">Nalezené volby</label>${tip('Volby spuštěné v místní síti. Výběrem vyplníte kód volby.')}</span>
                 <select id="found" data-bind="joinCode"><option value="">Vyberte volbu…</option>${S.found.map(c =>
                     `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` : ''}
-            <div class="buttons">${btn('joinSession', 'Připojit', '', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
+            <div class="buttons">${btn('joinSession', 'Připojit', S.name && S.joinCode ? '' : 'disabled', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
             <p class="status">${STATUS[S.status] || ''}</p>
         </section>`;
     },
@@ -937,8 +934,5 @@ if (member && !params.get('name')) {
     if (params.get('join') && normCode(params.get('join')) == normCode(member.code)) params.set('name', member.name);
 }
 render();
-if (params.get('join') && params.get('name')) {
-    S.name = params.get('name');
-    S.joinCode = params.get('join');
-    start('client');
-}
+// The members' link: join at once if the name is known, else ask for it.
+if (params.get('join')) start('client', !!params.get('name'));
