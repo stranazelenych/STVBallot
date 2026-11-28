@@ -10,12 +10,15 @@
 
 Na diakritice, velkých písmenech, mezerách ani pomlčkách v kódu nezáleží. Pokud předseda volbu ještě
 nezahájil, objeví se *Volba zatím nebyla nalezena, zkouším to znovu…*
-a aplikace se připojí, jakmile to půjde.
+a aplikace se připojí, jakmile to půjde. Bez serveru, tj. v místní síti, nabídne aplikace
+spuštěné volby v seznamu *Nalezené volby*, takže kód nemusíte opisovat. Tlačítkem
+*Zpět na úvodní obrazovku* (nebo tlačítkem Zpět v prohlížeči) se vrátíte na
+úvodní obrazovku, která pak nabídne pokračovat v této volbě.
 
 Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit volbu*, měl by se aktivovat vyplňovací formulář.
 
 Před zahájením volby lze změnit jméno tlačítkem *Změnit jméno* nebo z volby
-odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči). Během
+odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči), aplikace se nejdřív zeptá. Během
 sčítání tlačítko Zpět v prohlížeči nic nedělá.
 
 ### Ovládací prvky kolem vyplňování

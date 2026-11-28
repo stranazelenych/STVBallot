@@ -35,6 +35,7 @@ const S = {
     linkCode: params.get('join'), // opened the members' link
     canChair: false,
     status: null,     // of a member's connection
+    found: [],        // elections running on the local network, null if hosted
     room: null,       // the chair's election: code, key, link, port
     linkCopied: false,
     clients: [],      // members: sid, name
@@ -434,6 +435,16 @@ net.on.server = msg => {
     render();
 };
 
+function findElections() {
+    if (S.found === null) return;
+    fetch('codes?scan').then(r => r.ok ? r.json() : null).then(found => {
+        if (JSON.stringify(found) == JSON.stringify(S.found)) return;
+        S.found = found;
+        if (S.screen == 'connect') render();
+    });
+}
+setInterval(() => { if (S.screen == 'connect') findElections(); }, 5000);
+
 function joinSession() {
     if (!S.joinCode) return;
     localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
@@ -448,6 +459,7 @@ function start(mode) {
     Object.assign(S, {mode: mode, phase: 1});
     if (mode == 'client') {
         go('connect');
+        findElections();
         joinSession();
     } else {
         if (mode == 'server') net.start({code: ''});
@@ -523,10 +535,12 @@ const actions = {
         go('start');
         return true;
     },
+    // Before the chair accepts the member, the start screen offers to come back.
     async leave() {
-        if (!await confirmDialog('Opravdu odejít z této volby? Vrátit se můžete znovu zadáním jejího kódu.', 'Odejít', 'Zůstat')) return;
+        const waiting = S.screen != 'connect';
+        if (waiting && !await confirmDialog('Opravdu odejít z této volby? Vrátit se můžete znovu zadáním jejího kódu.', 'Odejít', 'Zůstat')) return;
         net.stop();
-        localStorage.removeItem(MEMBER_KEY);
+        if (waiting) localStorage.removeItem(MEMBER_KEY);
         Object.assign(S, {mode: null, phase: 0, status: null, linkCode: '', joinCode: ''});
         go('start');
         return true;
@@ -739,6 +753,9 @@ const views = {
         return `<section class="card narrow">
             <h2>Připojení</h2>
             ${field('joinCode', 'Kód volby', 'Kód vám sdělí předseda komise.', 'autocapitalize="none"')}
+            ${S.found?.length ? `<div class="field"><span><label for="found">Nalezené volby</label>${tip('Volby spuštěné v místní síti. Výběrem vyplníte kód volby.')}</span>
+                <select id="found" data-bind="joinCode"><option value="">Vyberte volbu…</option>${S.found.map(c =>
+                    `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` : ''}
             <div class="buttons">${btn('joinSession', 'Připojit', '', 'primary')} ${btn('leave', 'Zpět na úvodní obrazovku', '', 'secondary')}</div>
             <p class="status">${texts[S.status] || ''}</p>
         </section>`;

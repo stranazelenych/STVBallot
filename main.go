@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -209,8 +210,55 @@ func (h *hub) exists(w http.ResponseWriter, r *http.Request) {
 // find looks for the election on the local network: GET /find?code=.
 func (h *hub) find(w http.ResponseWriter, r *http.Request) {
 	code := r.URL.Query().Get("code")
-	client := http.Client{Timeout: time.Second}
 	found := make(chan string, 1)
+	go func() {
+		h.scan("/room?code="+url.QueryEscape(code), func(base string, resp *http.Response) {
+			if resp.StatusCode == http.StatusOK {
+				select {
+				case found <- base:
+				default:
+				}
+			}
+		})
+		close(found)
+	}()
+	base, ok := <-found
+	if !ok {
+		http.Error(w, "nenalezeno", http.StatusNotFound)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]string{"url": base + "/?join=" + url.QueryEscape(code)})
+}
+
+// codes lists the elections here whose chair is connected: GET /codes.
+// With ?scan, from this computer only, also those on the local network.
+func (h *hub) codes(w http.ResponseWriter, r *http.Request) {
+	codes := []string{}
+	h.mu.Lock()
+	for c, rm := range h.rooms {
+		if rm.chairs > 0 {
+			codes = append(codes, c)
+		}
+	}
+	h.mu.Unlock()
+	if isLocal(r) && r.URL.Query().Has("scan") {
+		var mu sync.Mutex
+		h.scan("/codes", func(base string, resp *http.Response) {
+			var cs []string
+			if json.NewDecoder(resp.Body).Decode(&cs) == nil {
+				mu.Lock()
+				codes = append(codes, cs...)
+				mu.Unlock()
+			}
+		})
+	}
+	slices.Sort(codes)
+	json.NewEncoder(w).Encode(slices.Compact(codes))
+}
+
+// scan asks every address on the local networks for path, in parallel.
+func (h *hub) scan(path string, f func(base string, resp *http.Response)) {
+	client := http.Client{Timeout: time.Second}
 	var wg sync.WaitGroup
 	for _, n := range lanNets() {
 		ip := n.IP.To4()
@@ -219,26 +267,14 @@ func (h *hub) find(w http.ResponseWriter, r *http.Request) {
 			go func() {
 				defer wg.Done()
 				base := fmt.Sprintf("http://%d.%d.%d.%d:%d", ip[0], ip[1], ip[2], i, h.port)
-				resp, err := client.Get(base + "/room?code=" + url.QueryEscape(code))
-				if err == nil {
+				if resp, err := client.Get(base + path); err == nil {
+					f(base, resp)
 					resp.Body.Close()
-					if resp.StatusCode == http.StatusOK {
-						select {
-						case found <- base:
-						default:
-						}
-					}
 				}
 			}()
 		}
 	}
-	go func() { wg.Wait(); close(found) }()
-	base, ok := <-found
-	if !ok {
-		http.Error(w, "nenalezeno", http.StatusNotFound)
-		return
-	}
-	json.NewEncoder(w).Encode(map[string]string{"url": base + "/?join=" + url.QueryEscape(code)})
+	wg.Wait()
 }
 
 // events streams messages to the chair (?key=) or to a member, whose first
@@ -403,6 +439,7 @@ func main() {
 	mux.HandleFunc("GET /events", h.events)
 	mux.HandleFunc("POST /send", h.send)
 	if !*hosted {
+		mux.HandleFunc("GET /codes", h.codes)
 		mux.HandleFunc("GET /find", func(w http.ResponseWriter, r *http.Request) {
 			if isLocal(r) {
 				h.find(w, r)
