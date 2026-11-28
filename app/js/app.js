@@ -53,14 +53,21 @@ const positionsFor = om => om > 0 ? new Array(om + 1).fill(true) : [];
 const ORDINALS = ['První', 'Druhá', 'Třetí', 'Čtvrtá', 'Pátá', 'Šestá', 'Sedmá', 'Osmá', 'Devátá'];
 const positionTitle = (i, om) => i == om ? 'Ostatní, rovnocenné mandáty' : (i < 9 ? ORDINALS[i] : (i + 1) + '.') + ' pozice';
 
+// Removed candidates and unticked positions come back when the counts grow again,
+// also after passing through an empty field while typing.
 function setCandidateCount() {
-    const c = S.setup.candidates, n = Math.min(parseInt(S.setup.candidateCount) || 0, 200);
-    while (c.length < n) c.push({name: c.length < 26 ? String.fromCharCode(65 + c.length) : String(c.length + 1), gender: '', positions: positionsFor(ordered())});
-    c.length = n;
+    const c = S.setup.candidates, spare = S.setup.spare ||= [], n = Math.min(parseInt(S.setup.candidateCount) || 0, 200);
+    spare.unshift(...c.splice(n));
+    while (c.length < n) c.push(spare.shift() || {name: c.length < 26 ? String.fromCharCode(65 + c.length) : String(c.length + 1), gender: '', positions: []});
+    setOrdered();
 }
 
 function setOrdered() {
-    for (const c of S.setup.candidates) c.positions = positionsFor(ordered());
+    const om = ordered();
+    for (const c of S.setup.candidates) {
+        if (c.positions.length) Object.assign(c.kept ||= [], c.positions.slice(0, -1)), c.other = c.positions.at(-1);
+        c.positions = om > 0 ? Array.from({length: om}, (_, i) => c.kept?.[i] ?? true).concat(c.other ?? true) : [];
+    }
 }
 
 // A new row appears when the last one is filled; 0 is a valid maximum.
