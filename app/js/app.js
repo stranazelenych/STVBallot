@@ -631,7 +631,10 @@ function render() {
     // Keep the focus and caret on the same field across re-rendering.
     const a = document.activeElement, key = a && a.dataset && a.dataset.key;
     const sel = key && a.setSelectionRange && a.type == 'text' ? [a.selectionStart, a.selectionEnd] : null;
+    const open = document.querySelector('#app :popover-open');
+    tips = 0;
     document.getElementById('app').innerHTML = views[S.screen]();
+    if (open) document.getElementById(open.id)?.showPopover({source: document.querySelector(`[popovertarget="${open.id}"]`)});
     document.getElementById('topinfo').textContent = S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '';
     if (key) {
         const n = document.querySelector(`[data-key="${key}"]`);
@@ -644,9 +647,12 @@ function render() {
 
 const btn = (action, text, attrs = '', cls = '') =>
     `<button class="btn ${cls}" data-action="${action}" ${attrs}>${text}</button>`;
-const field = (path, label, tip, attrs = '') =>
-    `<label class="field" title="${esc(tip)}"><span>${label}</span><input type="text" data-bind="${path}" data-key="${path}"
-     value="${esc(path.split('.').reduce((o, k) => o[k], S))}" ${attrs}></label>`;
+// A "?" that shows the text in a popup; works on phones too, unlike title.
+let tips = 0;
+const tip = text => `<button type="button" class="tip" popovertarget="tip${++tips}" aria-label="Nápověda">?</button><div popover id="tip${tips}" class="tipbox">${text}</div>`;
+const field = (path, label, help, attrs = '') =>
+    `<div class="field"><span><label for="${path}">${label}</label>${tip(esc(help))}</span><input type="text" id="${path}" data-bind="${path}" data-key="${path}"
+     value="${esc(path.split('.').reduce((o, k) => o[k], S))}" ${attrs}></div>`;
 
 function membersPanel() {
     const r = S.room;
@@ -716,7 +722,7 @@ const views = {
             const box = k => `<input type="text" inputmode="numeric" class="tiny" data-bind="setup.gconstraints.${i}.${k}" data-key="setup.gconstraints.${i}.${k}" value="${esc(c[k])}">`;
             return `<p class="constraint">Na ${box('from')}. až ${box('to')}. pozici je nejvyšší možný počet mužů ${box('mmax')} a žen ${box('fmax')}.</p>`;
         }).join('');
-        const head = `<div class="crow head"><h3 title="Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.">Seznam kandidátů</h3>
+        const head = `<div class="crow head"><h3>Seznam kandidátů ${tip('Jména kandidátů v pořadí na lístku a jejich pohlaví (jen pokud platí omezení podle pohlaví). Zaškrtávátka určují, na které pozice s pořadím kandidát kandiduje; poslední znamená ostatní, rovnocenné mandáty.')}</h3>
             <span class="pos">${om && s.candidates[0] ? s.candidates[0].positions.map((x, i) =>
             `<span title="${positionTitle(i, om)}">${i < om ? i + 1 : 'ost.'}</span>`).join('') : ''}</span></div>`;
         return (S.mode == 'server' ? '' : tabs()) + `<h2>Parametry volby</h2>
@@ -729,9 +735,13 @@ const views = {
                 ${num('setup.m_max', 'Mužů maximálně', 'Nejvýše tolik mužů smí být zvoleno celkem. Prázdné = bez omezení. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.f_max', 'Žen maximálně', 'Nejvýše tolik žen smí být zvoleno celkem. Obvykle zůstává prázdné, uplatní se jen při volbě kandidátních listin. Vyžaduje vyplněné pohlaví všech kandidátů.')}
                 ${num('setup.orderedCount', 'Pozic s pořadím', 'U kolika prvních mandátů záleží na pořadí; zbylé mandáty jsou rovnocenné. Prázdné = na pořadí nezáleží. U kandidátů se pak dá zaškrtnout, na které pozice kandidují.\n\nToto se používá typicky pro volby do PSZ, kdy záleží na pozici prvních dvou, kteří se stanou místopředsedy. Pak se použije hodnota 2.\n\nPokud volíte kandidátní listinu, zadejte zde číslo rovné počtu volených mandátů.')}
-                <div class="constraints" title="Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.&#10;&#10;Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).&#10;&#10;Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.">
-                    <h3>Omezení pohlaví</h3>${cons}</div>
-                ${S.mode == 'standalone' ? btn('importVote', 'Načíst volbu ze souboru JSON', 'title="Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat."', 'secondary') : ''}
+                <div class="constraints">
+                    <h3>Omezení pohlaví ${tip(`Zde nastavte omezení pohlaví dle čl. 10 stanov. Po vyplnění řádku se objeví nový. Rozmezí určená jednotlivými řádky se mohou překrývat a platí všechna zároveň. První dvě políčka určují rozmezí pozic, druhá dvě nejvyšší počet mužů a žen na nich.
+
+Když dané pohlaví může obsadit všechny pozice v daném rozmezí, zadejte pro něj hodnotu rovnou počtu pozic v daném rozmezí (pokud na prvních dvou místech mohou být dvě ženy, maximální počet žen je 2).
+
+Například pro kandidátní listinu o 9 lidech podle odst. 4 čl. 10 stanov zadáte „1, 2, 1, 2“, „1, 5, 3, 5“ a „1, 9, 6, 6“. Omezení platí jen pro pozice s pořadím.`)}</h3>${cons}</div>
+                ${S.mode == 'standalone' ? '<span class="nobr">' + btn('importVote', 'Načíst volbu ze souboru JSON', '', 'secondary') + tip('Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů programu), aby se dala znovu spočítat.') + '</span>' : ''}
             </section></div>
             <section class="card">
                 <div class="candidates">${head}${s.candidates.map((c, i) => `<div class="crow">
@@ -743,9 +753,9 @@ const views = {
                 </div>`).join('') || '<p class="muted">Nejdřív vyplňte počet kandidátů.</p>'}</div>
                 ${om && s.candidates.length ? '<p class="poshint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>' : ''}
                 <div class="split">
-                    <div>${btn('shuffle', 'Zamíchat kandidáty', `title="Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje." ${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary')}
+                    <div>${'<span class="nobr">' + btn('shuffle', 'Zamíchat kandidáty', `${s.shuffled || !s.candidates.length ? 'disabled' : ''}`, 'secondary') + tip('Jednou náhodně zamíchá pořadí kandidátů, pokud ho komise nevylosovala předem. Pořadí určuje pořadí na lístku a při rovnosti hlasů rozhoduje.') + '</span>'}
                         ${s.shuffled ? '' : '<p class="note">Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka. Kandidáti musí být zamícháni.</p>'}</div>
-                    <div class="right">${btn('launch', 'Zahájit volbu', `title="Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání." ${problem ? 'disabled' : ''}`, 'primary')}
+                    <div class="right">${'<span class="nobr">' + btn('launch', 'Zahájit volbu', `${problem ? 'disabled' : ''}`, 'primary') + tip('Rozdělí hromádky lístků mezi připojené členy komise a zahájí sčítání.') + '</span>'}
                         ${problem ? `<p class="note">${esc(problem)}</p>` : ''}
                         ${S.mode == 'server' ? '<p class="note">Nezahajujte volbu, dokud se nepřipojili všichni členové komise!</p>' : ''}</div>
                 </div>
@@ -759,7 +769,7 @@ const views = {
         const bar = p => {
             const n = progress(p);
             return `<div class="bar ${p.closed ? 'closed' : ''}" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
-                <i style="width: ${Math.min(100, Math.round(n / share * 100))}%"></i><span>${n}</span></div>`;
+                <i style="--p: ${Math.min(100, Math.round(n / share * 100))}%"></i><span>${n}</span></div>`;
         };
         return withPanel(`<div class="headline"><h2>Průběh volby</h2>
             <div class="print">${btn('printBallots', 'Tisk hlasovacích lístků', '', S.ballots_printed ? 'secondary' : 'primary')}
@@ -774,9 +784,9 @@ const views = {
             </table>
         </section>
         <div class="actions">
-            ${btn('cancelVote', 'Zpět k nastavení volby', 'title="Zahodí sčítání a vrátí vás k nastavení volby, např. aby se mohl připojit další člen komise."', 'secondary')}
+            ${'<span class="nobr">' + btn('cancelVote', 'Zpět k nastavení volby', '', 'secondary') + tip('Zahodí sčítání a vrátí vás k nastavení volby, např. aby se mohl připojit další člen komise.') + '</span>'}
             <div class="right">${canClose ? '' : '<p class="note">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>'}
-                ${btn('close', 'Uzavřít sčítání', `title="Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu otevřít." ${canClose ? '' : 'disabled'}`, 'primary')}</div>
+                ${'<span class="nobr">' + btn('close', 'Uzavřít sčítání', `${canClose ? '' : 'disabled'}`, 'primary') + tip('Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu otevřít.') + '</span>'}</div>
         </div>`);
     },
 
@@ -787,7 +797,7 @@ const views = {
             <ol class="mandates">${S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join('')}</ol>
         </section>
         <section class="card exports">
-            <div>${btn('exportProtocol', 'Export protokolu do PDF', 'title="Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb."', 'primary')}<p class="note">Tento soubor se připojí k zápisu.</p></div>
+            <div>${'<span class="nobr">' + btn('exportProtocol', 'Export protokolu do PDF', '', 'primary') + tip('Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.') + '</span>'}<p class="note">Tento soubor se připojí k zápisu.</p></div>
             <div>${btn('exportCase', 'Export do JSONu', '', 'primary')}<p class="note">Tento soubor se připojí k zápisu.</p></div>
             <div>${btn('exportOstv', 'Export do OpenSTV', '', 'secondary')}</div>
         </section>
@@ -802,14 +812,14 @@ const views = {
             ${S.mode == 'client' ? field('name', 'Vaše jméno', 'Pod tímto jménem vás vidí předseda komise.', 'autocomplete="name"') +
                 btn('rename', 'Změnit jméno', S.name ? '' : 'disabled', 'secondary') : ''}</section>`;
         const closed = p.closed ? 'disabled' : '', cands = S.setup.candidates;
-        const row = (label, tip, cells) => `<tr><th title="${tip}">${label}</th>${cells}</tr>`;
+        const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         return tabs() + `<div class="headline"><h2>${esc(voteTitle())}</h2>
             <div class="toolbar"><select data-pile data-key="pile" aria-label="Hromádka">${piles.map((q, i) =>
                 `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(desc(q))}</option>`).join('')}</select>
             ${btn('clearPile', 'Začít znovu', closed, 'secondary')}</div></div>
         ${p.closed ? '<p class="banner">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>' : ''}
         <div class="typing-wrap"><table class="typing">
-            ${row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně', p.ballots.map((b, i) => {
+            ${row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
                 return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
             }).join(''))}
@@ -826,7 +836,7 @@ const views = {
         </table></div>
         <div class="actions">
             ${btn('importPile', 'Importuj data', `title="Importuj data ze souboru" ${closed}`, 'secondary')}
-            <div class="right">${btn('exportPile', 'Export protokolu', `title="Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali." ${p.closed ? '' : 'disabled'}`, 'secondary')}
+            <div class="right">${'<span class="nobr">' + btn('exportPile', 'Export protokolu', `${p.closed ? '' : 'disabled'}`, 'secondary') + tip('Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho, co jste zadali.') + '</span>'}
             ${btn('done', 'Uzavřít tuto hromádku (znovu ji otevřít může jen předseda komise)', closed, 'primary')}</div>
         </div>`;
     },

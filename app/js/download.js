@@ -46,7 +46,7 @@ var mHandler = function(e) {
     extension = config.extension;
     document.getElementById("content").innerHTML = config.header + content + config.footer;
     if (config.pdf) { // saved through the print dialog
-        document.getElementById("save").style.display = "none";
+        document.getElementById("save").hidden = true;
         document.getElementById("hint").textContent = config.pdf;
     }
     if (config.print) {
