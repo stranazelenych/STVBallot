@@ -249,9 +249,20 @@ function printBallots(setup, title) {
 
 /* Persistence of the chair's or simple-mode election */
 
+// Held by the tab running the election, so that others do not delete it.
+let unlock = null;
+function holdLock(on) {
+    if (on && !unlock) {
+        unlock = () => {};
+        navigator.locks?.request('vote', () => new Promise(r => unlock = r));
+    }
+    if (!on && unlock) { unlock(); unlock = null; }
+}
+
 let lastSaved = null;
 function saveVote() {
-    if ((S.mode != 'server' && S.mode != 'standalone') || !S.phase) return;
+    holdLock((S.mode == 'server' || S.mode == 'standalone') && S.phase);
+    if (!unlock) return;
     const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
         clients: S.clients, setup: S.setup, groups: S.groups, report: S.report, mandates: S.mandates,
         ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
@@ -515,6 +526,8 @@ const actions = {
     rejoin: () => { S.joinCode = load(MEMBER_KEY).code; start('client'); },
     restore: restoreVote,
     async deleteSaved() {
+        if ((await navigator.locks?.query())?.held.some(l => l.name == 'vote'))
+            return confirmDialog('Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Zavřete je, než budete moci tuto volbu smazat.', 'Rozumím', '');
         const v = load(VOTE_KEY);
         if (await confirmDialog(fill('Opravdu smazat rozdělanou volbu „{name}“ z {date}? Nedá se to vrátit.', {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat volbu'))
             localStorage.removeItem(VOTE_KEY);
