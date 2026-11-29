@@ -45,6 +45,9 @@
         <input type="text" id="start-name" required data-bind="name" autocomplete="name">
       </div>
 
+      <p class="note" data-if="notLocalhost">
+        Pokud na tomto počítači chcete volbu administrovat jako předseda komise, jděte na <a data-href="localhost" data-text="localhost"></a>.
+      </p>
       <div class="choices">
         <div class="choicerow">
           <button class="choice" data-action="start" data-mode="client" data-disabled="noName">

@@ -793,6 +793,7 @@ const when = {
     onTyping: () => S.screen == 'typing',
     noName: () => !S.name,
     canChair: () => S.canChair,
+    notLocalhost: () => S.notLocalhost,
     savedVote: () => load(VOTE_KEY),
     savedMember: () => load(MEMBER_KEY),
     found: () => S.found?.length,
@@ -835,6 +836,7 @@ const text = {
     launchProblem: () => launchProblem(),
     roomCode: () => S.room.code,
     roomLink: () => S.room.link,
+    localhost: () => `http://localhost:${location.port}/`,
     roomPort: () => S.room.port,
     copyLabel: () => S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz',
     topinfo: () => S.phase && S.mode != 'client' && S.screen != 'start' ? 'Označení volby: ' + S.setup.voteNo : '',
@@ -921,7 +923,7 @@ addEventListener('popstate', async () => {
     const out = S.screen != 'start' && S.phase == 1 && (S.mode == 'client' ? 'leave' : 'toStart');
     if (S.screen != 'start' && !(out && await actions[out]())) history.pushState('app', '');
 });
-fetch('chair').then(r => { S.canChair = r.ok; if (S.screen == 'start') render(); });
+fetch('chair').then(r => { S.canChair = r.ok; S.notLocalhost = r.status == 421; if (S.screen == 'start') render(); });
 const member = load(MEMBER_KEY);
 if (member && !params.get('name')) {
     S.name = member.name;

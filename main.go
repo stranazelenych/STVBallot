@@ -67,6 +67,18 @@ func isLocal(r *http.Request) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// isSelf: from this computer, through one of its network addresses.
+func isSelf(r *http.Request) bool {
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(net.ParseIP(host)) {
+			return true
+		}
+	}
+	return false
+}
+
 // clientIP trusts the proxy's headers when hosted: the server is then only
 // reachable through it.
 func (h *hub) clientIP(r *http.Request) string {
@@ -456,7 +468,9 @@ func main() {
 	mux.HandleFunc("POST /room", h.create)
 	mux.HandleFunc("GET /room", h.exists)
 	mux.HandleFunc("GET /chair", func(w http.ResponseWriter, r *http.Request) {
-		if !h.hosted && !isLocal(r) {
+		if !h.hosted && isSelf(r) && !isLocal(r) {
+			http.Error(w, "otevřete aplikaci přes localhost", http.StatusMisdirectedRequest)
+		} else if !h.hosted && !isLocal(r) {
 			http.Error(w, "předseda musí aplikaci spustit na počítači, kde běží program", http.StatusForbidden)
 		}
 	})
