@@ -323,8 +323,8 @@
                     nelíbí.</p>
                 </help-tip>
               </span>
-              <p class="note plain" data-if="shuffled">Kandidáti již byli zamícháni.</p>
-              <p class="note" data-if="!shuffled">
+              <p class="note" data-if="shuffled">Kandidáti již byli zamícháni.</p>
+              <p class="note warn" data-if="!shuffled">
                 Pokud jste pořadí kandidátů nelosovali fyzicky, udělejte to stiskem tlačítka.
                 Kandidáti musí být zamícháni.
               </p>
@@ -339,8 +339,8 @@
                     zahájena.</p>
                 </help-tip>
               </span>
-              <p class="note" data-if="launchProblem" data-text="launchProblem"></p>
-              <p class="note plain" data-if="startWarning">
+              <p class="note warn" data-if="launchProblem" data-text="launchProblem"></p>
+              <p class="note" data-if="startWarning">
                 Nezahajujte volbu, dokud se nepřipojili všichni členové komise!
               </p>
             </div>
@@ -358,7 +358,7 @@
           <div class="print">
             <button class="btn" data-action="printBallots"
                     data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button>
-            <p class="note">Otevře okno tisku s předvyplněnými hlasovacími lístky.</p>
+            <p class="note muted">Otevře okno tisku s předvyplněnými hlasovacími lístky.</p>
           </div>
         </div>
         <section class="card">
@@ -378,7 +378,7 @@
             </help-tip>
           </span>
           <div class="right">
-            <p class="note" data-if="!canClose">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>
+            <p class="note warn" data-if="!canClose">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>
             <span class="nobr">
               <button class="btn primary" data-action="close" data-disabled="!canClose">Uzavřít sčítání</button><help-tip>
                 Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde
@@ -404,14 +404,14 @@
             <span class="nobr">
               <button class="btn primary" data-action="exportProtocol">Export protokolu do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.</help-tip>
             </span>
-            <p class="note">
+            <p class="note muted">
               V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
               Tento soubor se připojí k zápisu.
             </p>
           </div>
           <div>
             <button class="btn primary" data-action="exportCase">Export do JSONu</button>
-            <p class="note">Tento soubor se připojí k zápisu.</p>
+            <p class="note muted">Tento soubor se připojí k zápisu.</p>
           </div>
           <div>
             <button class="btn secondary" data-action="exportOstv">Export do OpenSTV</button>

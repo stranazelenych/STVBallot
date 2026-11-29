@@ -845,8 +845,8 @@ const lists = {
         const share = Math.max(1, (parseInt(S.setup.ballotCount) || 1) / Math.max(1, S.groups.length));
         const bar = p => {
             const n = progress(p);
-            return `<div class="bar ${p.closed ? 'closed' : ''}" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
-                <i style="--p: ${Math.min(100, Math.round(n / share * 100))}%"></i><span>${n}</span></div>`;
+            return `<div class="bar" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
+                <progress class="${p.closed ? 'closed' : ''}" value="${Math.min(n, share)}" max="${share}"></progress>${n}</div>`;
         };
         return S.groups.map((g, i) => {
             const st = groupStatus(g);
