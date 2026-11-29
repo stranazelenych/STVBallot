@@ -241,6 +241,9 @@ table.progress td, table.progress th { padding: .5rem .6rem; border-bottom: 1px 
 .bar progress::-moz-progress-bar { background: var(--green); border-radius: 99px; }
 .bar progress.closed { opacity: .5; }
 table.progress td:last-child .btn { white-space: nowrap; }
+/* Under the repair buttons, no wider than their column */
+table.progress tfoot td { border: 0; }
+table.progress tfoot .note { width: 0; min-width: 100%; margin: 0; }
 .dot { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--gray); }
 .dot.partial { background: var(--yellow); }
 .dot.ok { background: var(--green); }
@@ -327,6 +330,7 @@ td.status.bad { background: var(--red-soft); color: var(--red); }
     background: transparent;
     color: var(--green);
 }
+.plus:disabled { opacity: .45; }
 .plus-minus { display: flex; gap: .3rem; max-width: 16rem; margin-left: auto; }
 .plus-minus .minus { flex: 0 0 2.4rem; font-size: 1.1rem; }
 td.off { opacity: .35; }
@@ -379,18 +383,18 @@ dialog .buttons { justify-content: flex-end; }
 .ballot { border: 0 dashed #000; }
 .ballot:nth-child(n+3) { border-top-width: 1px; }
 .ballot:nth-child(2n) { border-left-width: 1px; }
-/* Drawn, not a font's ✂, so that it sits exactly on the line */
-.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10' fill='none' stroke='black' stroke-width='1.2'%3E%3Ccircle cx='2.6' cy='2.4' r='1.8'/%3E%3Ccircle cx='2.6' cy='7.6' r='1.8'/%3E%3Cpath d='M4.2 3.3 15.5 8.6M4.2 6.7 15.5 1.4'/%3E%3C/svg%3E"); position: absolute; line-height: 0; }
+/* The font Firefox picks for ✂ on Linux, so that browsers agree where it sits */
+.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: "✂"; position: absolute; line-height: 1; font-family: "DejaVu Sans", sans-serif; }
 /* In the middle of the line */
-.ballot::before { top: -1px; left: 50%; translate: -50% -50%; }
-.ballot::after { left: -1px; top: 50%; translate: -50% -50%; rotate: 90deg; }
+.ballot::before { top: 0; left: 50%; translate: -50% -50%; }
+.ballot::after { left: -.5px; top: 50%; translate: -50% -50%; rotate: 90deg; }
 @media (orientation: landscape) {
     .ballot { flex-basis: 33.333%; }
     .ballot:nth-child(n) { border-width: 0; }
     .ballot:nth-child(n+4) { border-top-width: 1px; }
     .ballot:not(:nth-child(3n+1)) { border-left-width: 1px; }
     .ballot:nth-child(n)::before, .ballot:nth-child(n)::after { content: none; }
-    .ballot:nth-child(n+4)::before, .ballot:not(:nth-child(3n+1))::after { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10' fill='none' stroke='black' stroke-width='1.2'%3E%3Ccircle cx='2.6' cy='2.4' r='1.8'/%3E%3Ccircle cx='2.6' cy='7.6' r='1.8'/%3E%3Cpath d='M4.2 3.3 15.5 8.6M4.2 6.7 15.5 1.4'/%3E%3C/svg%3E"); }
+    .ballot:nth-child(n+4)::before, .ballot:not(:nth-child(3n+1))::after { content: "✂"; }
 }
 @media screen { #print { display: none; } }
 @media print {

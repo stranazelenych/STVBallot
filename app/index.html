@@ -173,7 +173,7 @@
         <table class="typing" data-list="ballots"></table>
       </div>
       <p class="note keys">
-        Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek.
+        Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek (předtím je ale nutno kliknout na do sloupce s hlasy).
         Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem. Klikání vyplňuje zvýrazněný lístek.
       </p>
       <div class="actions">
@@ -409,8 +409,10 @@
               <tr><th>Hromádka</th><th>Hlavní</th><th>Kontrolní</th><th>Stav</th><th></th></tr>
             </thead>
             <tbody data-list="progress"></tbody>
+            <tfoot>
+              <tr><td colspan="4"></td><td><p class="note muted">Opravit hromádku znovu otevře hromádku, aby ji člen komise mohl opravit.</p></td></tr>
+            </tfoot>
           </table>
-          <p class="note muted">Opravit hromádku znovu otevře hromádku, aby ji člen komise mohl opravit.</p>
         </section>
         <div class="actions">
           <span class="nobr">
