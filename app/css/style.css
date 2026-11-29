@@ -207,14 +207,16 @@ input.tiny { width: 2.6rem; min-height: 2.2rem; padding: .2rem .4rem; text-align
 .split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; container-type: inline-size; }
 .split > div { flex: 1 1 15rem; max-width: 16rem; }
 .split > .right { flex-basis: 12rem; }
-.right { text-align: right; margin-left: auto; }
+.right { margin-left: auto; }
 /* Wrapped below each other: both on the left. */
-@container (width < 27.6rem) { .split .right { text-align: left; margin-left: 0; } }
+@container (width < 27.6rem) { .split .right { margin-left: 0; } }
 
 /* Counting */
 
 .headline { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
-.headline .print { max-width: 18rem; text-align: right; }
+.headline .print { margin-left: auto; }
+.headline .print .note { margin: .3rem 0 0; }
+.headline { margin-bottom: .6rem; }
 .tabs { display: flex; gap: .4rem; margin-bottom: 1rem; }
 .tab {
     padding: .45rem 1.1rem;
@@ -269,7 +271,8 @@ svg text { fill: currentColor; }
 /* Typing */
 
 .toolbar { display: flex; gap: .6rem 1rem; align-items: start; flex-wrap: wrap; }
-.toolbar .note { margin: .3rem 0 0; }
+/* A note below a label and its field is no wider than they are. */
+.toolbar .note { margin: .3rem 0 0; width: 0; min-width: 100%; }
 .typing-wrap { overflow-x: auto; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
 table.typing { border-collapse: separate; border-spacing: 0; }
 table.typing th {
@@ -287,8 +290,10 @@ table.typing th {
 /* The help below the buttons does not widen the column. */
 table.typing th small { display: block; white-space: normal; text-align: left; color: var(--muted); width: 0; min-width: 100%; }
 table.typing td { text-align: center; padding: .2rem .25rem; min-width: 3.6rem; }
+/* As wide as the labels above, long names wrap. */
 .cand {
-    width: 100%;
+    width: 0;
+    min-width: 100%;
     max-width: 16rem;
     font-size: .9rem;
     white-space: normal;
@@ -317,6 +322,7 @@ td.status.bad { background: var(--red-soft); color: var(--red); }
 .plus-minus { display: flex; gap: .3rem; max-width: 16rem; margin-left: auto; }
 .plus-minus .minus { flex: 0 0 2.4rem; font-size: 1.1rem; }
 td.off { opacity: .35; }
+td.cur { background: var(--green-soft); }
 td.num { color: var(--muted); font-size: .85rem; }
 td.num.hl { color: var(--red); font-weight: 700; }
 .waiting { text-align: center; }
@@ -348,7 +354,6 @@ dialog .buttons { justify-content: flex-end; }
     .actions { position: static; background: none; flex-wrap: wrap; }
     table.progress :is(td, th) { padding: .4rem .3rem; }
     table.typing th { min-width: 0; }
-    .cand { max-width: 7rem; }
     .actions, .actions .right, .pile-files { flex-direction: column; align-items: start; }
     .actions .right { margin-left: 0; text-align: left; }
     .saved { flex-direction: column; }
@@ -357,13 +362,26 @@ dialog .buttons { justify-content: flex-end; }
 /* Printing shows only #print, filled by printPage(): ballots or the protocol */
 
 /* Small, so that eight ballots fit on a page, six in landscape */
-.ballots { display: flex; flex-wrap: wrap; column-gap: 2em; font: 10px/1.2 sans-serif; }
+.ballots { display: flex; flex-wrap: wrap; font: 10px/1.2 sans-serif; }
 .ballots :is(h1, p) { font-size: inherit; margin: 0; }
-.ballot { flex: 0 0 calc(50% - 1em); break-inside: avoid; padding-top: .5em; overflow: hidden; }
-@media (orientation: landscape) { .ballot { flex-basis: calc(33.3% - 1.4em); } }
+.ballot { flex: 0 0 50%; box-sizing: border-box; padding: .25em 1em; break-inside: avoid; position: relative; }
 .ballot_row { margin-left: 2em; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
-.cut { white-space: nowrap; overflow: hidden; }
+/* Cutting lines with scissors between the ballots, two or three to a row */
+.ballot { border: 0 dashed #000; }
+.ballot:nth-child(n+3) { border-top-width: 1px; }
+.ballot:nth-child(2n) { border-left-width: 1px; }
+.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: "✂"; position: absolute; background: #fff; line-height: 1; }
+.ballot::before { top: -.55em; left: 1em; }
+.ballot::after { left: -.4em; top: 1em; rotate: 90deg; }
+@media (orientation: landscape) {
+    .ballot { flex-basis: 33.333%; }
+    .ballot:nth-child(n) { border-width: 0; }
+    .ballot:nth-child(n+4) { border-top-width: 1px; }
+    .ballot:not(:nth-child(3n+1)) { border-left-width: 1px; }
+    .ballot:nth-child(n)::before, .ballot:nth-child(n)::after { content: none; }
+    .ballot:nth-child(n+4)::before, .ballot:not(:nth-child(3n+1))::after { content: "✂"; }
+}
 @media screen { #print { display: none; } }
 @media print {
     body > :not(#print) { display: none !important; }

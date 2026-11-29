@@ -153,7 +153,7 @@
             <label for="pile">Nyní zadávaná hromádka:</label>
             <select id="pile" data-pile data-key="pile" data-list="piles"></select>
             <p class="note muted" data-if="member">
-              Po zadání svojí hromádky zadejte kontrolní hromádku, která vám byla přidělena.
+              Vždy zadáváte dvě hromádky: svoji a tu kontrolní.
             </p>
           </div>
           <span class="nobr">
@@ -174,7 +174,7 @@
       </div>
       <p class="note keys">
         Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek.
-        Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem.
+        Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem. Klikání vyplňuje zvýrazněný lístek.
       </p>
       <div class="actions">
         <div class="pile-files">
@@ -217,9 +217,17 @@
           </help-tip>
         </span>
         <div class="print">
-          <button class="btn" data-action="printBallots" data-disabled="noNames"
-                  data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button>
-          <p class="note warn" data-if="noNames">Tisknout hlasovací lístky lze až po zadání jmen kandidátů.</p>
+          <span class="nobr">
+            <button class="btn" data-action="printBallots" data-disabled="noNames"
+                    data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button><help-tip>
+              Čím více je kandidátů, tím méně lístků se vejde na stránku. Před tiskem zkuste
+              orientaci na šířku i na výšku, opět záleží na počtu kandidátů, která je výhodnější.
+              Můžete také upravit měřítko a okraje a tak dosáhnout toho, že vyjde více lístků na
+              jednu stránku. Jen je nevytiskněte moc malé. Je dobrý nápad prvně vyzkoušet tisk jedné
+              stránky a pak jich natisknout, kolik potřebujete.
+            </help-tip>
+          </span>
+          <p class="note warn" data-if="noNames">Tisknout hlasovací lístky lze až po zadání jmen všech kandidátů.</p>
           <p class="note muted" data-if="!noNames">Tiskněte až po zamíchání nebo vylosování kandidátů, jejich pořadí je i na lístcích.</p>
         </div>
       </div>
