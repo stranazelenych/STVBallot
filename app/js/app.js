@@ -258,6 +258,8 @@ function holdLock(on) {
     }
     if (!on && unlock) { unlock(); unlock = null; }
 }
+const runElsewhere = async () => (await navigator.locks?.query())?.held.some(l => l.name == 'vote');
+const ELSEWHERE = 'Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Zavřete je, než budete moci ';
 
 let lastSaved = null;
 function saveVote() {
@@ -524,10 +526,12 @@ function chooseFile(accept, then) {
 const actions = {
     start: d => start(d.mode),
     rejoin: () => { S.joinCode = load(MEMBER_KEY).code; start('client'); },
-    restore: restoreVote,
+    async restore() {
+        if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'v této volbě pokračovat zde.', 'Rozumím', '');
+        return restoreVote();
+    },
     async deleteSaved() {
-        if ((await navigator.locks?.query())?.held.some(l => l.name == 'vote'))
-            return confirmDialog('Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Zavřete je, než budete moci tuto volbu smazat.', 'Rozumím', '');
+        if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'tuto volbu smazat.', 'Rozumím', '');
         const v = load(VOTE_KEY);
         if (await confirmDialog(fill('Opravdu smazat rozdělanou volbu „{name}“ z {date}? Nedá se to vrátit.', {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat volbu'))
             localStorage.removeItem(VOTE_KEY);
