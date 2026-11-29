@@ -636,6 +636,12 @@ const actions = {
         saveFile(title + '.blt', STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)}))));
     },
     newVote: newVote,
+    async backToCounting() {
+        if (!await confirmDialog('Vrátit se ke sčítání? Výsledek i protokol se zahodí a spočítají se znovu, až sčítání opět uzavřete.',
+                                 'Vrátit se ke sčítání', 'Zůstat u výsledku')) return;
+        Object.assign(S, {phase: 2, report: '', mandates: [], protocol_printed: false});
+        go('running');
+    },
     // typing
     async clearPile() {
         if (!await confirmDialog('Opravdu vyprázdnit hromádku?', 'Vyprázdnit hromádku')) return;
@@ -897,6 +903,7 @@ const when = {
     chairAway: () => S.chairAway,
     waiting: () => S.phase != 2 || !currentPile(),
     pileClosed: () => currentPile()?.closed,
+    allClosed: () => typingPiles().every(p => p.closed),
     server: () => S.mode == 'server',
     standalone: () => S.mode == 'standalone',
     room: () => S.room,

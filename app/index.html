@@ -193,9 +193,10 @@
         </div>
         <div class="right">
           <span class="nobr">
-            <button class="btn secondary" data-action="exportPile" data-disabled="!pileClosed">Export protokolu</button><help-tip>
-              Uloží přehled hlasů zadaných v této hromádce jako HTML soubor. Slouží jako záloha,
-              nebo pro kontrolu, ale není nutné ho provést.
+            <button class="btn secondary" data-action="exportPile" data-disabled="!allClosed">Export protokolu</button><help-tip>
+              Uloží přehled hlasů zadaných v obou vašich hromádkách jako HTML soubor. Slouží jako
+              záloha, nebo pro kontrolu, ale není nutné ho provést. Dostupné až po uzavření obou
+              hromádek.
             </help-tip>
           </span>
           <div>
@@ -442,7 +443,7 @@
         <section class="card exports">
           <div>
             <span class="nobr">
-              <button class="btn primary" data-action="exportProtocol">Export protokolu do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb. Dostupné až po uzavření sčítání obou hromádek.</help-tip>
+              <button class="btn primary" data-action="exportProtocol">Export protokolu do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.</help-tip>
             </span>
             <p class="note muted">
               V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
@@ -462,7 +463,12 @@
           <div data-list="report"></div>
         </section>
         <div class="actions">
-          <span></span>
+          <span class="nobr">
+            <button class="btn secondary" data-action="backToCounting">Zpět ke sčítání</button><help-tip>
+              Pokud se ukáže chyba v zadaných lístcích: výsledek se zahodí, hromádky můžete znovu
+              otevřít tlačítkem Opravit hromádku a po opravě sčítání znovu uzavřít.
+            </help-tip>
+          </span>
           <button class="btn primary" data-action="newVote" title="Uložili jste protokol?"
                   data-disabled="!protocolPrinted">Přejít k nové volbě</button>
         </div>

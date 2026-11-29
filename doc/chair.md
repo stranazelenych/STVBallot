@@ -88,7 +88,7 @@ Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá ř�
 Pokud člen komise u některé hromádky stiskne *Hotovo*, už ji nemůže dále upravovat. 
 Tlačítkem *Opravit* může předseda komise vrátit hromádku do otevřeného stavu, aby ji příslušní členové mohli zase upravovat. Pokud byl před tím stav *červená*, členům komise se zvýrazní lístky, ve kterých byly nalezeny rozdíly.
 
-Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí výsledky. Tlačítko by mělo být stisknuto až v momentě, kdy u všech hromádek svítí zelená a jsou tedy zkontrolované.
+Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí výsledky. Tlačítko by mělo být stisknuto až v momentě, kdy u všech hromádek svítí zelená a jsou tedy zkontrolované. Pokud se pak ukáže chyba, tlačítko *Zpět ke sčítání* na stránce s výsledky výsledek zahodí; hromádky lze znovu otevřít tlačítkem *Opravit hromádku* a sčítání po opravě znovu uzavřít.
 
 ### Zpráva o výpočtu
 
