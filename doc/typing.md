@@ -34,6 +34,10 @@ Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Norm�
 
 Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lístek, např. když omylem začnete nový. U neplatného nebo prázdného hlasu se pořadí kandidátů zašedí a nelze ho vyplnit; zaškrtnout lze jen jedno z obou políček.
 
+Na klávesnici přidá lístek „+“ nebo „,“ a smaže poslední lístek „−“ nebo „.“. Mezerník v políčku kandidáta mu dá další pořadí v daném lístku. Mezi políčky se lze pohybovat šipkami nebo tabulátorem.
+
+Tlačítko *Exportovat lístky* uloží lístky hromádky v pořadí zadání do souboru JSON, tlačítko *Importovat lístky* je zase načte. Hodí se, když předseda vrátí volbu do nastavení: tím se zadané lístky smažou, ale po novém zahájení je lze načíst zpět.
+
 Tlačítko *Uzavřít tuto hromádku* označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.
 
 Tlačítko *Export protokolu* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.

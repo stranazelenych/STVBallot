@@ -242,13 +242,16 @@ table.progress td, table.progress th { padding: .5rem .6rem; border-bottom: 1px 
     bottom: 0;
     display: flex;
     justify-content: space-between;
-    align-items: end;
+    align-items: start;
     gap: 1rem;
     padding: .8rem 0;
     background: linear-gradient(transparent, var(--bg) 30%);
 }
-.actions .right { display: flex; gap: .6rem; align-items: end; }
-.actions .right .note { max-width: 14rem; margin: 0; }
+.actions .right { display: flex; gap: .6rem; align-items: start; }
+.actions .right .note { max-width: 14rem; margin: .2rem 0 0; text-align: left; }
+.pile-files { display: flex; gap: .6rem; flex-wrap: wrap; }
+.note.keys { margin: .6rem 0 0; }
+@media (pointer: coarse) { .note.keys { display: none; } }
 
 /* Results */
 
@@ -266,7 +269,7 @@ svg text { fill: currentColor; }
 /* Typing */
 
 .toolbar { display: flex; gap: .6rem 1rem; align-items: start; flex-wrap: wrap; }
-.toolbar .note { margin: .3rem 0 0; max-width: 24rem; }
+.toolbar .note { margin: .3rem 0 0; }
 .typing-wrap { overflow-x: auto; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
 table.typing { border-collapse: separate; border-spacing: 0; }
 table.typing th {
@@ -344,9 +347,10 @@ dialog .buttons { justify-content: flex-end; }
     .card { padding: 1rem; }
     .actions { position: static; background: none; flex-wrap: wrap; }
     table.progress :is(td, th) { padding: .4rem .3rem; }
-    table.typing th { min-width: 0; white-space: normal; }
+    table.typing th { min-width: 0; }
     .cand { max-width: 7rem; }
-    .actions .right { flex-direction: column; align-items: end; }
+    .actions, .actions .right, .pile-files { flex-direction: column; align-items: start; }
+    .actions .right { margin-left: 0; text-align: left; }
     .saved { flex-direction: column; }
 }
 

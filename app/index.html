@@ -172,18 +172,30 @@
       <div class="typing-wrap">
         <table class="typing" data-list="ballots"></table>
       </div>
+      <p class="note keys">
+        Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek.
+        Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem.
+      </p>
       <div class="actions">
-        <span class="nobr">
-          <button class="btn secondary" data-action="importPile" data-disabled="pileClosed">Importovat lístky</button><help-tip>
-            Přidá do této hromádky lístky ze souboru JSON, např. z Exportu do JSONu jiné volby.
-            Slouží hlavně k vyzkoušení aplikace.
-          </help-tip>
-        </span>
+        <div class="pile-files">
+          <span class="nobr">
+            <button class="btn secondary" data-action="importPile" data-disabled="pileClosed">Importovat lístky</button><help-tip>
+              Přidá do této hromádky lístky ze souboru JSON, který byl uložen tlačítkem „Exportovat lístky“ na této obrazovce
+              nebo „Export do JSONu“ předsedou komise na obrazovce, kde se volby vyhodnocují.
+            </help-tip>
+          </span>
+          <span class="nobr">
+            <button class="btn secondary" data-action="exportBallots">Exportovat lístky</button><help-tip>
+              Uloží lístky této hromádky v pořadí, v jakém jste je zadali, jako soubor JSON. Lze je
+              pak načíst tlačítkem „Importovat lístky“. Můžete si tak udělat zálohu, ale není to nutné.
+            </help-tip>
+          </span>
+        </div>
         <div class="right">
           <span class="nobr">
             <button class="btn secondary" data-action="exportPile" data-disabled="!pileClosed">Export protokolu</button><help-tip>
-              Uloží přehled hlasů zadaných v této hromádce jako soubor, např. jako doklad toho,
-              co jste zadali.
+              Uloží přehled hlasů zadaných v této hromádce jako HTML soubor. Slouží jako záloha,
+              nebo pro kontrolu, ale není nutné ho provést.
             </help-tip>
           </span>
           <div>
@@ -205,8 +217,10 @@
           </help-tip>
         </span>
         <div class="print">
-          <button class="btn secondary" data-action="printBallots" data-disabled="noNames">Tisk hlasovacích lístků</button>
-          <p class="note muted">Tiskněte až po zamíchání nebo vylosování kandidátů, jejich pořadí je i na lístcích.</p>
+          <button class="btn" data-action="printBallots" data-disabled="noNames"
+                  data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button>
+          <p class="note warn" data-if="noNames">Tisknout hlasovací lístky lze až po zadání jmen kandidátů.</p>
+          <p class="note muted" data-if="!noNames">Tiskněte až po zamíchání nebo vylosování kandidátů, jejich pořadí je i na lístcích.</p>
         </div>
       </div>
 
@@ -376,11 +390,6 @@
       <div class="content">
         <div class="headline">
           <h2>Průběh volby</h2>
-          <div class="print">
-            <button class="btn" data-action="printBallots"
-                    data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button>
-            <p class="note muted">Otevře okno tisku s předvyplněnými hlasovacími lístky.</p>
-          </div>
         </div>
         <section class="card">
           <h3>Pokrok v zadávání</h3>

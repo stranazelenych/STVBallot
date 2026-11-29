@@ -176,7 +176,8 @@ function groupStatus(g) {
 
 // Short enough for the column; the tooltip explains it.
 function ballotStatus(b) {
-    if (!touched(b) && !b.invalid && !b.empty) return {text: '', cls: '', title: ''};
+    if (b.invalid || b.empty) return {text: 'OK', cls: 'ok', title: b.invalid ? 'Neplatný hlas' : 'Prázdný hlas'};
+    if (!touched(b)) return {text: '', cls: '', title: ''};
     const m = stv.validate(new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)))), n = /(\d+)$/.exec(m);
     if (m == 'ok') return {text: 'OK', cls: 'ok', title: 'Vše je v pořádku'};
     if (/^Chybí/.test(m)) {
@@ -237,8 +238,10 @@ function printPage(title, html) {
 }
 
 // Ballots of a JSON export or test case: "1:3:2" ranks candidates, "_invalid" and "_empty" count those.
-const ballotsOf = (t, n) => Object.entries(t.ballots_ab).flatMap(([k, count]) => Array.from({length: count}, () =>
-    ({invalid: k == '_invalid', empty: k == '_empty', highlighted: false, entries: k[0] == '_' ? Array(n).fill('') : k.split(':').map(e => e > 0 ? e : '')})));
+// "ballots" keeps the order of an exported pile.
+const ballotsOf = (t, n) => (t.ballots || Object.entries(t.ballots_ab).flatMap(([k, count]) => Array(count).fill(k))).map(k =>
+    ({invalid: k == '_invalid', empty: k == '_empty', highlighted: false, entries: k[0] == '_' ? Array(n).fill('') : k.split(':').map(e => e > 0 ? e : '')}));
+const ballotKey = b => b.invalid ? '_invalid' : b.empty ? '_empty' : b.entries.join(':');
 
 const voteTitle = () => 'Volba ' + S.setup.voteNo;
 
@@ -608,7 +611,8 @@ const actions = {
         return true;
     },
     async cancelVote() {
-        if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou a členové komise budou čekat, až volbu znovu zahájíte.',
+        if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou. '
+                + 'Chcete-li lístky zachovat, ať si je členové komise nejdřív uloží tlačítkem „Exportovat lístky“ a po novém zahájení načtou.',
                                  'Zahodit sčítání', 'Pokračovat v zadávání')) return;
         for (const c of S.clients) net.toClient(c.sid, {command: 'cancel'});
         Object.assign(S, {groups: [], mandates: [], report: '', phase: 1});
@@ -646,11 +650,11 @@ const actions = {
         const p = currentPile(), ci = +d.c;
         if (p.closed) return;
         let b = p.ballots.at(-1);
-        if (b.entries[ci] !== '' || b.invalid || b.empty) p.ballots.push(b = blankBallot());
+        if (b.entries[ci] !== '' || b.invalid || b.empty) p.ballots.push(b = blankBallot()), toLastColumn();
         b.entries[ci] = String(Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1);
         announce(p);
     },
-    addBallot: () => ensureTrailing(currentPile()),
+    addBallot: () => { ensureTrailing(currentPile()); toLastColumn(); },
     removeBallot() {
         const p = currentPile();
         p.ballots.pop();
@@ -665,6 +669,11 @@ const actions = {
         announce(p);
         render();
     }),
+    exportBallots() {
+        const p = currentPile();
+        saveFile(voteTitle() + ' – ' + desc(p) + '.json', JSON.stringify({candidates: S.setup.candidates.map(c => c.name),
+            ballots: p.ballots.filter(isReal).map(ballotKey)}, null, '  '));
+    },
     exportPile() {
         const setup = setupData(), piles = typingPiles().map(pileData);
         saveFile(voteTitle() + ' – ' + S.name + '.html', htmlFile(voteTitle(),
@@ -716,6 +725,42 @@ function typeEntry(el) {
     cell.title = st.title;
     cell.className = 'status ' + st.cls;
 }
+
+// The newest ballot comes into view.
+const toLastColumn = () => requestAnimationFrame(() => {
+    const w = document.querySelector('.typing-wrap');
+    w.scrollLeft = w.scrollWidth;
+});
+
+// Typing on a keyboard: "+" "," add a ballot, "-" "." delete the last one,
+// space gives the next preference, arrows move as in a table.
+document.addEventListener('keydown', e => {
+    const el = e.target, td = el.closest?.('table.typing td');
+    if (!td || e.ctrlKey || e.altKey || e.metaKey) return;
+    const k = e.key, tr = td.parentElement, col = [...tr.children].indexOf(td);
+    let to;
+    if (k == '+' || k == ',' || k == '-' || k == '.') {
+        if (currentPile().closed) return e.preventDefault();
+        actions[k == '+' || k == ',' ? 'addBallot' : 'removeBallot']();
+        render();
+        to = () => document.querySelector(`input[data-b="${currentPile().ballots.length - 1}"]`);
+    } else if (k == ' ' && el.dataset.entry !== undefined) {
+        const b = currentPile().ballots[el.dataset.b];
+        if (el.value === '') el.value = Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1;
+        typeEntry(el);
+    } else if (k == 'ArrowLeft' || k == 'ArrowRight') {
+        to = () => (k == 'ArrowLeft' ? td.previousElementSibling : td.nextElementSibling)?.querySelector('input');
+    } else if (k == 'ArrowUp' || k == 'ArrowDown') {
+        to = () => {
+            let row = tr;
+            do row = k == 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+            while (row && !row.children[col]?.querySelector('input:not(:disabled)'));
+            return row?.children[col].querySelector('input');
+        };
+    } else return;
+    e.preventDefault();
+    to?.()?.focus();
+});
 
 /* Rendering */
 
@@ -806,7 +851,8 @@ const when = {
     onRunning: () => S.screen == 'running',
     onTyping: () => S.screen == 'typing',
     noName: () => !S.name,
-    noNames: () => !S.setup.candidates.length || S.setup.candidates.some(c => !c.name),
+    // Until every candidate has a name other than the default A, B, … or a number.
+    noNames: () => !S.setup.candidates.length || S.setup.candidates.some(c => /^([A-Z]|\d+)?$/.test(c.name)),
     canChair: () => S.canChair,
     notLocalhost: () => S.notLocalhost,
     found: () => S.found?.length,
@@ -908,7 +954,7 @@ const lists = {
         const p = currentPile(), closed = p.closed ? 'disabled' : '';
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}">
-            <input type="checkbox" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
+            <input type="checkbox" tabindex="${i + 1}" data-key="${k}${i}" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
         return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}">${i + 1}</td>`).join('')}</tr>`
             + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
@@ -924,7 +970,7 @@ const lists = {
                 }).join('')}</tr>`).join('')
             + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${closed}>+</button><button
                 class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled')}>−</button></span>
-                <small>Klikání na jména kandidátů vyplní jejich pořadí v posledním lístku: „+“ přidá lístek, „−“ smaže poslední lístek.</small></th></tr>`;
+                <small>Klikání na jména kandidátů vyplní jejich pořadí v posledním lístku: „+“ přidá lístek (vždy jen jeden), „−“ smaže poslední lístek.</small></th></tr>`;
     },
 };
 
