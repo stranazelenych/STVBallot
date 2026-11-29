@@ -384,7 +384,11 @@ dialog .buttons { justify-content: flex-end; }
 .ballot:nth-child(n+3) { border-top-width: 1px; }
 .ballot:nth-child(2n) { border-left-width: 1px; }
 /* The font Firefox picks for ✂ on Linux, so that browsers agree where it sits */
-.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: "✂"; position: absolute; line-height: 1; font-family: "DejaVu Sans", sans-serif; }
+/* A white gap in the line, printed even when backgrounds are not */
+.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after {
+    content: "✂"; position: absolute; line-height: 1; font-family: "DejaVu Sans", sans-serif;
+    padding: 0 .3em; background: #fff; print-color-adjust: exact;
+}
 /* In the middle of the line */
 .ballot::before { top: 0; left: 50%; translate: -50% -50%; }
 .ballot::after { left: -.5px; top: 50%; translate: -50% -50%; rotate: 90deg; }
