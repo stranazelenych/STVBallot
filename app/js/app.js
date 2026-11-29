@@ -927,8 +927,9 @@ const lists = {
 setInterval(saveVote, 2000);
 // Save at once when the page is hidden or left, and ask before leaving an open election.
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveVote(); });
+// The chair's election is saved, but a member's ballots may not have reached the chair yet.
 addEventListener('beforeunload', e => {
-    if (S.phase == 2 || S.phase == 1 && S.mode == 'server') e.preventDefault();
+    if (S.mode == 'client' && S.phase == 2 && S.piles.length) e.preventDefault();
 });
 // Back asks before leaving the setup or the waiting room, and is ignored while counting.
 addEventListener('popstate', async () => {
