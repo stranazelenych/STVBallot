@@ -453,6 +453,7 @@ net.on.server = msg => {
     case 'set_setup':
         setupFromData(msg.content, true);
         Object.assign(S, {piles: [], current: 0, phase: 2});
+        saveMember();
         break;
     case 'create_pile': {
         const p = pileFromData(msg.content);
@@ -493,9 +494,13 @@ function findElections() {
 }
 setInterval(() => { if (S.screen == 'connect') findElections(); }, 5000);
 
+// A member's election, to join it again; its name is known once it starts.
+const saveMember = () => localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name,
+    vote: S.mode == 'client' && S.phase == 2 ? S.setup.voteNo : undefined, time: Date.now()}));
+
 function joinSession() {
     if (!S.joinCode || !S.name) return;
-    localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
+    saveMember();
     net.join({code: S.joinCode, name: S.name});
 }
 
@@ -544,7 +549,7 @@ const actions = {
     joinSession: joinSession,
     rename() {
         localStorage.setItem(NAME_KEY, S.name);
-        localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name, time: Date.now()}));
+        saveMember();
         net.toServer({command: 'hand_shake', name: S.name});
     },
     copyLink() {
@@ -816,10 +821,14 @@ const when = {
 const text = {
     savedVote() {
         const v = load(VOTE_KEY);
-        return fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ jako předseda komise ({date})'
-            : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: v.setup.voteNo, date: formatTime(v.time)});
+        return fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ s kódem „{code}“ jako předseda komise ({date})'
+            : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: v.setup.voteNo, code: v.room?.code, date: formatTime(v.time)});
     },
-    savedMember: () => fill('Pokračovat ve volbě {code} jako člen komise „{name}“', {code: load(MEMBER_KEY).code, name: S.name}),
+    savedMember() {
+        const m = load(MEMBER_KEY);
+        return fill(m.vote ? 'Pokračovat v rozdělané volbě „{vote}“ s kódem „{code}“ jako člen komise „{name}“'
+            : 'Pokračovat ve volbě s kódem {code} jako člen komise „{name}“', {vote: m.vote, code: m.code, name: S.name});
+    },
     status: () => STATUS[S.status],
     joinCode: () => S.joinCode,
     voteTitle: () => voteTitle(),
