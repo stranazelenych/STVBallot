@@ -529,7 +529,15 @@ function chooseFile(accept, then) {
 }
 
 const actions = {
-    start: d => start(d.mode),
+    async start(d) {
+        if (d.mode != 'client') {
+            if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'založit novou volbu.', 'Rozumím', '');
+            const v = load(VOTE_KEY);
+            if (v && !await confirmDialog(fill('Založením nové volby smažete rozdělanou volbu „{name}“ z {date}. Nedá se to vrátit.',
+                {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat a založit novou')) return;
+        }
+        start(d.mode);
+    },
     rejoin: () => { S.joinCode = load(MEMBER_KEY).code; start('client'); },
     async restore() {
         if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'v této volbě pokračovat zde.', 'Rozumím', '');
