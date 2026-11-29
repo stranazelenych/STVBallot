@@ -974,7 +974,8 @@ const lists = {
             const st = groupStatus(g);
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
                 <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
-                <td>${btn('reopen', 'Opravit', `data-g="${i}" title="Znovu otevře hromádku, aby ji člen komise mohl opravit."`, 'secondary small')}</td></tr>`;
+                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}
+                    <small class="muted">Znovu otevře hromádku, aby ji člen komise mohl opravit.</small></td></tr>`;
         }).join('');
     },
 
