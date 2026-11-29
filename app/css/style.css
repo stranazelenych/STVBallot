@@ -43,6 +43,9 @@ small, .small { font-size: .85rem; }
 table { border-collapse: collapse; }
 button, input, select { font: inherit; color: inherit; }
 button:not(:disabled) { cursor: pointer; }
+/* Buttons give way a little when pressed */
+button { transition: background .15s, border-color .15s, transform .05s; }
+button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; }
 :is(.btn, .choice):disabled { opacity: .45; }
 
@@ -129,9 +132,7 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
     border: 2px solid transparent;
     padding: .55rem 1.3rem;
     min-height: 2.8rem;
-    transition: background .15s, border-color .15s, transform .05s;
 }
-.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn.primary { background: var(--green); color: light-dark(#fff, #0d160e); }
 .btn.primary:hover:not(:disabled) { background: var(--green-dark); }
 .btn.secondary { background: transparent; color: var(--green); border-color: var(--green); }
