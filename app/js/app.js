@@ -25,9 +25,9 @@ for (const [old, key] of [['stvballot-vote', v => VOTE_KEY + v.time], ['stvballo
     if (v) localStorage.setItem(key(v), JSON.stringify(v));
     localStorage.removeItem(old);
 }
-// The chair's elections stay until deleted, the members' for a week.
+// The chair's elections stay until deleted, the members' for a year.
 for (const [k, v] of saved(VOTE_KEY)) if (v.v != 2) localStorage.removeItem(k);
-for (const [k, v] of saved(MEMBER_KEY)) if (!(Date.now() - v.time < 7 * 24 * 3600 * 1000)) localStorage.removeItem(k);
+for (const [k, v] of saved(MEMBER_KEY)) if (!(Date.now() - v.time < 365 * 24 * 3600 * 1000)) localStorage.removeItem(k);
 
 /* State */
 
