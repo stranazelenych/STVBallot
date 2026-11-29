@@ -389,10 +389,12 @@ net.on.roomError = async status => {
 };
 
 // Another tab chairs this or, locally, another election: stop here, also saving.
-net.on.replaced = async () => {
+net.on.replaced = async other => {
     Object.assign(S, {mode: null, phase: 0, room: null, clients: []});
     go('start');
-    await confirmDialog('Tuto volbu, nebo jinou na tomto počítači, teď řídí jiná záložka nebo okno prohlížeče. Pokud ji chcete řídit zde, zavřete je a na úvodní obrazovce zvolte „Pokračovat v rozdělané volbě“.', 'Rozumím', '');
+    await confirmDialog(other
+        ? 'Na tomto počítači teď jiná záložka nebo okno prohlížeče řídí jinou volbu komise a najednou lze řídit jen jednu. Zavřete je a zkuste to znovu.'
+        : 'Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Pokud ji chcete řídit zde, zavřete je a zkuste to znovu.', 'Rozumím', '');
 };
 
 net.on.client = msg => {

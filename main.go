@@ -188,8 +188,12 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 	// an election ends the others.
 	for c, o := range h.rooms {
 		same := c == code && subtle.ConstantTimeCompare([]byte(key), []byte(o.key)) == 1
-		if o.chairs > 0 && (!h.hosted || key != "" && same) {
+		if o.chairs > 0 && key != "" && same {
 			http.Error(w, "volbu řídí jiná záložka", http.StatusLocked)
+			return
+		}
+		if o.chairs > 0 && !h.hosted {
+			http.Error(w, "jinou volbu řídí jiná záložka", http.StatusLocked)
 			return
 		}
 	}

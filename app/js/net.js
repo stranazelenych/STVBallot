@@ -22,7 +22,7 @@ var net = (function() {
     function start(data) {
         var q = 'code=' + encodeURIComponent(data.code || '') + (data.key ? '&key=' + data.key : '');
         fetch('/room?' + q, {method: 'POST'}).then(function(r) {
-            if (r.status == 423) return on.replaced();
+            if (r.status == 423) return r.text().then(function(t) { on.replaced(t.indexOf('jinou') == 0); });
             if (!r.ok) return on.roomError(r.status);
             return r.json().then(function(room) {
                 room_q = 'room=' + encodeURIComponent(room.code) + '&key=' + room.key;
