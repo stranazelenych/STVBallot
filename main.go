@@ -303,6 +303,20 @@ func (h *hub) scan(path string, f func(base string, resp *http.Response)) {
 	wg.Wait()
 }
 
+func chairMsg(present bool) []byte {
+	return fmt.Appendf(nil, `{"command":"chair","present":%t}`, present)
+}
+
+// tellMembers says whether the chair is connected; h.mu is held.
+func (rm *room) tellMembers(present bool) {
+	for _, ch := range rm.members {
+		select {
+		case ch <- chairMsg(present):
+		default:
+		}
+	}
+}
+
 // events streams messages to the chair (?key=) or to a member, whose first
 // event is its id.
 func (h *hub) events(w http.ResponseWriter, r *http.Request) {
@@ -322,7 +336,9 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ch = rm.chair
-		rm.chairs++
+		if rm.chairs++; rm.chairs == 1 {
+			rm.tellMembers(true)
+		}
 		// One chair at a time, or two tabs would split the members' messages.
 		if rm.kick != nil {
 			close(rm.kick)
@@ -333,6 +349,7 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 			h.mu.Lock()
 			if rm.chairs--; rm.chairs == 0 {
 				rm.idleSince = time.Now()
+				rm.tellMembers(false)
 			}
 			if rm.kick == kick {
 				rm.kick = nil
@@ -342,6 +359,7 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 	} else {
 		id, ch = randHex(8), make(chan []byte, 1024)
 		rm.members[id] = ch
+		ch <- chairMsg(rm.chairs > 0)
 		defer func() {
 			h.mu.Lock()
 			delete(rm.members, id)

@@ -485,6 +485,9 @@ net.on.server = msg => {
     case 'cancel': // the chair went back to the setup
         Object.assign(S, {piles: [], current: 0, phase: 1, late: false});
         break;
+    case 'chair':
+        S.chairAway = !msg.present;
+        break;
     case 'late': // joined after the start
         S.late = true;
         break;
@@ -813,6 +816,7 @@ const when = {
     member: () => S.mode == 'client',
     lostConnection: () => S.status && S.status != 'connected',
     late: () => S.late,
+    chairAway: () => S.chairAway,
     waiting: () => S.phase != 2 || !currentPile(),
     pileClosed: () => currentPile()?.closed,
     server: () => S.mode == 'server',

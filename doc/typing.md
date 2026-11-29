@@ -57,7 +57,7 @@ Při problémech s připojením v místní síti je dobré zjistit, zda spojení
 
 Pokud se po nějakém problému nedaří členu komise připojit, může pomoci znovu načíst stránku (F5).
 
-Pokud během vyplňování dojde k přerušení spojení, například někdo omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze zásuvky, je možné se znovu k předsedovi připojit a pokračovat v rozdělané práci, při připojování je však třeba zadat *naprosto shodné* jméno člena komise jako při prvním přihlášení. Ve stejném prohlížeči si aplikace jméno pamatuje a po otevření odkazu se připojí sama.
+Pokud během vyplňování dojde k přerušení spojení, například někdo omylem překousne kabel, zavře okno aplikace nebo vytáhne router ze zásuvky, je možné se znovu k předsedovi připojit a pokračovat v rozdělané práci, při připojování je však třeba zadat *naprosto shodné* jméno člena komise jako při prvním přihlášení. Ve stejném prohlížeči si aplikace jméno pamatuje a po otevření odkazu se připojí sama. Když se odpojí předseda komise, aplikace to oznámí. Zadané lístky se mu pošlou, až se vrátí, do té doby záložku nezavírejte.
 
 Pokud dojde k výpadku routeru, může se změnit adresa předsedy a jeho odkaz přestane fungovat. Pak stačí zadat kód volby ve spuštěném programu `stvballot`, nebo si od předsedy vzít nový odkaz.
 
