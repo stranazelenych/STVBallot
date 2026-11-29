@@ -25,14 +25,16 @@ sčítání tlačítko Zpět v prohlížeči nic nedělá.
 
 Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě položky.
 
-1. Hlavní hromádku. Ta neobsahuje jméno v závorce.
-1. Kontrolní hromádku. Ta obsahuje jméno v závorce.
+1. Svoji hromádku, označenou jménem člena komise.
+1. Kontrolní hromádku, označenou *Kontrola:* a jménem člena komise, jehož hromádku kontroluje. Přiděluje ji aplikace při zahájení volby.
 
 **Na začátku je třeba vybrat hlavní hromádku**. Po jejím vyplnění si musí člen komise říct členu komise uvedenému v kontrolní hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až ho také někdo vyzve k předání.
 
 Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.
 
-Tlačítko *Hotovo* označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.
+Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lístek, např. když omylem klepnete na jméno kandidáta navíc. U neplatného nebo prázdného hlasu se pořadí kandidátů zašedí a nelze ho vyplnit.
+
+Tlačítko *Uzavřít tuto hromádku* označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.
 
 Tlačítko *Export protokolu* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.
 

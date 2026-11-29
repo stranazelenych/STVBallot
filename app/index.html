@@ -149,9 +149,17 @@
       <div class="headline">
         <h2 data-text="voteTitle"></h2>
         <div class="toolbar">
-          <select data-pile data-key="pile" aria-label="Hromádka" data-list="piles"></select>
-          <button class="btn secondary" data-action="clearPile" data-disabled="pileClosed">Začít znovu</button>
+          <label for="pile">Nyní zadávaná hromádka:</label>
+          <select id="pile" data-pile data-key="pile" data-list="piles"></select>
+          <span class="nobr">
+            <button class="btn secondary" data-action="clearPile" data-disabled="pileClosed">Začít znovu</button><help-tip>
+              Smaže všechny lístky zadané v této hromádce, abyste ji mohli zadat znovu od začátku.
+            </help-tip>
+          </span>
         </div>
+        <p class="note muted" data-if="member">
+          Po zadání svojí hromádky zadejte kontrolní hromádku, která vám byla přidělena.
+        </p>
       </div>
       <p class="banner" data-if="pileClosed">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>
       <p class="banner" data-if="chairAway">
@@ -161,8 +169,12 @@
         <table class="typing" data-list="ballots"></table>
       </div>
       <div class="actions">
-        <button class="btn secondary" data-action="importPile" title="Importuj data ze souboru"
-                data-disabled="pileClosed">Importuj data</button>
+        <span class="nobr">
+          <button class="btn secondary" data-action="importPile" data-disabled="pileClosed">Importovat lístky</button><help-tip>
+            Přidá do této hromádky lístky ze souboru JSON, např. z Exportu do JSONu jiné volby.
+            Slouží hlavně k vyzkoušení aplikace.
+          </help-tip>
+        </span>
         <div class="right">
           <span class="nobr">
             <button class="btn secondary" data-action="exportPile" data-disabled="!pileClosed">Export protokolu</button><help-tip>
@@ -183,10 +195,14 @@
         <h2>Parametry volby</h2>
         <span class="nobr">
           <button class="btn secondary" data-action="toStart">Zpět na úvodní obrazovku</button><help-tip>
-            Zahodí tuto volbu a vrátí vás na úvodní obrazovku, např. abyste mohli založit volbu
-            s novým kódem.
+            Volba zůstane uložená a připojení členové komise počkají. Pokračovat v ní nebo ji
+            smazat můžete na úvodní obrazovce.
           </help-tip>
         </span>
+        <div class="print">
+          <button class="btn secondary" data-action="printBallots" data-disabled="noNames">Tisk hlasovacích lístků</button>
+          <p class="note muted">Tiskněte až po zamíchání nebo vylosování kandidátů, jejich pořadí je i na lístcích.</p>
+        </div>
       </div>
 
       <div class="setup">
@@ -381,8 +397,8 @@
             <p class="note warn" data-if="!canClose">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>
             <span class="nobr">
               <button class="btn primary" data-action="close" data-disabled="!canClose">Uzavřít sčítání</button><help-tip>
-                Spočítá výsledek volby z hlavních hromádek. Nelze vrátit: hromádky pak už nepůjde
-                opravit ani znovu otevřít.
+                Spočítá výsledek volby. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu
+                otevřít.
               </help-tip>
             </span>
           </div>

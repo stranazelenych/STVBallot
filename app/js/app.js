@@ -596,13 +596,10 @@ const actions = {
         printPage('Lístky – ' + voteTitle(), printBallots(setupData(), 'Volba: ' + S.setup.voteNo));
         S.ballots_printed = true;
     },
-    async toStart() {
-        if (!await confirmDialog(S.mode == 'server'
-                ? 'Opravdu zahodit tuto volbu? Připojení členové komise budou odpojeni a kód i odkaz přestanou platit.'
-                : 'Opravdu zahodit nastavení této volby?', 'Zahodit volbu', 'Pokračovat v nastavení')) return;
-        for (const c of S.clients) net.toClient(c.sid, {command: 'disconnect'});
+    // The election stays saved, to be continued or deleted on the start screen.
+    toStart() {
+        saveVote();
         net.stop();
-        localStorage.removeItem(S.voteKey);
         Object.assign(S, {mode: null, phase: 0, room: null, clients: [], setup: newSetup()});
         go('start');
         return true;
@@ -623,7 +620,7 @@ const actions = {
         go('setup');
     },
     async close() {
-        if (await confirmDialog('Opravdu uzavřít sčítání? Výsledek se spočítá z hlavních hromádek a hromádky už nepůjde opravit ani znovu otevřít.',
+        if (await confirmDialog('Opravdu uzavřít sčítání? Spočítá se výsledek a hromádky už nepůjde opravit ani znovu otevřít.',
                                 'Uzavřít sčítání', 'Pokračovat v zadávání'))
             closeCounting();
     },
@@ -659,6 +656,13 @@ const actions = {
         announce(p);
     },
     addBallot: () => { currentPile().ballots.push(blankBallot()); },
+    removeBallot() {
+        const p = currentPile();
+        while (p.ballots.length && !isReal(p.ballots.at(-1))) p.ballots.pop();
+        p.ballots.pop();
+        ensureTrailing(p);
+        announce(p);
+    },
     done: () => { const p = currentPile(); p.closed = true; announce(p, true); },
     importPile: () => chooseFile('.json', text => {
         const p = currentPile();
@@ -809,6 +813,7 @@ const when = {
     onRunning: () => S.screen == 'running',
     onTyping: () => S.screen == 'typing',
     noName: () => !S.name,
+    noNames: () => !S.setup.candidates.length || S.setup.candidates.some(c => !c.name),
     canChair: () => S.canChair,
     notLocalhost: () => S.notLocalhost,
     found: () => S.found?.length,
@@ -904,7 +909,7 @@ const lists = {
 
     report: () => S.report,
 
-    piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(desc(q))}</option>`).join(''),
+    piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(q.note ? 'Kontrola: ' + q.name : q.name)}</option>`).join(''),
 
     ballots: () => {
         const p = currentPile(), closed = p.closed ? 'disabled' : '';
@@ -918,10 +923,14 @@ const lists = {
             + row('Neplatný hlas', 'Zaškrtněte, pokud se jedná o neplatný hlas', check('invalid', 'Zaškrtněte, pokud se jedná o neplatný hlas'))
             + row('Prázdný hlas', 'Zaškrtněte, pokud se jedná o prázdný hlas', check('empty', 'Zaškrtněte, pokud se jedná o prázdný hlas'))
             + S.setup.candidates.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}" ${closed}>${esc(c.name)}</button></th>
-                ${p.ballots.map((b, bi) => `<td title="${esc(c.name)}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
-                    data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed}></td>`).join('')}</tr>`).join('')
-            + `<tr><th><button class="plus" data-action="addBallot" title="Přidat hlas" ${closed}>+</button>
-                <small>Klikání na jména kandidátů vyplní jejich pořadí</small></th>
+                ${p.ballots.map((b, bi) => {
+                    const off = b.invalid || b.empty;
+                    return `<td title="${esc(c.name)}" class="${off ? 'off' : ''}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
+                        data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed || (off ? 'disabled' : '')}></td>`;
+                }).join('')}</tr>`).join('')
+            + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${closed}>+</button><button
+                class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.some(isReal) ? '' : 'disabled')}>−</button></span>
+                <small>Klikání na jména kandidátů vyplní jejich pořadí. „+“ přidá lístek, „−“ smaže poslední lístek.</small></th>
                 ${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}" title="Toto je hlas č. ${i + 1}">${i + 1}</td>`).join('')}</tr>`;
     },
 };

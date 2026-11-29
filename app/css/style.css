@@ -265,7 +265,7 @@ svg text { fill: currentColor; }
 
 /* Typing */
 
-.toolbar { display: flex; gap: .6rem; align-items: center; }
+.toolbar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .typing-wrap { overflow-x: auto; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
 table.typing { border-collapse: separate; border-spacing: 0; }
 table.typing th {
@@ -306,6 +306,9 @@ td.status.bad { background: var(--red-soft); color: var(--red); }
     background: transparent;
     color: var(--green);
 }
+.plus-minus { display: flex; gap: .3rem; }
+.plus-minus .minus { flex: 0 0 2.4rem; font-size: 1.1rem; }
+td.off { opacity: .35; }
 td.num { color: var(--muted); font-size: .85rem; }
 td.num.hl { color: var(--red); font-weight: 700; }
 .waiting { text-align: center; }
@@ -343,14 +346,18 @@ dialog .buttons { justify-content: flex-end; }
 
 /* Printing shows only #print, filled by printPage(): ballots or the protocol */
 
-.ballots { column-count: 2; }
-.ballot { break-inside: avoid; }
+/* Small, so that eight ballots fit on a page, six in landscape */
+.ballots { display: flex; flex-wrap: wrap; column-gap: 2em; font: 10px/1.2 sans-serif; }
+.ballots :is(h1, p) { font-size: inherit; margin: 0; }
+.ballot { flex: 0 0 calc(50% - 1em); break-inside: avoid; padding-top: .5em; overflow: hidden; }
+@media (orientation: landscape) { .ballot { flex-basis: calc(33.3% - 1.4em); } }
 .ballot_row { margin-left: 2em; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
 .cut { white-space: nowrap; overflow: hidden; }
 @media screen { #print { display: none; } }
 @media print {
     body > :not(#print) { display: none !important; }
+    @page { margin: 1cm; }
     body { background: #fff; color: #000; }
 }
 

@@ -5,8 +5,9 @@
 Předseda vyplní své jméno a stiskne *Předseda komise*. Kód volby se vytvoří
 sám (např. `lipa472`). Vlevo nahoře se objeví kód volby a odkaz pro členy
 komise, které jim předseda pošle nebo přečte. Tlačítkem *Zpět na úvodní obrazovku*
-lze volbu ještě před zahájením zahodit, např. kvůli novému kódu a odkazu;
-připojení členové komise se odpojí. Totéž udělá tlačítko Zpět v prohlížeči.
+(nebo Zpět v prohlížeči) se předseda vrátí na úvodní obrazovku; volba zůstane
+uložená a připojení členové komise počkají. Pokračovat v ní nebo ji smazat lze
+na úvodní obrazovce.
 
 V místní síti musí předseda aplikaci otevřít programem `stvballot` na svém
 počítači.
@@ -74,7 +75,7 @@ dosud zadané lístky se tím ztratí.
 
 ### Průběh volby
 
-Průběh volby tlačítko "Tisk hlasovacích lístků", které otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF.
+Tlačítko *Tisk hlasovacích lístků* v nastavení i v průběhu volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku.
 
 Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu
 členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:
