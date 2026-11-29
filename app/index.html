@@ -410,6 +410,7 @@
             </thead>
             <tbody data-list="progress"></tbody>
           </table>
+          <p class="note muted">Opravit hromádku znovu otevře hromádku, aby ji člen komise mohl opravit.</p>
         </section>
         <div class="actions">
           <span class="nobr">
@@ -419,13 +420,15 @@
             </help-tip>
           </span>
           <div class="right">
-            <p class="note warn" data-if="!canClose">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>
-            <span class="nobr">
-              <button class="btn primary" data-action="close" data-disabled="!canClose">Uzavřít sčítání</button><help-tip>
-                Spočítá výsledek volby. Nelze vrátit: hromádky pak už nepůjde opravit ani znovu
-                otevřít.
-              </help-tip>
-            </span>
+            <div>
+              <span class="nobr">
+                <button class="btn primary" data-action="close" data-disabled="!canClose">Uzavřít sčítání</button><help-tip>
+                  Spočítá výsledek volby. Pokud se pak ukáže chyba, můžete se tlačítkem Zpět ke
+                  sčítání vrátit a hromádky opravit.
+                </help-tip>
+              </span>
+              <p class="note warn" data-if="!canClose">Sčítání lze uzavřít, až budou všechny hromádky svítit zeleně.</p>
+            </div>
           </div>
         </div>
       </div>

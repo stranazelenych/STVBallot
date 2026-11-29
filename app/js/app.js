@@ -604,7 +604,7 @@ const actions = {
     },
     // The start screen then offers to come back, possibly under another name.
     async leave() {
-        if (S.screen != 'connect' && !await confirmDialog('Opravdu odejít z této volby? Můžete se znovu vrátit, ale udělejte to předtím, než předseda zahájí sčítání hlasů.', 'Odejít', 'Zůstat')) return;
+        if (S.screen != 'connect' && !S.late && !await confirmDialog('Opravdu odejít z této volby? Můžete se znovu vrátit, ale udělejte to předtím, než předseda zahájí sčítání hlasů.', 'Odejít', 'Zůstat')) return;
         net.stop();
         Object.assign(S, {mode: null, phase: 0, status: null, joinCode: ''});
         go('start');
@@ -619,7 +619,7 @@ const actions = {
         go('setup');
     },
     async close() {
-        if (await confirmDialog('Opravdu uzavřít sčítání? Spočítá se výsledek a hromádky už nepůjde opravit ani znovu otevřít.',
+        if (await confirmDialog('Opravdu uzavřít sčítání a spočítat výsledek?',
                                 'Uzavřít sčítání', 'Pokračovat v zadávání'))
             closeCounting();
     },
@@ -981,8 +981,7 @@ const lists = {
             const st = groupStatus(g);
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
                 <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
-                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}
-                    <small class="muted">Znovu otevře hromádku, aby ji člen komise mohl opravit.</small></td></tr>`;
+                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`;
         }).join('');
     },
 
