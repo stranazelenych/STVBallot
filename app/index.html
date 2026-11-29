@@ -60,7 +60,8 @@
             <b>Předseda komise</b>
             <span>Založíte volbu a řídíte sčítání.</span>
           </button><help-tip>
-            Sami v této záložce pak nezadáváte lístky, to dělají členové komise. Pokud chcete
+            Předseda komise nebo někdo, koho tím pověří, zde nastaví a řídí volbu.
+            Zde nezadáváte lístky, to dělají ostatní členové komise. Pokud chcete
             zadávat lístky, musíte si otevřít další záložku nebo okno prohlížeče.
           </help-tip>
         </div>
@@ -70,9 +71,9 @@
             <span>Sami zadáte a spočítáte lístky.</span>
           </button><help-tip>
             <p>Tato volba slouží zejména pro testování a pro případ, kdy chcete importovat
-              a prozkoumat již proběhlou volbu nebo volbu, kde se hlasy sečetly externě: pak
+              a prozkoumat již proběhlou volbu nebo volbu, kde se hlasy sečetly externě. Pro oboje
               potřebujete příslušný soubor JSON s hlasy.</p>
-            <p>Volební komise musí vždy být alespoň dvoučlenná a pro kontrolu je lepší
+            <p>Je možné tu i nastavit volbu a zadat hlasy, ale volební komise musí vždy být alespoň dvoučlenná a pro kontrolu je lepší
               i v takovém případě použít dvě zařízení a spočítat hlasy nadvakrát.</p>
           </help-tip>
         </div>
@@ -201,7 +202,7 @@
             </div>
             <div class="field">
               <span>
-                <label for="candidateCount">Počet kandidátů</label><help-tip>Kolik lidí v této volbě kandiduje. Určuje počet řádků v seznamu kandidátů.</help-tip>
+                <label for="candidateCount">Počet kandidátů</label><help-tip>Kolik lidí v této volbě kandiduje. Určuje počet řádků v seznamu kandidátů.</help-tip>
               </span>
               <input type="text" id="candidateCount" data-bind="setup.candidateCount" inputmode="numeric" required pattern="[1-9][0-9]*">
             </div>
