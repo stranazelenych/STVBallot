@@ -2,7 +2,8 @@
 // filled in by render(), and handlers found through data-action and data-bind.
 'use strict';
 
-const VOTE_KEY = 'stvballot-vote', MEMBER_KEY = 'stvballot-member', NAME_KEY = 'stvballot-name';
+// Saved elections are kept under these prefixes and an id each.
+const VOTE_KEY = 'stvballot-vote-', MEMBER_KEY = 'stvballot-member-', NAME_KEY = 'stvballot-name';
 const stv = new STV();
 const params = new URLSearchParams(location.search);
 
@@ -14,11 +15,19 @@ const formatTime = t => new Date(t).toLocaleString('cs-CZ', {day: 'numeric', mon
 const normCode = c => c.toLowerCase().normalize('NFD').replace(/[̀-ͯ\s-]/g, '');
 const plural = (n, one, few, many) => n == 1 ? one : n >= 2 && n <= 4 ? few : many;
 
-// Saved data is kept for a week; older formats are dropped.
-for (const k of [VOTE_KEY, MEMBER_KEY]) {
-    const v = load(k);
-    if (v && (!(Date.now() - v.time < 7 * 24 * 3600 * 1000) || k == VOTE_KEY && v.v != 2)) localStorage.removeItem(k);
+// Saved elections, newest first, as [key, data].
+const saved = prefix => Object.keys(localStorage).filter(k => k.startsWith(prefix))
+    .map(k => [k, load(k)]).sort((a, b) => b[1].time - a[1].time);
+const memberKey = code => MEMBER_KEY + normCode(code);
+// From when only one of each was kept.
+for (const [old, key] of [['stvballot-vote', v => VOTE_KEY + v.time], ['stvballot-member', v => memberKey(v.code)]]) {
+    const v = load(old);
+    if (v) localStorage.setItem(key(v), JSON.stringify(v));
+    localStorage.removeItem(old);
 }
+// The chair's elections stay until deleted, the members' for a week.
+for (const [k, v] of saved(VOTE_KEY)) if (v.v != 2) localStorage.removeItem(k);
+for (const [k, v] of saved(MEMBER_KEY)) if (!(Date.now() - v.time < 7 * 24 * 3600 * 1000)) localStorage.removeItem(k);
 
 /* State */
 
@@ -36,6 +45,7 @@ const S = {
     status: null,     // of a member's connection
     found: [],        // elections running on the local network, null if hosted
     room: null,       // the chair's election: code, key, link, port
+    voteKey: null,    // where the chair's or simple election is saved
     linkCopied: false,
     clients: [],      // members: sid, name
     setup: newSetup(),
@@ -250,21 +260,22 @@ function printBallots(setup, title) {
 /* Persistence of the chair's or simple-mode election */
 
 // Held by the tab running the election, so that others do not delete it.
-let unlock = null;
-function holdLock(on) {
-    if (on && !unlock) {
-        unlock = () => {};
-        navigator.locks?.request('vote', () => new Promise(r => unlock = r));
-    }
-    if (!on && unlock) { unlock(); unlock = null; }
+let held = null, unlock = () => {};
+function holdLock(key) {
+    if (key == held) return;
+    unlock();
+    unlock = () => {};
+    held = key;
+    if (key) navigator.locks?.request(key, () => held == key ? new Promise(r => unlock = r) : null);
 }
-const runElsewhere = async () => (await navigator.locks?.query())?.held.some(l => l.name == 'vote');
+const runElsewhere = async key => key != held && (await navigator.locks?.query())?.held.some(l => l.name == key);
 const ELSEWHERE = 'Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Zavřete je, než budete moci ';
 
 let lastSaved = null;
 function saveVote() {
-    holdLock((S.mode == 'server' || S.mode == 'standalone') && S.phase);
-    if (!unlock) return;
+    const on = (S.mode == 'server' || S.mode == 'standalone') && S.phase;
+    holdLock(on ? S.voteKey : null);
+    if (!on) return;
     const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
         clients: S.clients, setup: S.setup, groups: S.groups, report: S.report, mandates: S.mandates,
         ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
@@ -272,12 +283,13 @@ function saveVote() {
     if (json != lastSaved) {
         lastSaved = json;
         v.time = Date.now();
-        localStorage.setItem(VOTE_KEY, JSON.stringify(v));
+        localStorage.setItem(S.voteKey, JSON.stringify(v));
     }
 }
 
-function restoreVote() {
-    const v = load(VOTE_KEY);
+function restoreVote(key) {
+    const v = load(key);
+    S.voteKey = key;
     Object.assign(S, {mode: v.mode, phase: v.phase, name: v.name, clients: v.clients, setup: v.setup, groups: v.groups,
         report: v.report, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0});
     for (const p of S.groups.flat()) ensureTrailing(p);
@@ -476,7 +488,7 @@ net.on.server = msg => {
         break;
     case 'disconnect':
         net.stop();
-        localStorage.removeItem(MEMBER_KEY);
+        localStorage.removeItem(memberKey(S.joinCode));
         S.joinCode = '';
         go('start');
         return;
@@ -495,7 +507,7 @@ function findElections() {
 setInterval(() => { if (S.screen == 'connect') findElections(); }, 5000);
 
 // A member's election, to join it again; its name is known once it starts.
-const saveMember = () => localStorage.setItem(MEMBER_KEY, JSON.stringify({code: S.joinCode, name: S.name,
+const saveMember = () => localStorage.setItem(memberKey(S.joinCode), JSON.stringify({code: S.joinCode, name: S.name,
     vote: S.mode == 'client' && S.phase == 2 ? S.setup.voteNo : undefined, time: Date.now()}));
 
 function joinSession() {
@@ -507,7 +519,7 @@ function joinSession() {
 /* Actions, found by data-action */
 
 function start(mode, join = true) {
-    if (mode != 'client') localStorage.removeItem(VOTE_KEY);
+    if (mode != 'client') S.voteKey = VOTE_KEY + Date.now();
     localStorage.setItem(NAME_KEY, S.name);
     Object.assign(S, {mode: mode, phase: 1});
     if (mode == 'client') {
@@ -529,30 +541,22 @@ function chooseFile(accept, then) {
 }
 
 const actions = {
-    async start(d) {
-        if (d.mode != 'client') {
-            if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'založit novou volbu.', 'Rozumím', '');
-            const v = load(VOTE_KEY);
-            if (v && !await confirmDialog(fill('Založením nové volby smažete rozdělanou volbu „{name}“ z {date}. Nedá se to vrátit.',
-                {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat a založit novou')) return;
-        }
-        start(d.mode);
+    start: d => start(d.mode),
+    rejoin: d => { S.joinCode = load(d.id).code; start('client'); },
+    async restore(d) {
+        if (await runElsewhere(d.id)) return confirmDialog(ELSEWHERE + 'v této volbě pokračovat zde.', 'Rozumím', '');
+        return restoreVote(d.id);
     },
-    rejoin: () => { S.joinCode = load(MEMBER_KEY).code; start('client'); },
-    async restore() {
-        if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'v této volbě pokračovat zde.', 'Rozumím', '');
-        return restoreVote();
-    },
-    async deleteSaved() {
-        if (await runElsewhere()) return confirmDialog(ELSEWHERE + 'tuto volbu smazat.', 'Rozumím', '');
-        const v = load(VOTE_KEY);
+    async deleteSaved(d) {
+        if (await runElsewhere(d.id)) return confirmDialog(ELSEWHERE + 'tuto volbu smazat.', 'Rozumím', '');
+        const v = load(d.id);
         if (await confirmDialog(fill('Opravdu smazat rozdělanou volbu „{name}“ z {date}? Nedá se to vrátit.', {name: v.setup.voteNo, date: formatTime(v.time)}), 'Smazat volbu'))
-            localStorage.removeItem(VOTE_KEY);
+            localStorage.removeItem(d.id);
     },
-    async deleteMember() {
-        const m = load(MEMBER_KEY);
+    async deleteMember(d) {
+        const m = load(d.id);
         if (await confirmDialog(fill('Opravdu smazat volbu {code} z {date}? Smaže se jen z tohoto prohlížeče.', {code: m.code, date: formatTime(m.time)}), 'Smazat volbu'))
-            localStorage.removeItem(MEMBER_KEY);
+            localStorage.removeItem(d.id);
     },
     joinSession: joinSession,
     rename() {
@@ -593,7 +597,7 @@ const actions = {
                 : 'Opravdu zahodit nastavení této volby?', 'Zahodit volbu', 'Pokračovat v nastavení')) return;
         for (const c of S.clients) net.toClient(c.sid, {command: 'disconnect'});
         net.stop();
-        localStorage.removeItem(VOTE_KEY);
+        localStorage.removeItem(S.voteKey);
         Object.assign(S, {mode: null, phase: 0, room: null, clients: [], setup: newSetup()});
         go('start');
         return true;
@@ -802,8 +806,6 @@ const when = {
     noName: () => !S.name,
     canChair: () => S.canChair,
     notLocalhost: () => S.notLocalhost,
-    savedVote: () => load(VOTE_KEY),
-    savedMember: () => load(MEMBER_KEY),
     found: () => S.found?.length,
     cannotJoin: () => !S.name || !S.joinCode,
     member: () => S.mode == 'client',
@@ -828,16 +830,6 @@ const when = {
 
 // data-text and data-href
 const text = {
-    savedVote() {
-        const v = load(VOTE_KEY);
-        return fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ s kódem „{code}“ jako předseda komise ({date})'
-            : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: v.setup.voteNo, code: v.room?.code, date: formatTime(v.time)});
-    },
-    savedMember() {
-        const m = load(MEMBER_KEY);
-        return fill(m.vote ? 'Pokračovat v rozdělané volbě „{vote}“ s kódem „{code}“ jako člen komise „{name}“'
-            : 'Pokračovat ve volbě s kódem {code} jako člen komise „{name}“', {vote: m.vote, code: m.code, name: S.name});
-    },
     status: () => STATUS[S.status],
     joinCode: () => S.joinCode,
     voteTitle: () => voteTitle(),
@@ -853,6 +845,16 @@ const text = {
 // data-list: generated HTML. Fields get their values from data-bind, so the
 // HTML stays the same while typing and the fields are not replaced.
 const lists = {
+    saved: () => [...saved(VOTE_KEY), ...saved(MEMBER_KEY)].sort((a, b) => b[1].time - a[1].time).map(([k, v]) => {
+        const label = k.startsWith(MEMBER_KEY)
+            ? fill(v.vote ? 'Pokračovat v rozdělané volbě „{vote}“ s kódem „{code}“ jako člen komise „{name}“'
+                : 'Pokračovat ve volbě s kódem „{code}“ jako člen komise „{name}“', {vote: esc(v.vote), code: esc(v.code), name: esc(S.name)})
+            : fill(v.mode == 'server' ? 'Pokračovat v rozdělané volbě „{name}“ s kódem „{code}“ jako předseda komise ({date})'
+                : 'Pokračovat v rozdělané jednoduché volbě „{name}“ ({date})', {name: esc(v.setup.voteNo), code: esc(v.room?.code), date: formatTime(v.time)});
+        const member = k.startsWith(MEMBER_KEY), id = `data-id="${esc(k)}"`;
+        return `<div class="saved">${btn(member ? 'rejoin' : 'restore', label, id + (member && !S.name ? ' disabled' : ''), 'primary')}` +
+            `${btn(member ? 'deleteMember' : 'deleteSaved', 'Smazat tuto volbu', id, 'secondary')}</div>`;
+    }).join(''),
     found: () => '<option value="">Vyberte volbu…</option>' +
         S.found.map(c => `<option ${c == normCode(S.joinCode) ? 'selected' : ''}>${esc(c)}</option>`).join(''),
 
@@ -932,10 +934,10 @@ addEventListener('popstate', async () => {
     if (S.screen != 'start' && !(out && await actions[out]())) history.pushState('app', '');
 });
 fetch('chair').then(r => { S.canChair = r.ok; S.notLocalhost = r.status == 421; if (S.screen == 'start') render(); });
-const member = load(MEMBER_KEY);
+const member = params.get('join') && load(memberKey(params.get('join')));
 if (member && !params.get('name')) {
     S.name = member.name;
-    if (params.get('join') && normCode(params.get('join')) == normCode(member.code)) params.set('name', member.name);
+    params.set('name', member.name);
 }
 render();
 // The members' link: join at once if the name is known, else ask for it.

@@ -184,11 +184,11 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := r.URL.Query().Get("key")
-	// Taking an election back yields to a chair connected in another tab:
-	// locally to any election, as starting one ends the others.
+	// Yield to a chair connected in another tab: locally to any, as starting
+	// an election ends the others.
 	for c, o := range h.rooms {
 		same := c == code && subtle.ConstantTimeCompare([]byte(key), []byte(o.key)) == 1
-		if key != "" && o.chairs > 0 && (same || !h.hosted) {
+		if o.chairs > 0 && (!h.hosted || key != "" && same) {
 			http.Error(w, "volbu řídí jiná záložka", http.StatusLocked)
 			return
 		}
