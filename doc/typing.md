@@ -32,7 +32,7 @@ Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě 
 
 Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.
 
-Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lístek, např. když omylem klepnete na jméno kandidáta navíc. U neplatného nebo prázdného hlasu se pořadí kandidátů zašedí a nelze ho vyplnit.
+Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lístek, např. když omylem začnete nový. U neplatného nebo prázdného hlasu se pořadí kandidátů zašedí a nelze ho vyplnit; zaškrtnout lze jen jedno z obou políček.
 
 Tlačítko *Uzavřít tuto hromádku* označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.
 
@@ -42,11 +42,11 @@ V případě, že kontrolní hromádka se neshoduje s hlavní, jsou problematick
 
 ### Zadání lístků
 
-V oblasti zadání lístků jsou vlevo tlačítka se jmény kandidátů a pod nimi tlačítko + pro přidávání nových lístků. Každému hlasovacímu lístku odpovídá jeden sloupec. Sloupce jsou číslovány pro lepší zpětnou kontrolu. Pokud je detekována neshoda na některém lístku. Jeho číslo se objevuje tučně.
+V oblasti zadání lístků jsou vlevo tlačítka se jmény kandidátů a pod nimi tlačítko + pro přidávání nových lístků. Každému hlasovacímu lístku odpovídá jeden sloupec. Sloupce jsou nahoře číslovány pro lepší zpětnou kontrolu. Pokud je detekována neshoda na některém lístku. Jeho číslo se objevuje tučně.
 
 Hlasovací lístek lze zadat dvěma základními způsoby:
 
-1. myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které má preferenci 2, atd. Tímto způsobem se do sloupce vyplňují po řadě daná čísla. Pro vyplnění dalšího lístku je možné buď kliknout na tlačítko +, nebo pokud nejpreferovanější kandidát z dalšího lístku byl uveden i na právě vyplněném, je možné prostým kliknutím na jeho jméno začít vyplňovat nový lístek.
+1. myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které má preferenci 2, atd. Tímto způsobem se do posledního sloupce vyplňují po řadě daná čísla. Pro vyplnění dalšího lístku je možné buď kliknout na tlačítko +, nebo pokud nejpreferovanější kandidát z dalšího lístku byl uveden i na právě vyplněném, je možné prostým kliknutím na jeho jméno začít vyplňovat nový lístek.
 1. klávesnicí: Je možné přímo zadávat čísla do jednotlivých buněk.
 
 Nad sloupcem je kontrolní nápis *ok*, který se změní v případě, že lístek není zadán korektně (t.j. nejde o souvislou řadu přirozených čísel začínající jedničkou). Pokud je chyba v samotném hlasovacím lístku, je nutné ho označit jako *Neplatný*. V takovém případě není třeba u takového lístku čísla vyplňovat, protože se na ně stejně nebere ohled.

@@ -201,11 +201,6 @@ function announce(p, now) {
     if (now) send(); else announceTimers[desc(p)] = setTimeout(send, 300);
 }
 
-function lastIncomplete(p) {
-    const b = p.ballots, prev = b[b.length - 2];
-    return prev && prev.entries.includes('') && !prev.empty && !prev.invalid ? prev : b[b.length - 1];
-}
-
 /* Dialogs and downloads */
 
 function confirmDialog(msg, ok, cancel = 'Zrušit') {
@@ -646,21 +641,20 @@ const actions = {
         announce(p);
         render();
     },
+    // Clicks fill the last ballot; a name it already has starts the next one.
     vote: d => {
         const p = currentPile(), ci = +d.c;
         if (p.closed) return;
-        let b = lastIncomplete(p);
-        if (b.entries[ci] !== '') b = p.ballots[p.ballots.length - 1];
+        let b = p.ballots.at(-1);
+        if (b.entries[ci] !== '' || b.invalid || b.empty) p.ballots.push(b = blankBallot());
         b.entries[ci] = String(Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1);
-        ensureTrailing(p);
         announce(p);
     },
-    addBallot: () => { currentPile().ballots.push(blankBallot()); },
+    addBallot: () => ensureTrailing(currentPile()),
     removeBallot() {
         const p = currentPile();
-        while (p.ballots.length && !isReal(p.ballots.at(-1))) p.ballots.pop();
         p.ballots.pop();
-        ensureTrailing(p);
+        if (!p.ballots.length) p.ballots.push(blankBallot());
         announce(p);
     },
     done: () => { const p = currentPile(); p.closed = true; announce(p, true); },
@@ -699,9 +693,9 @@ document.addEventListener('input', e => {
     if (el.dataset.pile !== undefined) { S.current = +el.value; return render(); }
     const path = el.dataset.bind, b = /^ballot\.(\d+)\.(invalid|empty)$/.exec(path || '');
     if (b) {
-        const p = currentPile();
-        p.ballots[b[1]][b[2]] = el.checked;
-        ensureTrailing(p);
+        const p = currentPile(), ballot = p.ballots[b[1]];
+        ballot[b[2]] = el.checked;
+        if (el.checked) ballot[b[2] == 'invalid' ? 'empty' : 'invalid'] = false;
         announce(p);
     } else if (path) {
         setPath(path, el.type == 'checkbox' ? el.checked : el.value);
@@ -714,10 +708,9 @@ document.addEventListener('input', e => {
 
 // Typing a preference updates its column only, unless a new ballot is needed.
 function typeEntry(el) {
-    const p = currentPile(), b = p.ballots[el.dataset.b], wasLast = b == p.ballots[p.ballots.length - 1];
+    const p = currentPile(), b = p.ballots[el.dataset.b];
     b.entries[el.dataset.c] = el.value.trim();
     announce(p);
-    if (wasLast && isReal(b)) return (ensureTrailing(p), render());
     const st = ballotStatus(b), cell = document.querySelector(`[data-status="${el.dataset.b}"]`);
     cell.textContent = st.text;
     cell.title = st.title;
@@ -916,7 +909,8 @@ const lists = {
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}">
             <input type="checkbox" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
-        return row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
+        return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}">${i + 1}</td>`).join('')}</tr>`
+            + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
                 return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
             }).join(''))
@@ -929,9 +923,8 @@ const lists = {
                         data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed || (off ? 'disabled' : '')}></td>`;
                 }).join('')}</tr>`).join('')
             + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${closed}>+</button><button
-                class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.some(isReal) ? '' : 'disabled')}>−</button></span>
-                <small>Klikání na jména kandidátů vyplní jejich pořadí. „+“ přidá lístek, „−“ smaže poslední lístek.</small></th>
-                ${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''}" title="Toto je hlas č. ${i + 1}">${i + 1}</td>`).join('')}</tr>`;
+                class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled')}>−</button></span>
+                <small>Klikání na jména kandidátů vyplní jejich pořadí v posledním lístku: „+“ přidá lístek, „−“ smaže poslední lístek.</small></th></tr>`;
     },
 };
 

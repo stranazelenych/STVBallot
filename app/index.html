@@ -149,17 +149,21 @@
       <div class="headline">
         <h2 data-text="voteTitle"></h2>
         <div class="toolbar">
-          <label for="pile">Nyní zadávaná hromádka:</label>
-          <select id="pile" data-pile data-key="pile" data-list="piles"></select>
+          <div>
+            <label for="pile">Nyní zadávaná hromádka:</label>
+            <select id="pile" data-pile data-key="pile" data-list="piles"></select>
+            <p class="note muted" data-if="member">
+              Po zadání svojí hromádky zadejte kontrolní hromádku, která vám byla přidělena.
+            </p>
+          </div>
           <span class="nobr">
             <button class="btn secondary" data-action="clearPile" data-disabled="pileClosed">Začít znovu</button><help-tip>
               Smaže všechny lístky zadané v této hromádce, abyste ji mohli zadat znovu od začátku.
+              Pokud jste již zadali svoji i kontrolní hromádku, druhá zadaná hromádka zůstane
+              nedotčena.
             </help-tip>
           </span>
         </div>
-        <p class="note muted" data-if="member">
-          Po zadání svojí hromádky zadejte kontrolní hromádku, která vám byla přidělena.
-        </p>
       </div>
       <p class="banner" data-if="pileClosed">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>
       <p class="banner" data-if="chairAway">
@@ -182,9 +186,10 @@
               co jste zadali.
             </help-tip>
           </span>
-          <button class="btn primary" data-action="done" data-disabled="pileClosed">
-            Uzavřít tuto hromádku (znovu ji otevřít může jen předseda komise)
-          </button>
+          <div>
+            <button class="btn primary" data-action="done" data-disabled="pileClosed">Uzavřít tuto hromádku</button>
+            <p class="note">Znovu ji otevřít může jen předseda komise.</p>
+          </div>
         </div>
       </div>
     </div>

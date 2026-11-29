@@ -265,7 +265,8 @@ svg text { fill: currentColor; }
 
 /* Typing */
 
-.toolbar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.toolbar { display: flex; gap: .6rem 1rem; align-items: start; flex-wrap: wrap; }
+.toolbar .note { margin: .3rem 0 0; max-width: 24rem; }
 .typing-wrap { overflow-x: auto; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
 table.typing { border-collapse: separate; border-spacing: 0; }
 table.typing th {
@@ -280,11 +281,15 @@ table.typing th {
     border-right: 1px solid var(--line);
     min-width: 11rem;
 }
-table.typing th small { display: block; white-space: normal; text-align: left; color: var(--muted); }
+/* The help below the buttons does not widen the column. */
+table.typing th small { display: block; white-space: normal; text-align: left; color: var(--muted); width: 0; min-width: 100%; }
 table.typing td { text-align: center; padding: .2rem .25rem; min-width: 3.6rem; }
 .cand {
     width: 100%;
     max-width: 16rem;
+    font-size: .9rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
     text-align: left;
     padding: .35rem .7rem;
     border-radius: 10px;
@@ -306,7 +311,7 @@ td.status.bad { background: var(--red-soft); color: var(--red); }
     background: transparent;
     color: var(--green);
 }
-.plus-minus { display: flex; gap: .3rem; }
+.plus-minus { display: flex; gap: .3rem; max-width: 16rem; margin-left: auto; }
 .plus-minus .minus { flex: 0 0 2.4rem; font-size: 1.1rem; }
 td.off { opacity: .35; }
 td.num { color: var(--muted); font-size: .85rem; }
@@ -338,9 +343,10 @@ dialog .buttons { justify-content: flex-end; }
     .field { grid-template-columns: 1fr; }
     .card { padding: 1rem; }
     .actions { position: static; background: none; flex-wrap: wrap; }
-    .actions .right { flex-wrap: wrap; justify-content: end; }
     table.progress :is(td, th) { padding: .4rem .3rem; }
-    table.typing th { min-width: 8rem; }
+    table.typing th { min-width: 0; white-space: normal; }
+    .cand { max-width: 7rem; }
+    .actions .right { flex-direction: column; align-items: end; }
     .saved { flex-direction: column; }
 }
 
