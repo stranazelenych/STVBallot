@@ -732,17 +732,21 @@ function typeEntry(el) {
     cell.className = 'status ' + st.cls;
 }
 
-// In the setup's candidates, up and down move between the rows (the gender
-// select keeps them), left and right between the checkboxes.
+// In the setup, up and down move between the rows of a card (a select keeps
+// them for its values), left and right along a row, out of a text at its edge.
+const ROWS = '.crow, .field, .constraint';
 document.addEventListener('keydown', e => {
-    const el = e.target, crow = el.closest?.('.crow'), k = e.key;
-    if (!crow || e.ctrlKey || e.altKey || e.metaKey) return;
-    const fields = r => [...r.querySelectorAll('input, select')], i = fields(crow).indexOf(el);
+    const el = e.target, row = el.closest?.(ROWS), k = e.key;
+    if (!row || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const fields = r => [...r.querySelectorAll('input, select')], i = fields(row).indexOf(el);
+    const text = el.type == 'text', start = !text || el.selectionEnd == 0, end = !text || el.selectionStart == el.value.length;
     let to;
-    if ((k == 'ArrowUp' || k == 'ArrowDown') && el.tagName != 'SELECT')
-        to = fields((k == 'ArrowUp' ? crow.previousElementSibling : crow.nextElementSibling) || crow)[i];
-    else if ((k == 'ArrowLeft' || k == 'ArrowRight') && el.type == 'checkbox')
-        to = fields(crow)[i + (k == 'ArrowLeft' ? -1 : 1)];
+    if ((k == 'ArrowUp' || k == 'ArrowDown') && el.tagName != 'SELECT') {
+        const rows = [...row.closest('.card').querySelectorAll(ROWS)].filter(r => fields(r).length);
+        const r = rows[rows.indexOf(row) + (k == 'ArrowUp' ? -1 : 1)];
+        to = r && fields(r)[Math.min(i, fields(r).length - 1)];
+    } else if (k == 'ArrowLeft' && start) to = fields(row)[i - 1];
+    else if (k == 'ArrowRight' && end) to = fields(row)[i + 1];
     if (to) { e.preventDefault(); to.focus(); }
 });
 

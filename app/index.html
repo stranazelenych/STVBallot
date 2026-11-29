@@ -209,13 +209,15 @@
     <!-- The chair or the simple election: setup -->
     <div data-screen="setup">
       <div class="headline">
-        <h2>Parametry volby</h2>
-        <span class="nobr">
-          <button class="btn secondary" data-action="toStart">Zpět na úvodní obrazovku</button><help-tip>
-            Volba zůstane uložená a připojení členové komise počkají. Pokračovat v ní nebo ji
-            smazat můžete na úvodní obrazovce.
-          </help-tip>
-        </span>
+        <div>
+          <h2>Parametry volby</h2>
+          <span class="nobr">
+            <button class="btn secondary" data-action="toStart">Zpět na úvodní obrazovku</button><help-tip>
+              Volba zůstane uložená a připojení členové komise počkají. Pokračovat v ní nebo ji
+              smazat můžete na úvodní obrazovce.
+            </help-tip>
+          </span>
+        </div>
         <div class="print">
           <span class="nobr">
             <button class="btn" data-action="printBallots" data-disabled="noNames"
@@ -351,8 +353,8 @@
             </div>
             <div class="rows" data-list="candidates"></div>
             <p class="muted" data-if="noCandidates">Nejdřív vyplňte počet kandidátů.</p>
+            <p class="poshint" data-if="posHint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>
           </div>
-          <p class="poshint" data-if="posHint">Zaškrtněte ty pozice, na které kandidát(ka) kandiduje.</p>
 
           <div class="split">
             <div>
@@ -412,7 +414,7 @@
           <span class="nobr">
             <button class="btn secondary" data-action="cancelVote">Zpět k nastavení volby</button><help-tip>
               Zahodí sčítání a vrátí vás k nastavení volby, např. aby se mohl připojit další člen
-              komise.
+              komise. Členové komise si předtím to, co již zadali, mohou uložit do souboru a pak znova nahrát.
             </help-tip>
           </span>
           <div class="right">
