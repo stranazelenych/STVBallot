@@ -202,17 +202,21 @@ function groupStatus(g) {
 
 // What the piles agreeing cannot catch, as both may have the same mistake.
 function closeWarnings() {
-    const w = [], ids = test => S.groups.flatMap(([p]) => p.ballots.map((b, i) => test(b, i, p) ? pileLetter(p) + (i + 1) : '').filter(Boolean));
     const n = S.groups.reduce((s, [p]) => s + progress(p), 0), m = parseInt(S.setup.ballotCount);
-    if (n != m) w.push(fill(plural(n, 'Zadán {n} lístek', 'Zadány {n} lístky', 'Zadáno {n} lístků') + ', v nastavení je {m} hlasovacích lístků.', {n: n, m: m}));
+    return n == m ? [] : [fill(plural(n, 'Zadán {n} lístek', 'Zadány {n} lístky', 'Zadáno {n} lístků') + ', v nastavení je {m} hlasovacích lístků.', {n: n, m: m})];
+}
+
+// Ballots both piles may have typed alike, which still must not be counted so: closing waits for them.
+function closeBlocks() {
+    const w = [], ids = test => S.groups.flatMap(([p]) => p.ballots.map((b, i) => test(b, i, p) ? pileLetter(p) + (i + 1) : '').filter(Boolean));
     const bad = ids(b => ballotStatus(b).cls == 'bad');
     if (bad.length) w.push(fill(bad.length == 1
-        ? 'Lístek {l} má chybu v pořadí preferencí, podle pokynů na lístku je tedy neplatný. Pokud je tak i na papíře, označte ho jako neplatný hlas.'
-        : 'Lístky {l} mají chybu v pořadí preferencí, podle pokynů na lístku jsou tedy neplatné. Pokud jsou tak i na papíře, označte je jako neplatný hlas.', {l: bad.join(', ')}));
+        ? 'Lístek {l} má chybu v pořadí preferencí: buď je to překlep, nebo je lístek podle pokynů na lístku neplatný a je třeba ho tak označit.'
+        : 'Lístky {l} mají chybu v pořadí preferencí: buď jsou to překlepy, nebo jsou lístky podle pokynů na lístku neplatné a je třeba je tak označit.', {l: bad.join(', ')}));
     const blank = ids((b, i, p) => !isReal(b) && i < p.ballots.findLastIndex(isReal));
     if (blank.length) w.push(fill(blank.length == 1
-        ? 'Lístek {l} nemá nic vyplněno a do výsledku se nezapočítá. Označte ho jako prázdný hlas, nebo ho odeberte.'
-        : 'Lístky {l} nemají nic vyplněno a do výsledku se nezapočítají. Označte je jako prázdný hlas, nebo je odeberte.', {l: blank.join(', ')}));
+        ? 'Lístek {l} nemá nic vyplněno: označte ho jako prázdný hlas, nebo ho odeberte.'
+        : 'Lístky {l} nemají nic vyplněno: označte je jako prázdný hlas, nebo je odeberte.', {l: blank.join(', ')}));
     return w;
 }
 
@@ -1023,7 +1027,9 @@ const when = {
     startWarning: () => S.mode == 'server' && S.clients.length >= 2,
     ballotsPrinted: () => S.ballots_printed,
     warned: () => S.warned && closeWarnings().length,
-    canClose: () => S.groups.length && S.groups.every(g => groupStatus(g).status == 'ok'),
+    allGreen: () => S.groups.length && S.groups.every(g => groupStatus(g).status == 'ok'),
+    blocked: () => is('allGreen') && closeBlocks().length,
+    canClose: () => is('allGreen') && !closeBlocks().length,
     protocolPrinted: () => S.protocol_printed,
 };
 
@@ -1037,6 +1043,7 @@ const text = {
     roomLink: () => S.room.link,
     launchLabel: () => keptFits() ? 'Pokračovat ve sčítání' : 'Zahájit sčítání',
     closeWarnings: () => closeWarnings().join(' ') + ' Uzavřít sčítání přesto můžete dalším stisknutím tlačítka.',
+    closeBlocks: () => closeBlocks().join(' '),
     pileDiff: () => currentPile().diff,
     pileLag: () => currentPile().lag,
     pileLetter: () => currentPile() ? pileLetter(currentPile()) : '',
