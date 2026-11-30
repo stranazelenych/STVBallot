@@ -175,8 +175,10 @@ function groupStatus(g) {
     if (!g.every(p => p.closed)) return {status: 'partial', title: 'Jednou vyplněná'};
     const r = stv.crosscheck({piles: g.map(pileData)});
     if (r.status == 'ok') return {status: 'ok', title: 'Hromádky byly zadány stejně'};
-    return {status: 'error', positions: r.positions,
-        title: 'Liší se hlasy ' + r.positions.map(i => pileLetter(g[0]) + (i + 1)).join(', ') + '.'};
+    const [a, b] = g.map(progress), ids = r.positions.map(i => pileLetter(g[0]) + (i + 1));
+    return {status: 'error', positions: r.positions, title: a != b
+        ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
+        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.'};
 }
 
 // Short enough for the column; the tooltip explains it.
