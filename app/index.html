@@ -182,7 +182,7 @@
       <p class="middle" data-if="!pileClosed">
         <button class="btn secondary" data-action="middle">Odebrat nebo přidat hlas uprostřed…</button><help-tip>
           Když v hromádce uprostřed chybí nebo přebývá lístek, např. při neshodě s kontrolní
-          hromádkou: zadejte číslo hlasu (stačí 7 i A7) a hlas odeberte, nebo za něj přidejte
+          hromádkou: zadejte číslo hlasu a hlas odeberte, nebo za něj přidejte
           prázdný, který se pak vyplňuje klikáním na jména.
         </help-tip>
       </p>
@@ -524,7 +524,7 @@
       <p class="msg">Odebrat hlas, nebo za něj přidat prázdný</p>
       <p>
         <label for="at">Číslo hlasu:</label>
-        <input type="text" id="at" class="tiny" data-bind="at" placeholder="A7">
+        <span data-text="pileLetter"></span><input type="text" id="at" class="tiny" data-bind="at" inputmode="numeric" pattern="[0-9]*">
       </p>
       <div class="buttons">
         <button class="btn secondary" value="">Zpět</button>

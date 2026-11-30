@@ -268,7 +268,7 @@ table.progress tfoot .note { width: 0; min-width: 100%; margin: 0; }
 .pile-files { display: flex; gap: .6rem; flex-wrap: wrap; }
 .note.keys { margin: .6rem 0 0; }
 .middle { margin: .6rem 0 0; }
-#at { width: 4rem; text-align: left; }
+#at { width: 4rem; text-align: left; margin-left: .25rem; }
 @media (pointer: coarse) { .note.keys { display: none; } }
 
 /* Results */

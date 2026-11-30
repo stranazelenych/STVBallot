@@ -694,7 +694,7 @@ const actions = {
         document.activeElement.blur(); // coming back on close, it would move the highlight
         d.showModal();
     },
-    // A ballot missing or extra in the middle, by its number: "7" or "A7".
+    // A ballot missing or extra in the middle, by its number within the pile.
     removeAt() {
         const p = currentPile();
         p.ballots.splice(atIndex(), 1);
@@ -808,13 +808,13 @@ document.getElementById('middle').addEventListener('close', e => {
 // The ballot clicks go to (null: the last one), also prefilled as the one in the middle.
 function highlight(i) {
     S.col = i;
-    S.at = pileLetter(currentPile()) + (column() + 1);
+    S.at = String(column() + 1);
 }
 
 // The ballot numbered in the field for one in the middle, or -1.
 const atIndex = () => {
-    const n = parseInt(/\d+$/.exec(S.at || '')?.[0]), p = currentPile();
-    return n >= 1 && n <= p.ballots.length ? n - 1 : -1;
+    const n = +S.at, p = currentPile();
+    return Number.isInteger(n) && n >= 1 && n <= p.ballots.length ? n - 1 : -1;
 };
 
 // The ballot the clicks on names go to.
@@ -991,6 +991,7 @@ const text = {
     launchProblem: () => launchProblem(),
     roomCode: () => S.room.code,
     roomLink: () => S.room.link,
+    pileLetter: () => currentPile() ? pileLetter(currentPile()) : '',
     localhost: () => `http://localhost:${location.port}/`,
     roomPort: () => S.room.port,
     copyLabel: () => S.linkCopied ? 'Zkopírováno' : 'Zkopíruj odkaz',
