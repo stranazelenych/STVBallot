@@ -282,6 +282,8 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 :is([data-list=report2], [data-list=report3]) h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); }
 :is([data-list=report2], [data-list=report3]) h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
 :is([data-list=report2], [data-list=report3]) h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
+.cycle { border: 1px solid var(--line); border-radius: 10px; padding: .2rem 1rem 1rem; margin: 1.4rem 0; }
+:is([data-list=report2], [data-list=report3]) .cycle h3 { font-size: 1.25rem; margin: .8rem 0 .6rem; }
 :is([data-list=report2], [data-list=report3]) table { border-collapse: collapse; margin: .3rem 0; }
 :is([data-list=report2], [data-list=report3]) table :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
 .votes td + td { min-width: 7rem; max-width: 10rem; }

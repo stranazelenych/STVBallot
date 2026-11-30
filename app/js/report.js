@@ -79,6 +79,7 @@ window.stv_report = function(setup, list, Engine) {
         return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
             ')</summary>' + t + '</details>';
     }
+    var cycle = 0; // the current cycle, inside its box
     var lastOut = null, k1won = ''; // the line removing the last candidate; those elected again in step 1
     // The word for a man, a woman, or both forms without a gender.
     function g(name, m, f) {
@@ -108,7 +109,9 @@ window.stv_report = function(setup, list, Engine) {
                 /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|Již zvolené nelze vyřadit|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
             if (steps && !inStep) steps = false, out += '</div></div>';
             var m = /^<h5>Cyklus č. (\d+)<\/h5>$/.exec(msg);
-            if (m) return out += '<h3>Cyklus č. ' + m[1] + ': ' + (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>';
+            if (m) return out += (cycle ? '</section>' : '') + '<section class="cycle"><h3>Cyklus č. ' + m[1] + ': ' +
+                (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>', cycle = +m[1];
+            if (cycle && msg.indexOf('<h2>') == 0) out += '</section>', cycle = 0;
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
@@ -121,7 +124,17 @@ window.stv_report = function(setup, list, Engine) {
             if (k1 == 'skip') return;
             if (k1 && /^<p>Sčítání ukončeno/.test(msg)) return out += '<p>Již zvolení kandidáti jsou opět zvoleni.</p>';
             if (msg == '<h2>Zvolení kandidáti:</h2><ul><li>' || msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) msg = msg.replace('kandidáti:', 'kandidáti');
-            if (msg.indexOf('Kvóta pro zvolení') >= 0) first = true, prev = null;
+            m = /^<p>Kvóta pro zvolení: ([\d,]+)<\/p>$/.exec(msg);
+            if (m) {
+                // How the quota comes about: valid ballots / (seats counted with + 1).
+                var om = setup.orderedCount, M = setup.mandateCount, n = cycle && cycle <= om ? cycle : M;
+                first = true, prev = null;
+                return out += '<p>Kvóta pro zvolení: ' + m[1] + ' = ' + pl(list.length - ab._invalid, 'platný lístek', 'platné lístky', 'platných lístků') +
+                    ' / ' + (n == 1 ? '2. Zvolen může být jen ten, kdo má víc než polovinu hlasů.' : '(' + n + ' + 1), ' +
+                    (!cycle ? 'kde ' + n + ' je počet mandátů' : cycle <= om ? 'protože v cyklu č. ' + cycle + ' se obsazují pozice 1 ' + (n == 2 ? 'a ' : 'až ') + n :
+                        'kde ' + n + ' je počet všech mandátů') +
+                    '. Víc hlasů, než je kvóta, ' + (n <= 4 ? 'mohou' : 'může') + ' mít nejvýš ' + pl(n, 'kandidát', 'kandidáti', 'kandidátů') + '.') + '</p>';
+            }
             // Only the state at the start of each round, not before every step.
             if (/^<p>Preference po vrácení/.test(msg)) return;
             if (/^<p>Shrnutí vyplněných/.test(msg)) {
@@ -208,7 +221,7 @@ window.stv_report = function(setup, list, Engine) {
         STVDataBallot.reportAggregatedBallots = table;
         STVDataGConstraint.desc = desc;
     }
-    return out + (steps ? '</div></div>' : '') + stv_charts(setup, trace);
+    return out + (steps ? '</div></div>' : '') + (cycle ? '</section>' : '') + stv_charts(setup, trace);
 };
 
 })();
