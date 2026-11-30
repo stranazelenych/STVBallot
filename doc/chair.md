@@ -75,7 +75,7 @@ dosud zadané lístky se tím ztratí.
 
 ### Průběh volby
 
-Tlačítko *Tisk hlasovacích lístků* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku. Dole na každém lístku je prázdné políčko pro komisi: po otevření urny do něj lze napsat hromádku a číslo hlasu, pod kterým se lístek zadá, aby šel při neshodě hromádek snadno najít. Lístky musí být při rozdání voličům prázdné a stejné, proto se políčko vyplňuje až po otevření urny.
+Tlačítko *Tisk hlasovacích lístků* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku. Dole na každém lístku je prázdné políčko pro komisi: po otevření urny do něj lze napsat písmeno hromádky a číslo hlasu, pod kterým se lístek zadá (např. A7), aby šel při neshodě hromádek snadno najít. Hromádky mají písmena podle pořadí členů komise, aplikace je ukazuje za jménem (*Alice — A*). Lístky musí být při rozdání voličům prázdné a stejné, proto se políčko vyplňuje až po otevření urny.
 
 Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu
 členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:
@@ -87,6 +87,8 @@ Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá ř�
 
 Pokud člen komise u některé hromádky stiskne *Hotovo*, už ji nemůže dále upravovat. 
 Tlačítkem *Opravit* může předseda komise vrátit hromádku do otevřeného stavu, aby ji příslušní členové mohli zase upravovat. Pokud byl před tím stav *červená*, členům komise se zvýrazní lístky, ve kterých byly nalezeny rozdíly.
+
+Pokud se hlavní a kontrolní hromádka liší, pod jejím řádkem se objeví, které hlasy se liší (např. *Liší se hlasy A2, A7.*), nebo že mají hromádky různý počet hlasů a od kterého se liší. Tlačítko *Opravit hromádku* pak obě hromádky znovu otevře a členové komise uvidí lišící se hlasy červeně.
 
 Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí výsledky. Tlačítko by mělo být stisknuto až v momentě, kdy u všech hromádek svítí zelená a jsou tedy zkontrolované. Pokud se pak ukáže chyba, tlačítko *Zpět ke sčítání* na stránce s výsledky výsledek zahodí; hromádky lze znovu otevřít tlačítkem *Opravit hromádku* a sčítání po opravě znovu uzavřít.
 

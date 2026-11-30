@@ -241,6 +241,9 @@ table.progress td, table.progress th { padding: .5rem .6rem; border-bottom: 1px 
 .bar progress::-moz-progress-bar { background: var(--green); border-radius: 99px; }
 .bar progress.closed { opacity: .5; }
 table.progress td:last-child .btn { white-space: nowrap; }
+/* How the two piles differ, below their row */
+table.progress tr:has(+ tr.diff) td { border-bottom: 0; }
+table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0; }
 /* Under the repair buttons, no wider than their column */
 table.progress tfoot td { border: 0; }
 table.progress tfoot .note { width: 0; min-width: 100%; margin: 0; }
@@ -252,6 +255,7 @@ table.progress tfoot .note { width: 0; min-width: 100%; margin: 0; }
 .actions {
     position: sticky;
     bottom: 0;
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: start;
@@ -379,7 +383,7 @@ dialog .buttons { justify-content: flex-end; }
 .ballot { flex: 0 0 50%; box-sizing: border-box; padding: .25em 1em; break-inside: avoid; position: relative; }
 .ballot_row { margin-left: 2em; }
 .ballots .for_committee { text-align: right; font-size: 85%; margin: .6em 0 .4em; }
-.for_committee span { display: inline-block; width: 4em; border-bottom: 1px dotted; }
+.for_committee span { display: inline-block; width: 3em; border-bottom: 1px dotted; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
 /* Cutting lines between the ballots, two or three to a row: dashes with
    scissors every tenth, written sideways between the columns */

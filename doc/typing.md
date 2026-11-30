@@ -25,10 +25,12 @@ sčítání tlačítko Zpět v prohlížeči nic nedělá.
 
 Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě položky.
 
-1. Svoji hromádku, označenou jménem člena komise.
-1. Kontrolní hromádku, označenou *Kontrola:* a jménem člena komise, jehož hromádku kontroluje. Přiděluje ji aplikace při zahájení volby.
+1. Svoji hromádku, označenou jménem člena komise a písmenem hromádky (*Alice — A*).
+1. Kontrolní hromádku, označenou *Kontrola:*, jménem člena komise, jehož hromádku kontroluje, a písmenem jeho hromádky. Přiděluje ji aplikace při zahájení volby.
 
 **Na začátku je třeba vybrat hlavní hromádku**. Po jejím vyplnění si musí člen komise říct členu komise uvedenému v kontrolní hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až ho také někdo vyzve k předání.
+
+Lístky zadávejte v tom pořadí, v jakém leží, kontrolní hromádku ve stejném pořadí jako její vlastník: aplikace porovnává hromádky hlas po hlasu. Hlasy jsou číslovány písmenem hromádky a pořadím (A1, A2, …), stejně jako je může komise napsat na papírové lístky. Pokud se hromádky liší, předseda je znovu otevře a lišící se hlasy se ukážou červeně.
 
 Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.
 

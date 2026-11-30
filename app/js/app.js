@@ -146,6 +146,9 @@ const blankBallot = () => ({invalid: false, empty: false, entries: S.setup.candi
 const touched = b => b.entries.some(e => e !== '');
 const isReal = b => b.invalid || b.empty || touched(b);
 const desc = p => (p.name + ' ' + (p.note || '')).trim();
+// Piles are lettered like the paper stacks: "Alice — A", its ballots A1, A2, …
+const letter = i => i < 26 ? String.fromCharCode(65 + i) : String(i + 1);
+const pileLetter = p => / — (\S+)$/.exec(p.name)?.[1] ?? '';
 const progress = p => p.ballots.filter(isReal).length;
 
 function ensureTrailing(p) {
@@ -170,8 +173,11 @@ function groupStatus(g) {
     if (g.every(p => !p.closed)) return {status: 'open', title: 'Otevřená'};
     if (!g.every(p => p.closed)) return {status: 'partial', title: 'Jednou vyplněná'};
     const r = stv.crosscheck({piles: g.map(pileData)});
-    return r.status == 'ok' ? {status: 'ok', title: 'Hromádky byly zadány stejně'}
-        : {status: 'error', title: fill('Hromádky se od sebe liší (lišících se hlasů: {n})', {n: r.positions.length}), positions: r.positions};
+    if (r.status == 'ok') return {status: 'ok', title: 'Hromádky byly zadány stejně'};
+    const [a, b] = g.map(progress), ids = r.positions.map(i => pileLetter(g[0]) + (i + 1));
+    return {status: 'error', positions: r.positions, title: a != b
+        ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
+        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.'};
 }
 
 // Short enough for the column; the tooltip explains it.
@@ -251,7 +257,7 @@ function printBallots(setup, title) {
         ret += '<div class="ballot"><h1>' + esc(title) + '</h1>' + stv.ballot_header();
         for (const c of setup.candidates) ret += '<div class="ballot_row"><span class="box">❏</span>' + esc(c.name) + '</div>';
         // Empty on every ballot: the committee numbers them after opening the box.
-        ret += '<p class="for_committee">Vyplní komise – hromádka: <span></span> číslo hlasu: <span></span></p></div>';
+        ret += '<p class="for_committee">Vyplní komise – písmeno hromádky a číslo hlasu: <span></span></p></div>';
     }
     return ret + '</div>';
 }
@@ -311,13 +317,13 @@ function checkers(n) {
 function launch() {
     Object.assign(S, {phase: 2, report: '', mandates: []});
     if (S.mode == 'standalone') {
-        S.groups = [[{name: S.name, note: '', ballots: [], closed: false, client: null},
-                     {name: S.name, note: 'kontrola', ballots: [], closed: false, client: null}]];
+        S.groups = [[{name: S.name + ' — A', note: '', ballots: [], closed: false, client: null},
+                     {name: S.name + ' — A', note: 'kontrola', ballots: [], closed: false, client: null}]];
     } else {
         const by = checkers(S.clients.length);
         S.groups = S.clients.map((c, i) => [
-            {name: c.name, note: '', ballots: [], closed: false, client: c.sid},
-            {name: c.name, note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], closed: false, client: S.clients[by[i]].sid}]);
+            {name: c.name + ' — ' + letter(i), note: '', ballots: [], closed: false, client: c.sid},
+            {name: c.name + ' — ' + letter(i), note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], closed: false, client: S.clients[by[i]].sid}]);
         const setup = setupData();
         for (const c of S.clients) net.toClient(c.sid, {command: 'set_setup', content: setup});
         for (const p of S.groups.flat()) net.toClient(p.client, {command: 'create_pile', content: pileData(p)});
@@ -906,6 +912,7 @@ const when = {
     waiting: () => S.phase != 2 || !currentPile(),
     pileClosed: () => currentPile()?.closed,
     allClosed: () => typingPiles().every(p => p.closed),
+    differs: () => currentPile()?.ballots.some(b => b.highlighted),
     server: () => S.mode == 'server',
     standalone: () => S.mode == 'standalone',
     room: () => S.room,
@@ -983,7 +990,8 @@ const lists = {
             const st = groupStatus(g);
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
                 <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
-                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`;
+                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`
+                + (st.status == 'error' ? `<tr class="diff"><td colspan="5">${esc(st.title)}</td></tr>` : '');
         }).join('');
     },
 
@@ -998,7 +1006,7 @@ const lists = {
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}" class="${cur(i)}">
             <input type="checkbox" tabindex="${i + 1}" data-key="${k}${i}" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
-        return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''} ${cur(i)}">${i + 1}</td>`).join('')}</tr>`
+        return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''} ${cur(i)}">${pileLetter(p)}${i + 1}</td>`).join('')}</tr>`
             + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
                 return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
