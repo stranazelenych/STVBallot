@@ -79,7 +79,7 @@ window.stv_report = function(setup, list) {
         return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
             ')</summary>' + t + '</details>';
     }
-    var cycle = 0; // the current cycle, inside its box
+    var cycle = 0, top = 0, quota = false; // the current cycle, inside its box; where it starts; its quota shown
     var lastOut = null, k1won = ''; // the line removing the last candidate; those elected again in step 1
     // The word for a man, a woman, or both forms without a gender.
     function g(name, m, f) {
@@ -110,15 +110,13 @@ window.stv_report = function(setup, list) {
             if (steps && !inStep) steps = false, out += '</div></div>';
             var m = /^<h5>Cyklus č. (\d+)<\/h5>$/.exec(msg);
             if (m) return out += (cycle ? '</section>' : '') + '<section class="cycle"><h3>Cyklus č. ' + m[1] + ': ' +
-                (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>', cycle = +m[1];
+                (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>', cycle = +m[1], top = out.length, quota = false;
             if (cycle && msg.indexOf('<h2>') == 0) out += '</section>', cycle = 0;
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
             if (m) return k1 = m[1] ? 'open' : 'skip', out += '<h4>Krok 1: odstranění již zvolených kandidátů</h4>' + (m[1] ?
-                '<p>Již zvoleni: ' + m[1] + '. Sčítá se znovu s kvótou tohoto cyklu, dokud nejsou opět zvoleni; ' +
-                'jejich přebytečné hlasy pak přejdou na další kandidáty.</p><details><summary>Podrobný průběh kroku 1</summary>' :
-                '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
+                '<details><summary>Podrobný průběh kroku 1</summary>' : '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
             if (/^<b>Krok 2 cyklu/.test(msg))
                 return out += (k1 == 'open' ? '</details>' + k1won : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null, k1won = '';
             if (k1 == 'skip') return;
@@ -126,14 +124,22 @@ window.stv_report = function(setup, list) {
             if (msg == '<h2>Zvolení kandidáti:</h2><ul><li>' || msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) msg = msg.replace('kandidáti:', 'kandidáti');
             m = /^<p>Kvóta pro zvolení: ([\d,]+)<\/p>$/.exec(msg);
             if (m) {
-                // How the quota comes about: valid ballots / (seats counted with + 1).
-                var om = setup.orderedCount, M = setup.mandateCount, n = cycle && cycle <= om ? cycle : M;
+                // How the quota comes about, once at the top of each cycle.
+                var om = setup.orderedCount, n = cycle && cycle <= om ? cycle : setup.mandateCount, ordered = cycle && cycle <= om;
+                var mrow = function(a, b) { return '<mfrac>' + a + '<mrow>' + b + '<mo>+</mo><mn>1</mn></mrow></mfrac>'; };
                 first = true, prev = null;
-                return out += '<p>Kvóta pro zvolení: ' + m[1] + ' = ' + pl(list.length - ab._invalid, 'platný lístek', 'platné lístky', 'platných lístků') +
-                    ' / ' + (n == 1 ? '2. Zvolen může být jen ten, kdo má víc než polovinu hlasů.' : '(' + n + ' + 1), ' +
-                    (!cycle ? 'kde ' + n + ' je počet mandátů' : cycle <= om ? 'protože v cyklu č. ' + cycle + ' se obsazují pozice 1 ' + (n == 2 ? 'a ' : 'až ') + n :
-                        'kde ' + n + ' je počet všech mandátů') +
-                    '. Víc hlasů, než je kvóta, ' + (n <= 4 ? 'mohou' : 'může') + ' mít nejvýš ' + pl(n, 'kandidát', 'kandidáti', 'kandidátů') + '.') + '</p>';
+                if (quota) return;
+                // Mandates without order all share the quota: the formula only in the first of their cycles.
+                var q = cycle > om + 1 ? '<p>V cyklu č. ' + cycle + ' se obsazuje další mandát bez pořadí, kvóta je stejná jako v cyklu č. ' +
+                    (om + 1) + ': ' + m[1] + '.</p>' : '<p class="quota"><math displaystyle="true"><mtext>Kvóta</mtext><mo>=</mo>' +
+                    mrow('<mtext>platné lístky</mtext>', '<mtext>počet míst</mtext>') + '<mo>=</mo>' +
+                    mrow('<mn>' + (list.length - ab._invalid) + '</mn>', '<mn>' + n + '</mn>') + '<mo>=</mo><mn>' + m[1] + '</mn></math></p><p>' +
+                    // Where the number of places comes from: the position filled now, or all mandates without order at once.
+                    (ordered ? 'V cyklu č. ' + n + ' se obsazuje ' + n + '. pozice, počítá se tedy s ' + (n == 1 ? '1 místem' :
+                        n + ' místy (pozice 1 ' + (n == 2 ? 'a ' : 'až ') + n + ')') :
+                        (cycle ? 'U mandátů bez pořadí se počítá se všemi ' : 'Všechny mandáty se obsazují najednou, počítá se tedy s ') + n + ' místy') + '.</p>';
+                if (!cycle) return out += q;
+                return quota = true, out = out.slice(0, top) + q + out.slice(top);
             }
             // Only the state at the start of each round, not before every step.
             if (/^<p>Preference po vrácení/.test(msg)) return;

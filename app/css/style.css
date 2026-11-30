@@ -281,6 +281,7 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 [data-list=report2] h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); }
 [data-list=report2] h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
 [data-list=report2] h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
+[data-list=report2] .quota { margin: .4rem 0; font-size: 1.05rem; }
 .cycle { border: 1px solid var(--line); border-radius: 10px; padding: .2rem 1rem 1rem; margin: 1.4rem 0; }
 [data-list=report2] .cycle h3 { font-size: 1.25rem; margin: .8rem 0 .6rem; }
 [data-list=report2] table { border-collapse: collapse; margin: .3rem 0; }
