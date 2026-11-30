@@ -172,8 +172,8 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--green)
 
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .panel { position: sticky; top: 4rem; }
-.panel .code { font-size: 1.1rem; }
-.panel .code b { font-size: 1.5rem; letter-spacing: .04em; color: var(--green); }
+.code { font-size: 1.1rem; }
+.code b { font-size: 1.5rem; letter-spacing: .04em; color: var(--green); }
 .panel .linkrow { margin: .4rem 0; }
 .panel .link { word-break: break-all; margin-right: .3rem; font-size: .8rem; }
 .layout .panel .link { display: block; margin-bottom: .4rem; }
