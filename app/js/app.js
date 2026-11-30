@@ -482,7 +482,7 @@ net.on.client = msg => {
             for (const p of S.groups.flat()) {
                 if (p.client != orig.sid) continue;
                 p.client = fresh.sid;
-                net.toClient(fresh.sid, {command: 'create_pile', content: pileData(p)});
+                net.toClient(fresh.sid, {command: 'create_pile', content: pileData(p, true)});
             }
         }
         if (S.phase >= 2 && !hasPiles(fresh)) net.toClient(fresh.sid, {command: 'late'});
@@ -527,13 +527,15 @@ net.on.server = msg => {
         S.status = null;
         go('typing');
         return;
+    // After a lost connection the member keeps its piles: they are newer than the chair's copy.
     case 'set_setup':
         setupFromData(msg.content, true);
-        Object.assign(S, {piles: [], current: 0, phase: 2});
+        if (S.phase != 2) Object.assign(S, {piles: [], current: 0, phase: 2});
         saveMember();
         break;
     case 'create_pile': {
-        const p = pileFromData(msg.content);
+        const p = pileFromData(msg.content), own = S.piles.find(q => q.name == p.name && q.note == p.note);
+        if (own) { announce(own, true); break; }
         S.piles.push(p);
         // Start on the member's own pile, not the one to check.
         if (!p.note) S.current = S.piles.length - 1;
