@@ -336,7 +336,7 @@ function saveVote() {
     holdLock(on ? S.voteKey : null);
     if (!on) return;
     const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
-        clients: S.clients, setup: S.setup, groups: S.groups, kept: S.kept, report: S.report, mandates: S.mandates,
+        clients: S.clients, setup: S.setup, groups: S.groups, kept: S.kept, report: S.report, report2: S.report2, mandates: S.mandates,
         ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
     const json = JSON.stringify(v);
     if (json != lastSaved) {
@@ -350,7 +350,7 @@ function restoreVote(key) {
     const v = load(key);
     S.voteKey = key;
     Object.assign(S, {mode: v.mode, phase: v.phase, name: v.name, clients: v.clients, setup: v.setup, groups: v.groups,
-        report: v.report, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0, kept: v.kept});
+        report: v.report, report2: v.report2, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0, kept: v.kept});
     for (const p of S.groups.flat()) ensureTrailing(p);
     if (v.mode == 'server') net.start(v.room);
     go(v.phase == 1 ? 'setup' : v.phase == 2 ? 'running' : 'results');
@@ -415,15 +415,35 @@ function launch() {
 }
 
 
-function closeCounting() {
+function oldReport() {
     const setup = setupData(), groups = S.groups.map(g => ({piles: g.map(pileData)})), trace = [];
     let report = '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em> Výpočet zahájen</p>' +
         STVDataPileGroup.reportGroups(setup, groups, true);
-    stv.run(setup, STVDataBallot.combineGroups(groups), msg => report += msg, mandates => {
+    new STV().run(setup, STVDataBallot.combineGroups(groups), msg => report += msg, mandates => {
         S.mandates = mandates.map(m => ({name: m.name, score: m.score, first_score: m.first_score, is_null: m.is_null}));
         report += stv_charts(setup, trace) + '<p><em>' + formatTime(Date.now()) + '</em> Výpočet ukončen.</p>';
     }, trace);
-    Object.assign(S, {phase: 3, report: report, protocol_printed: false});
+    S.report = report;
+}
+
+function newReport() {
+    const groups = S.groups.map(g => ({piles: g.map(pileData)}));
+    S.report2 = '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em> Výpočet zahájen</p>' +
+        stv_report(setupData(), STVDataBallot.combineGroups(groups)) +
+        '<p><em>' + formatTime(Date.now()) + '</em> Výpočet ukončen.</p>';
+}
+
+// Loads the scripts again, so that a changed report shows without reloading the page.
+const reload = names => names.reduce((p, n) => p.then(() => new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    Object.assign(s, {src: 'js/' + n + '.js?' + Date.now(), onload: ok, onerror: fail});
+    document.head.append(s);
+})), Promise.resolve());
+
+function closeCounting() {
+    oldReport();
+    newReport();
+    Object.assign(S, {phase: 3, protocol_printed: false});
     go('results');
 }
 
@@ -725,10 +745,16 @@ const actions = {
         saveFile(title + '.blt', STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)}))));
     },
     newVote: newVote,
+    refreshReport() {
+        reload(['data', 'stv_czech_greens', 'charts']).then(() => { oldReport(); render(); });
+    },
+    refreshReport2() {
+        reload(['data', 'stv_czech_greens', 'charts', 'report']).then(() => { newReport(); render(); });
+    },
     async backToCounting() {
         if (!await confirmDialog('Vrátit se ke sčítání? Výsledek i protokol se zahodí a spočítají se znovu, až sčítání opět uzavřete.',
                                  'Vrátit se ke sčítání', 'Zůstat u výsledku')) return;
-        Object.assign(S, {phase: 2, report: '', mandates: [], protocol_printed: false});
+        Object.assign(S, {phase: 2, report: '', report2: '', mandates: [], protocol_printed: false});
         go('running');
     },
     // typing
@@ -1125,6 +1151,7 @@ const lists = {
     mandates: () => S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join(''),
 
     report: () => S.report,
+    report2: () => S.report2 || '',
 
     piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(q.note ? 'Kontrola: ' + q.name : q.name)}</option>`).join(''),
 

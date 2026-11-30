@@ -272,6 +272,8 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .mandates li { margin-bottom: .3rem; }
 .exports { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .report { overflow-x: auto; }
+.reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); gap: 1rem; align-items: start; }
+.report table.votes td:first-child { text-align: right; }
 .report h1 { font-size: 1.4rem; }
 .report h2 { font-size: 1.2rem; margin-top: 1.4rem; }
 .report :is(td, th) { padding: .1rem .5rem; }

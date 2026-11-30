@@ -474,10 +474,16 @@
             <button class="btn secondary" data-action="exportOstv">Export do OpenSTV</button>
           </div>
         </section>
-        <section class="card report">
-          <h3>Zpráva o výpočtu</h3>
-          <div data-list="report"></div>
-        </section>
+        <div class="reports">
+          <section class="card report">
+            <h3>Zpráva o výpočtu <button class="btn secondary small" data-action="refreshReport">Obnovit</button></h3>
+            <div data-list="report"></div>
+          </section>
+          <section class="card report">
+            <h3>Nová zpráva <button class="btn secondary small" data-action="refreshReport2">Obnovit</button></h3>
+            <div data-list="report2"></div>
+          </section>
+        </div>
         <div class="actions">
           <span class="nobr">
             <button class="btn secondary" data-action="backToCounting">Zpět ke sčítání</button><help-tip>
@@ -547,6 +553,7 @@
   <script src="js/data.js"></script>
   <script src="js/stv_czech_greens.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/report.js"></script>
   <script src="js/net.js"></script>
   <script src="js/app.js"></script>
 </body>
