@@ -336,7 +336,7 @@ function saveVote() {
     holdLock(on ? S.voteKey : null);
     if (!on) return;
     const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
-        clients: S.clients, setup: S.setup, groups: S.groups, kept: S.kept, report: S.report, report2: S.report2, mandates: S.mandates,
+        clients: S.clients, setup: S.setup, groups: S.groups, kept: S.kept, report: S.report, report2: S.report2, report3: S.report3, mandates: S.mandates,
         ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
     const json = JSON.stringify(v);
     if (json != lastSaved) {
@@ -350,7 +350,7 @@ function restoreVote(key) {
     const v = load(key);
     S.voteKey = key;
     Object.assign(S, {mode: v.mode, phase: v.phase, name: v.name, clients: v.clients, setup: v.setup, groups: v.groups,
-        report: v.report, report2: v.report2, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0, kept: v.kept});
+        report: v.report, report2: v.report2, report3: v.report3, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0, kept: v.kept});
     for (const p of S.groups.flat()) ensureTrailing(p);
     if (v.mode == 'server') net.start(v.room);
     go(v.phase == 1 ? 'setup' : v.phase == 2 ? 'running' : 'results');
@@ -426,11 +426,18 @@ function oldReport() {
     S.report = report;
 }
 
-function newReport() {
+function newReport(engine) {
     const groups = S.groups.map(g => ({piles: g.map(pileData)}));
-    S.report2 = '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em> Výpočet zahájen</p>' +
-        stv_report(setupData(), STVDataBallot.combineGroups(groups)) +
+    return '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em> Výpočet zahájen</p>' +
+        stv_report(setupData(), STVDataBallot.combineGroups(groups), engine) +
         '<p><em>' + formatTime(Date.now()) + '</em> Výpočet ukončen.</p>';
+}
+
+function allReports() {
+    oldReport();
+    S.report2 = newReport();
+    S.report3 = '<p class="banner warn">Experimentální způsob sčítání pořadových míst, jen pro srovnání. ' +
+        'Výsledek volby určuje původní výpočet.</p>' + newReport(STVExperimental);
 }
 
 // Loads the scripts again, so that a changed report shows without reloading the page.
@@ -441,8 +448,7 @@ const reload = names => names.reduce((p, n) => p.then(() => new Promise((ok, fai
 })), Promise.resolve());
 
 function closeCounting() {
-    oldReport();
-    newReport();
+    allReports();
     Object.assign(S, {phase: 3, protocol_printed: false});
     go('results');
 }
@@ -746,18 +752,15 @@ const actions = {
     },
     newVote: newVote,
     showReport(d) {
-        S.oldReport = d.to == 'old';
+        S.view = d.to;
     },
-    refreshReport() {
-        reload(['data', 'stv_czech_greens', 'charts']).then(() => { oldReport(); render(); });
-    },
-    refreshReport2() {
-        reload(['data', 'stv_czech_greens', 'charts', 'report']).then(() => { newReport(); render(); });
+    refreshReports() {
+        reload(['data', 'stv_czech_greens', 'stv_experimental', 'charts', 'report']).then(() => { allReports(); render(); });
     },
     async backToCounting() {
         if (!await confirmDialog('Vrátit se ke sčítání? Výsledek i protokol se zahodí a spočítají se znovu, až sčítání opět uzavřete.',
                                  'Vrátit se ke sčítání', 'Zůstat u výsledku')) return;
-        Object.assign(S, {phase: 2, report: '', report2: '', mandates: [], protocol_printed: false});
+        Object.assign(S, {phase: 2, report: '', report2: '', report3: '', mandates: [], protocol_printed: false});
         go('running');
     },
     // typing
@@ -1039,7 +1042,9 @@ const STATUS = {searching: 'Hledám volbu…', connected: 'Volba nalezena, ček�
 // data-if, data-disabled and data-class: name or !name
 const is = name => name[0] == '!' ? !when[name.slice(1)]() : !!when[name]();
 const when = {
-    oldReport: () => !!S.oldReport,
+    viewOld: () => S.view == 'old',
+    viewNew: () => !S.view || S.view == 'new',
+    viewExp: () => S.view == 'exp',
     tabs: () => S.mode == 'standalone' && S.phase == 2,
     onRunning: () => S.screen == 'running',
     onTyping: () => S.screen == 'typing',
@@ -1156,6 +1161,7 @@ const lists = {
 
     report: () => S.report,
     report2: () => S.report2 || '',
+    report3: () => S.report3 || '',
 
     piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(q.note ? 'Kontrola: ' + q.name : q.name)}</option>`).join(''),
 

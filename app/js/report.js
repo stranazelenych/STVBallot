@@ -69,7 +69,7 @@ function ballots(setup, ab) {
     }).join('') + '</table>';
 }
 
-window.stv_report = function(setup, list) {
+window.stv_report = function(setup, list, Engine) {
     var ab = STVDataBallot.aggregateBallots(list), shown = ballots(setup, ab), out = '', trace = [], first = false;
     var prev = null, cur = null; // votes per candidate in the previous and this step of a round
     var step = 0, zero = null; // where this step's table starts; the line removing candidates without votes
@@ -89,11 +89,11 @@ window.stv_report = function(setup, list) {
     STVDataBallot.reportAggregatedBallots = ballots;
     STVDataGConstraint.desc = function(c) { return '„' + rule(c).slice(0, -1) + '“'; };
     try {
-        new STV().run(setup, list, function(msg) {
+        new (Engine || STV)().run(setup, list, function(msg) {
             if (!out) return out = '<h2>Zadání volby</h2>' + header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' +
                 fold('Zobrazit lístky', shown) + '<h2>Sčítání</h2>';
             var inStep = msg.indexOf('<tr>') == 0 || msg == '</table>' ||
-                /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
+                /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|Již zvolené nelze vyřadit|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
             if (steps && !inStep) steps = false, out += '</div></div>';
             var m = /^<h5>Cyklus č. (\d+)<\/h5>$/.exec(msg);
             if (m) return out += '<h3>Cyklus č. ' + m[1] + ': ' + (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>';

@@ -476,13 +476,14 @@
         </section>
         <section class="card report">
           <div class="report-tabs">
-            <button class="btn small" data-action="showReport" data-to="old" data-class="primary:oldReport secondary:!oldReport">Původní zpráva</button>
-            <button class="btn small" data-action="showReport" data-to="new" data-class="primary:!oldReport secondary:oldReport">Nová zpráva</button>
-            <button class="btn secondary small" data-action="refreshReport" data-if="oldReport">Obnovit</button>
-            <button class="btn secondary small" data-action="refreshReport2" data-if="!oldReport">Obnovit</button>
+            <button class="btn small" data-action="showReport" data-to="old" data-class="primary:viewOld secondary:!viewOld">Původní zpráva</button>
+            <button class="btn small" data-action="showReport" data-to="new" data-class="primary:viewNew secondary:!viewNew">Nová zpráva</button>
+            <button class="btn small experimental" data-action="showReport" data-to="exp" data-class="primary:viewExp secondary:!viewExp">⚠ Experimentální výpočet</button>
+            <button class="btn secondary small" data-action="refreshReports">Obnovit</button>
           </div>
-          <div data-if="oldReport" data-list="report"></div>
-          <div data-if="!oldReport" data-list="report2"></div>
+          <div data-if="viewOld" data-list="report"></div>
+          <div data-if="viewNew" data-list="report2"></div>
+          <div data-if="viewExp" data-list="report3"></div>
         </section>
         <div class="actions">
           <span class="nobr">
@@ -552,6 +553,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/stv_czech_greens.js"></script>
+  <script src="js/stv_experimental.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/report.js"></script>
   <script src="js/net.js"></script>
