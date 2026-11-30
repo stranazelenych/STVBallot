@@ -159,29 +159,28 @@ function ensureTrailing(p) {
 
 function pileData(p) {
     return new STVDataPile(p.name, p.note, p.ballots.filter(isReal).map((b, i) =>
-        new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)), touched(b), b.highlighted, i)), p.closed, p.client);
+        new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)), touched(b), b.highlighted, i)), false, p.client);
 }
 
 function pileFromData(d) {
-    const p = {name: d.name, note: d.note || '', closed: !!d.pileClosed, client: d.client ?? null,
+    const p = {name: d.name, note: d.note || '', client: d.client ?? null,
         ballots: d.ballots.map(b => ({invalid: !!b.invalid, empty: !!b.empty, highlighted: !!b.highlighted,
                                      entries: b.entries.map(e => e > 0 ? String(e) : '')}))};
     ensureTrailing(p);
     return p;
 }
 
-// Open piles compare as they are typed: the ballots both have, without the
-// last one of an open pile, which may still be being typed.
+// The piles compare as they are typed: the ballots both have, without the last
+// one of the shorter pile, which may still be being typed. They agree when
+// they have the same ballots and are not empty.
 function groupStatus(g) {
-    const piles = g.map(pileData), done = g.every(p => p.closed);
-    const n = Math.max(0, Math.min(...piles.map((p, i) => p.ballots.length - (g[i].closed ? 0 : 1))));
-    const r = stv.crosscheck({piles: done ? piles : piles.map(p => ({ballots: p.ballots.slice(0, n)}))});
-    const [a, b] = g.map(progress), L = pileLetter(g[0]), ids = (r.positions || []).map(i => L + (i + 1));
-    let diff = r.status == 'ok' ? '' : done && a != b
-        ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
-        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.';
+    const piles = g.map(pileData), [a, b] = g.map(progress), L = pileLetter(g[0]);
+    const n = a == b ? a : Math.min(a, b) - 1;
+    const r = n > 0 ? stv.crosscheck({piles: piles.map(p => ({ballots: p.ballots.slice(0, n)}))}) : {status: 'ok'};
+    const ids = (r.positions || []).map(i => L + (i + 1));
+    let diff = ids.length ? 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.' : '';
     // Compared as counted sets, the ballots really to fix: one pile's extra votes, paired with the other's.
-    if (done && diff) {
+    if (diff) {
         const count = p => p.ballots.reduce((c, b) => (c[ballotKey(b)] = (c[ballotKey(b)] || 0) + 1, c), {});
         const [x, y] = piles.map(count), extra = (u, v) => Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (v[k] || 0)), 0);
         const fix = Math.max(extra(x, y), extra(y, x));
@@ -191,8 +190,18 @@ function groupStatus(g) {
     // Who is behind: "Bob: chybí A5–A17"
     const lag = a == b ? '' : (([i, lo, hi]) => (S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka'))
         + ': chybí ' + L + lo + (hi > lo ? '–' + L + hi : ''))(a < b ? [0, a + 1, b] : [1, b + 1, a]);
-    if (!done) return {status: g.some(p => p.closed) ? 'partial' : 'open', title: g.some(p => p.closed) ? 'Jednou vyplněná' : 'Otevřená', diff: diff, lag: lag};
-    return r.status == 'ok' ? {status: 'ok', title: 'Hromádky byly zadány stejně'} : {status: 'error', positions: r.positions, title: diff, diff: diff};
+    if (diff) return {status: 'error', title: 'Hromádky se liší', positions: r.positions, diff: diff, lag: lag};
+    if (a == b && a > 0) return {status: 'ok', title: 'Hromádky byly zadány stejně'};
+    return {status: 'open', title: 'Zadává se', lag: lag};
+}
+
+// Marks the differing ballots in both piles, also for the members typing them.
+function mark(g) {
+    const pos = groupStatus(g).positions || [];
+    for (const p of g) {
+        p.ballots.forEach((b, i) => b.highlighted = pos.includes(i));
+        if (p.client) net.toClient(p.client, {command: 'marks', content: {name: p.name, note: p.note, positions: pos}});
+    }
 }
 
 // Short enough for the column; the tooltip explains it.
@@ -217,6 +226,7 @@ const currentPile = () => typingPiles()[S.current];
 // A member's changes reach the chair a moment later.
 const announceTimers = {};
 function announce(p, now) {
+    if (S.mode == 'standalone') return mark(S.groups[0]);
     if (S.mode != 'client') return;
     clearTimeout(announceTimers[desc(p)]);
     const send = () => net.toServer({command: 'pile_change', data: {pile: pileData(p)}});
@@ -332,13 +342,13 @@ function checkers(n) {
 function launch() {
     Object.assign(S, {phase: 2, report: '', mandates: []});
     if (S.mode == 'standalone') {
-        S.groups = [[{name: S.name + ' — A', note: '', ballots: [], closed: false, client: null},
-                     {name: S.name + ' — A', note: 'kontrola', ballots: [], closed: false, client: null}]];
+        S.groups = [[{name: S.name + ' — A', note: '', ballots: [], client: null},
+                     {name: S.name + ' — A', note: 'kontrola', ballots: [], client: null}]];
     } else {
         const by = checkers(S.clients.length);
         S.groups = S.clients.map((c, i) => [
-            {name: c.name + ' — ' + letter(i), note: '', ballots: [], closed: false, client: c.sid},
-            {name: c.name + ' — ' + letter(i), note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], closed: false, client: S.clients[by[i]].sid}]);
+            {name: c.name + ' — ' + letter(i), note: '', ballots: [], client: c.sid},
+            {name: c.name + ' — ' + letter(i), note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], client: S.clients[by[i]].sid}]);
         const setup = setupData();
         for (const c of S.clients) net.toClient(c.sid, {command: 'set_setup', content: setup});
         for (const p of S.groups.flat()) net.toClient(p.client, {command: 'create_pile', content: pileData(p)});
@@ -348,14 +358,6 @@ function launch() {
     go('running');
 }
 
-function reopen(g) {
-    const st = groupStatus(g);
-    for (const p of g) {
-        p.ballots.forEach((b, i) => b.highlighted = st.status == 'error' && st.positions.includes(i));
-        p.closed = false;
-        if (p.client) net.toClient(p.client, {command: 'reopen_pile', content: pileData(p)});
-    }
-}
 
 function closeCounting() {
     const setup = setupData(), groups = S.groups.map(g => ({piles: g.map(pileData)})), trace = [];
@@ -390,7 +392,6 @@ function importVote(text) {
     launch();
     for (const p of S.groups[0]) {
         p.ballots = ballots.map(b => structuredClone(b));
-        p.closed = true;
         ensureTrailing(p);
     }
     render();
@@ -447,7 +448,7 @@ net.on.client = msg => {
     }
     case 'pile_change': {
         const d = msg.data.pile, p = S.groups.flat().find(p => p.name == d.name && p.note == d.note);
-        if (p) Object.assign(p, {ballots: pileFromData(d).ballots, closed: !!d.pileClosed});
+        if (p) p.ballots = pileFromData(d).ballots, mark(S.groups.find(g => g.includes(p)));
         break;
     }
     case 'disconnect':
@@ -497,9 +498,9 @@ net.on.server = msg => {
         Object.assign(S, {phase: 2, late: false});
         break;
     }
-    case 'reopen_pile': {
-        const p = pileFromData(msg.content), i = S.piles.findIndex(q => desc(q) == desc(p));
-        if (i >= 0) S.piles[i] = p, S.current = i;
+    case 'marks': {
+        const d = msg.content, p = S.piles.find(p => p.name == d.name && p.note == d.note);
+        p?.ballots.forEach((b, i) => b.highlighted = d.positions.includes(i));
         break;
     }
     case 'cancel': // the chair went back to the setup
@@ -611,7 +612,6 @@ const actions = {
     launch: launch,
     importVote: () => chooseFile('.json', importVote),
     tab: d => go(d.to),
-    reopen: d => reopen(S.groups[d.g]),
     printBallots() {
         printPage('Lístky – ' + voteTitle(), printBallots(setupData(), 'Volba: ' + S.setup.voteNo));
         S.ballots_printed = true;
@@ -677,7 +677,6 @@ const actions = {
     // Clicks fill the highlighted ballot, the last one unless the keyboard is in another.
     vote: d => {
         const p = currentPile(), ci = +d.c, i = column();
-        if (p.closed) return;
         let b = p.ballots[i];
         if (b.entries[ci] !== '' || b.invalid || b.empty) {
             if (i < p.ballots.length - 1) return;
@@ -714,13 +713,6 @@ const actions = {
         if (!p.ballots.length) p.ballots.push(blankBallot());
         toLastColumn();
         announce(p);
-    },
-    // Closing drops the marks of a repair; if the piles still differ, the chair reopens them marked again.
-    done: () => {
-        const p = currentPile();
-        p.closed = true;
-        p.ballots.forEach(b => b.highlighted = false);
-        announce(p, true);
     },
     importPile: () => chooseFile('.json', text => {
         const p = currentPile();
@@ -847,7 +839,6 @@ document.addEventListener('keydown', e => {
     const k = e.key, tr = td.parentElement, col = [...tr.children].indexOf(td);
     let to;
     if (k == '+' || k == ',' || k == '-' || k == '.') {
-        if (currentPile().closed) return e.preventDefault();
         actions[k == '+' || k == ',' ? 'addBallot' : 'removeBallot']();
         render();
         to = () => document.querySelector(`input[data-b="${currentPile().ballots.length - 1}"]`);
@@ -970,8 +961,6 @@ const when = {
     late: () => S.late,
     chairAway: () => S.chairAway,
     waiting: () => S.phase != 2 || !currentPile(),
-    pileClosed: () => currentPile()?.closed,
-    allClosed: () => typingPiles().every(p => p.closed),
     differs: () => currentPile()?.ballots.some(b => b.highlighted),
     badAt: () => !(atIndex() >= 0),
     server: () => S.mode == 'server',
@@ -1046,14 +1035,13 @@ const lists = {
         const bar = p => {
             const n = progress(p);
             return `<div class="bar" title="${fill(plural(n, 'V hromádce byl spočten {n} hlas', 'V hromádce byly spočteny {n} hlasy', 'V hromádce bylo spočteno {n} hlasů'), {n: n})}">
-                <progress class="${p.closed ? 'closed' : ''}" value="${Math.min(n, share)}" max="${share}"></progress>${n}</div>`;
+                <progress value="${Math.min(n, share)}" max="${share}"></progress>${n}</div>`;
         };
         return S.groups.map((g, i) => {
             const st = groupStatus(g);
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
-                <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
-                <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`
-                + (st.diff || st.lag ? `<tr class="diff"><td colspan="5">${st.lag ? `<span class="muted">${esc(st.lag)}</span> ` : ''}${esc(st.diff)}</td></tr>` : '');
+                <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td></tr>`
+                + (st.diff || st.lag ? `<tr class="diff"><td colspan="4">${st.lag ? `<span class="muted">${esc(st.lag)}</span> ` : ''}${esc(st.diff)}</td></tr>` : '');
         }).join('');
     },
 
@@ -1064,10 +1052,10 @@ const lists = {
     piles: () => typingPiles().map((q, i) => `<option value="${i}" ${i == S.current ? 'selected' : ''}>${esc(q.note ? 'Kontrola: ' + q.name : q.name)}</option>`).join(''),
 
     ballots: () => {
-        const p = currentPile(), closed = p.closed ? 'disabled' : '', cur = i => i == column() ? 'cur' : '';
+        const p = currentPile(), cur = i => i == column() ? 'cur' : '';
         const row = (label, help, cells) => `<tr><th>${label} ${tip(help)}</th>${cells}</tr>`;
         const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}" class="${cur(i)}">
-            <input type="checkbox" tabindex="${i + 1}" data-key="${k}${i}" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''} ${closed}></td>`).join('');
+            <input type="checkbox" tabindex="${i + 1}" data-key="${k}${i}" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''}></td>`).join('');
         return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''} ${cur(i)}">${pileLetter(p)}${i + 1}</td>`).join('')}</tr>`
             + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
@@ -1075,14 +1063,14 @@ const lists = {
             }).join(''))
             + row('Neplatný hlas', 'Zaškrtněte, pokud se jedná o neplatný hlas', check('invalid', 'Zaškrtněte, pokud se jedná o neplatný hlas'))
             + row('Prázdný hlas', 'Zaškrtněte, pokud se jedná o prázdný hlas', check('empty', 'Zaškrtněte, pokud se jedná o prázdný hlas'))
-            + S.setup.candidates.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}" ${closed}>${esc(c.name)}</button></th>
+            + S.setup.candidates.map((c, ci) => `<tr><th><button class="cand" data-action="vote" data-c="${ci}" title="${esc(c.name)}">${esc(c.name)}</button></th>
                 ${p.ballots.map((b, bi) => {
                     const off = b.invalid || b.empty;
                     return `<td title="${esc(c.name)}" class="${off ? 'off' : ''} ${cur(bi)}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
-                        data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed || (off ? 'readonly' : '')}></td>`;
+                        data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${off ? 'readonly' : ''}></td>`;
                 }).join('')}</tr>`).join('')
-            + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${closed || (isReal(p.ballots.at(-1)) ? '' : 'disabled')}>+</button><button
-                class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled')}>−</button></span>
+            + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${isReal(p.ballots.at(-1)) ? '' : 'disabled'}>+</button><button
+                class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled'}>−</button></span>
                 <small>Klikání na jména kandidátů vyplní jejich pořadí ve zvýrazněném lístku: „+“ přidá lístek (vždy jen jeden), „−“ smaže poslední lístek.</small></th></tr>`;
     },
 };

@@ -157,7 +157,7 @@
             </p>
           </div>
           <span class="nobr">
-            <button class="btn secondary" data-action="clearPile" data-disabled="pileClosed">Začít znovu</button><help-tip>
+            <button class="btn secondary" data-action="clearPile">Začít znovu</button><help-tip>
               Smaže všechny lístky zadané v této hromádce, abyste ji mohli zadat znovu od začátku.
               Pokud jste již zadali svoji i kontrolní hromádku, druhá zadaná hromádka zůstane
               nedotčena.
@@ -165,7 +165,6 @@
           </span>
         </div>
       </div>
-      <p class="banner" data-if="pileClosed">Hromádka je uzavřená. Znovu ji otevřít může jen předseda komise.</p>
       <p class="banner warn" data-if="differs">
         Hlasy s červeným číslem se liší od druhé hromádky. Zkontrolujte je podle papírových lístků a opravte.
       </p>
@@ -179,7 +178,7 @@
         Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek (předtím je ale nutno kliknout na do sloupce s hlasy).
         Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem. Klikání vyplňuje zvýrazněný lístek.
       </p>
-      <p class="middle" data-if="!pileClosed">
+      <p class="middle">
         <button class="btn secondary" data-action="middle">Odebrat nebo přidat hlas uprostřed…</button><help-tip>
           Když v hromádce uprostřed chybí nebo přebývá lístek, např. při neshodě s kontrolní
           hromádkou: zadejte číslo hlasu a hlas odeberte, nebo za něj přidejte
@@ -189,7 +188,7 @@
       <div class="actions">
         <div class="pile-files">
           <span class="nobr">
-            <button class="btn secondary" data-action="importPile" data-disabled="pileClosed">Importovat lístky</button><help-tip>
+            <button class="btn secondary" data-action="importPile">Importovat lístky</button><help-tip>
               Přidá do této hromádky lístky ze souboru JSON, který byl uložen tlačítkem „Exportovat lístky“ na této obrazovce
               nebo „Export do JSONu“ předsedou komise na obrazovce, kde se volby vyhodnocují.
             </help-tip>
@@ -203,16 +202,11 @@
         </div>
         <div class="right">
           <span class="nobr">
-            <button class="btn secondary" data-action="exportPile" data-disabled="!allClosed">Export protokolu</button><help-tip>
+            <button class="btn secondary" data-action="exportPile">Export protokolu</button><help-tip>
               Uloží přehled hlasů zadaných v obou vašich hromádkách jako HTML soubor. Slouží jako
-              záloha, nebo pro kontrolu, ale není nutné ho provést. Dostupné až po uzavření obou
-              hromádek.
+              záloha, nebo pro kontrolu, ale není nutné ho provést.
             </help-tip>
           </span>
-          <div>
-            <button class="btn primary" data-action="done" data-disabled="pileClosed">Uzavřít tuto hromádku</button>
-            <p class="note">Znovu ji otevřít může jen předseda komise.</p>
-          </div>
         </div>
       </div>
     </div>
@@ -417,12 +411,9 @@
           <h3>Pokrok v zadávání</h3>
           <table class="progress">
             <thead>
-              <tr><th>Hromádka</th><th>Hlavní</th><th>Kontrolní</th><th>Stav</th><th></th></tr>
+              <tr><th>Hromádka</th><th>Hlavní</th><th>Kontrolní</th><th>Stav</th></tr>
             </thead>
             <tbody data-list="progress"></tbody>
-            <tfoot>
-              <tr><td colspan="4"></td><td><p class="note muted">Opravit hromádku znovu otevře hromádku, aby ji člen komise mohl opravit.</p></td></tr>
-            </tfoot>
           </table>
         </section>
         <div class="actions">
@@ -481,8 +472,8 @@
         <div class="actions">
           <span class="nobr">
             <button class="btn secondary" data-action="backToCounting">Zpět ke sčítání</button><help-tip>
-              Pokud se ukáže chyba v zadaných lístcích: výsledek se zahodí, hromádky můžete znovu
-              otevřít tlačítkem Opravit hromádku a po opravě sčítání znovu uzavřít.
+              Pokud se ukáže chyba v zadaných lístcích: výsledek se zahodí, členové komise hromádky
+              opraví a sčítání pak znovu uzavřete.
             </help-tip>
           </span>
           <button class="btn primary" data-action="newVote" title="Uložili jste protokol?"

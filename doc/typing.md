@@ -30,7 +30,7 @@ Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě 
 
 **Na začátku je třeba vybrat hlavní hromádku**. Po jejím vyplnění si musí člen komise říct členu komise uvedenému v kontrolní hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až ho také někdo vyzve k předání.
 
-Lístky zadávejte v tom pořadí, v jakém leží, kontrolní hromádku ve stejném pořadí jako její vlastník: aplikace porovnává hromádky hlas po hlasu. Hlasy jsou číslovány písmenem hromádky a pořadím (A1, A2, …), stejně jako je může komise napsat na papírové lístky. Pokud se hromádky liší, předseda je znovu otevře a lišící se hlasy se ukážou červeně. Když v hromádce uprostřed chybí nebo přebývá lístek, otevřete tlačítkem *Odebrat nebo přidat hlas uprostřed…* okno, zadejte číslo hlasu (předvyplněné je číslo zvýrazněného lístku) a hlas odeberte, nebo za něj přidejte prázdný, který se pak vyplňuje klikáním na jména.
+Lístky zadávejte v tom pořadí, v jakém leží, kontrolní hromádku ve stejném pořadí jako její vlastník: aplikace porovnává hromádky hlas po hlasu. Hlasy jsou číslovány písmenem hromádky a pořadím (A1, A2, …), stejně jako je může komise napsat na papírové lístky. Hromádky se porovnávají průběžně: hlasy, které se liší od druhé hromádky, se ukážou červeně, jakmile je zadají oba. Když v hromádce uprostřed chybí nebo přebývá lístek, otevřete tlačítkem *Odebrat nebo přidat hlas uprostřed…* okno, zadejte číslo hlasu (předvyplněné je číslo zvýrazněného lístku) a hlas odeberte, nebo za něj přidejte prázdný, který se pak vyplňuje klikáním na jména.
 
 Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.
 
@@ -39,8 +39,6 @@ Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lís
 Na klávesnici přidá lístek „+“ nebo „,“ a smaže poslední lístek „−“ nebo „.“. Mezerník v políčku kandidáta mu dá další pořadí v daném lístku. Mezi políčky se lze pohybovat šipkami nebo tabulátorem. Lístek, ve kterém je kurzor, se zvýrazní a klikání na jména kandidátů vyplňuje ten; po „+“ nebo „−“ se zvýrazní poslední lístek.
 
 Tlačítko *Exportovat lístky* uloží lístky hromádky v pořadí zadání do souboru JSON, tlačítko *Importovat lístky* je zase načte. Hodí se, když předseda vrátí volbu do nastavení: tím se zadané lístky smažou, ale po novém zahájení je lze načíst zpět.
-
-Tlačítko *Uzavřít tuto hromádku* označí danou hromádku jako kompletně zadanou. Po jeho stisknutí není možné dělat úpravy hromádky. Opětovně úpravy povolit může předseda.
 
 Tlačítko *Export protokolu* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.
 

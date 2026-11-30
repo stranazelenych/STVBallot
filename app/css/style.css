@@ -240,16 +240,10 @@ table.progress td, table.progress th { padding: .5rem .6rem; border-bottom: 1px 
 .bar progress::-webkit-progress-bar { background: var(--line); border-radius: 99px; }
 .bar progress::-webkit-progress-value { background: var(--green); border-radius: 99px; }
 .bar progress::-moz-progress-bar { background: var(--green); border-radius: 99px; }
-.bar progress.closed { opacity: .5; }
-table.progress td:last-child .btn { white-space: nowrap; }
 /* How the two piles differ, below their row */
 table.progress tr:has(+ tr.diff) td { border-bottom: 0; }
 table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0; }
-/* Under the repair buttons, no wider than their column */
-table.progress tfoot td { border: 0; }
-table.progress tfoot .note { width: 0; min-width: 100%; margin: 0; }
 .dot { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--gray); }
-.dot.partial { background: var(--yellow); }
 .dot.ok { background: var(--green); }
 .dot.error { background: var(--red); }
 
