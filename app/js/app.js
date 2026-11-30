@@ -715,7 +715,13 @@ const actions = {
         toLastColumn();
         announce(p);
     },
-    done: () => { const p = currentPile(); p.closed = true; announce(p, true); },
+    // Closing drops the marks of a repair; if the piles still differ, the chair reopens them marked again.
+    done: () => {
+        const p = currentPile();
+        p.closed = true;
+        p.ballots.forEach(b => b.highlighted = false);
+        announce(p, true);
+    },
     importPile: () => chooseFile('.json', text => {
         const p = currentPile();
         p.ballots = p.ballots.filter(isReal).concat(ballotsOf(JSON.parse(text), S.setup.candidates.length));
