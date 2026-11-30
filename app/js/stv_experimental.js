@@ -1,7 +1,7 @@
-// Experimental count, only for comparison: position k goes to whom an ordinary STV count
-// for k seats elects besides those already placed, who cannot be removed in it. The other
-// mandates come from one count for all seats. A ballot thus reaches a placed candidate only
-// the usual way, so ranking someone low does not weaken the preferences before.
+// Experimental count, only for comparison. Positions are decided one by one as now (the last
+// one standing wins), but instead of counting again in step 1, each earlier winner is paid for
+// by the ballots that were with them in their own count at the first moment they had this
+// cycle's quota: those ballots give up one quota, in proportion to their weight.
 
 (function() {
 
@@ -25,86 +25,80 @@ function barred(setup, c, pos, placed) {
 
 function STVExperimental() {}
 
-// Elects up to need new candidates into placed; t collects the steps for the charts.
-STVExperimental.prototype.count = function(setup, ab, quota, need, placed, report, t, fp0) {
-    var cs = setup.candidates, om = setup.orderedCount, won = [];
-    var isPlaced = function(n) { return placed.indexOf(cs[n - 1]) >= 0; };
-    var bar = function(n, why) {
-        report(why == 'gender' ? 'Vyřazen z důvodu genderové kvóty: ' + cs[n - 1].name + '<br/>' :
-            '<br/>Kandidát ' + cs[n - 1].name + (placed.length < om ? ' nekandiduje v kole ' + (placed.length + 1) :
-            ' nekandiduje na nečíslované pozice') + ', vyřazuji.<br/>');
-        return D.removeCandidateFromAggregatedBallots(ab, n, 0, false);
-    };
-    cs.forEach(function(c, i) {
-        var why = !isPlaced(i + 1) && barred(setup, c, placed.length + 1, placed);
-        if (why) ab = bar(i + 1, why);
-    });
-    report('<p>Kvóta pro zvolení: ' + round(quota) + '</p>');
-    t.quota = quota;
-    while (won.length < need) {
-        var fp = D.aggregateFirstPreferences(ab, setup, fp0);
-        if (!fp.length) break;
-        report('<p>Shrnutí vyplněných preferencí</p>' + D.reportAggregatedBallots(setup, ab));
-        report('<p>Počet hlasů pro kandidáty:<table>');
-        fp.forEach(function(f) { report('<tr><td>' + round(f[0]) + '</td><td>' + f[1] + ' (' + cs[f[1] - 1].name + ')</td></tr>'); });
-        report('</table>');
-        var n = +fp[0][1];
-        if (fp[0][0] >= quota + 0.00001) {
-            if (!isPlaced(n)) {
-                // A gender limit can be reached only by those elected in this count.
-                var why = barred(setup, cs[n - 1], placed.length + 1, placed);
-                if (why) { t.push({scores: fp, removed: n}); ab = bar(n, why); continue; }
-                placed.push(cs[n - 1]);
-                won.push([cs[n - 1], fp[0][0]]);
-            }
-            report('<p>Kandidát ' + cs[n - 1].name + ' (' + n + ') zvolen, na další místa se přesouvá ' + round(fp[0][0] - quota) +
-                ' (' + new Number((fp[0][0] - quota) / fp[0][0] * 100).toFixed(1) + ' %) hlasů</p>');
-            t.push({scores: fp, elected: n});
-            ab = D.removeCandidateFromAggregatedBallots(ab, n, quota, false);
-            continue;
-        }
-        var k = fp.length - 1;
-        while (k >= 0 && isPlaced(+fp[k][1])) k--;
-        if (k < 0) break;
-        if (k < fp.length - 1) report('<p>Již zvolené nelze vyřadit: ' + fp.slice(k + 1).map(function(f) { return cs[f[1] - 1].name; }).join(', ') + '.</p>');
-        n = +fp[k][1];
-        report('<p>Žádný kandidát není zvolen, odstraňuji kandidáta ' + cs[n - 1].name + ' (' + n + ')</p>');
-        t.push({scores: fp, removed: n});
-        ab = D.removeCandidateFromAggregatedBallots(ab, n, 0, false);
-    }
-    t.push({scores: D.aggregateFirstPreferences(ab, setup, fp0)});
-    return won;
-};
-
 STVExperimental.prototype.run = function(setup, ballots, report, done, trace) {
-    var ab = D.aggregateBallots(ballots), fp0 = D.aggregateFirstPreferences(ab, setup, null), first = {};
-    var valid = ballots.length - ab._invalid, om = setup.orderedCount, M = setup.mandateCount, placed = [], scores = [];
+    var om = setup.orderedCount, M = setup.mandateCount, cs = setup.candidates;
+    // Without positions or gender limits the count is plain STV, the same as now.
+    if (!om && !setup.m_max && !setup.f_max && !setup.gconstraints.length) return new STV().run(setup, ballots, report, done, trace);
+    var ab0 = D.aggregateBallots(ballots), fp0 = D.aggregateFirstPreferences(ab0, setup, null), first = {};
     fp0.forEach(function(f) { first[f[1]] = f[0]; });
+    var valid = ballots.length - ab0._invalid, placed = [], scores = [], history = [];
+    var kinds = Object.keys(ab0).filter(function(k) { return k[0] != '_'; })
+        .map(function(k) { return {e: k.split(':').map(Number), n: ab0[k]}; });
     report('<h1>Experimentální výpočet volby: ' + setup.voteNo + '</h1>');
-    for (var k = 1; k <= om && k <= M; k++) {
+    for (var k = 1; k <= M; k++) {
+        var q = valid / ((k <= om ? k : M) + 1), w = kinds.map(function(b) { return b.n; }), t = [];
+        t.quota = q;
         report('<h5>Cyklus č. ' + k + '</h5>');
-        var t = [], won = this.count(setup, D.clone_ab(ab), valid / (k + 1), 1, placed, report, t, fp0);
+        history.forEach(function(h, j) {
+            if (!h.winner) return;
+            var s = h.steps.filter(function(s) { return s.votes[h.winner] >= q - 1e-9; })[0], W = 0;
+            s.top.forEach(function(c, i) { if (c == h.winner) W += w[i]; });
+            var f = W > q ? (W - q) / W : 0;
+            s.top.forEach(function(c, i) { if (c == h.winner) w[i] *= f; });
+            report('<p>Lístky, které zvolily ' + cs[h.winner - 1].name + ' (' + (j + 1) + '. místo), mají dohromady ' + round(W) +
+                '; odečítá se kvóta ' + round(q) + ', zbývá ' + round(W * f) + ' (' + new Number(f * 100).toFixed(1).replace('.', ',') + ' %).</p>');
+        });
+        var cont = cs.map(function(c) { return placed.indexOf(c) < 0; });
+        cs.forEach(function(c, i) {
+            var why = cont[i] && barred(setup, c, k, placed);
+            if (!why) return;
+            cont[i] = false;
+            report(why == 'gender' ? 'Vyřazen z důvodu genderové kvóty: ' + c.name + '<br/>' : '<br/>Kandidát ' + c.name +
+                (k <= om ? ' nekandiduje v kole ' + k : ' nekandiduje na nečíslované pozice') + ', vyřazuji.<br/>');
+        });
+        report('<p>Kvóta pro zvolení: ' + round(q) + '</p>');
+        var steps = [], winner = 0, last = 0;
+        for (;;) {
+            var ab = {}, top = kinds.map(function(b, i) {
+                var best = 0;
+                b.e.forEach(function(r, c) { if (r > 0 && cont[c] && (!best || r < b.e[best - 1])) best = c + 1; });
+                if (!best || !(w[i] > 1e-12)) return 0;
+                var key = b.e.map(function(r, c) { return cont[c] ? r : 0; }).join(':');
+                ab[key] = (ab[key] || 0) + w[i];
+                return best;
+            });
+            var fp = D.aggregateFirstPreferences(ab, setup, fp0), votes = {};
+            if (!fp.length) break;
+            fp.forEach(function(f) { votes[f[1]] = f[0]; });
+            steps.push({top: top, votes: votes});
+            report('<p>Shrnutí vyplněných preferencí</p>' + D.reportAggregatedBallots(setup, ab));
+            report('<p>Počet hlasů pro kandidáty:<table>');
+            fp.forEach(function(f) { report('<tr><td>' + round(f[0]) + '</td><td>' + f[1] + ' (' + cs[f[1] - 1].name + ')</td></tr>'); });
+            report('</table>');
+            var n = +fp[fp.length - 1][1];
+            report('<p>Žádný kandidát není zvolen, odstraňuji kandidáta ' + cs[n - 1].name + ' (' + n + ')</p>');
+            cont[n - 1] = false;
+            if (fp.length > 1) { t.push({scores: fp, removed: n}); continue; }
+            if (fp[0][0] >= q + 0.00001) {
+                winner = n, last = fp[0][0];
+                t.push({scores: fp, winner: n});
+                report('Kandidát ' + cs[n - 1].name + ' vyřazen jako poslední a tím zvolen s počtem hlasů ' + round(last));
+            }
+            else {
+                t.push({scores: fp, removed: n}, {scores: []});
+                report('Poslední vyřazený kandidát nepřekročil kvótu. Nikdo není zvolen.');
+            }
+            break;
+        }
+        history.push({steps: steps, winner: winner});
         (trace.cycles = trace.cycles || []).push(t);
-        if (won.length) {
-            t[t.length - 1].winner = setup.candidates.indexOf(won[0][0]) + 1;
-            report('<br/>V cyklu č. ' + k + ' byl zvolen kandidát: <b>' + won[0][0].name + '</b>.');
-            scores.push(won[0][1]);
-        }
-        else {
-            report('V cyklu č. ' + k + ' nebyl zvolen žádný kandidát.');
-            placed.push(null);
-            scores.push(0);
-        }
-    }
-    if (M > om) {
-        var rest = om ? [] : trace;
-        if (om) report('<h3>Ostatní mandáty</h3>'), rest.title = 'Ostatní mandáty';
-        this.count(setup, D.clone_ab(ab), valid / (M + 1), M - om, placed, report, rest, fp0).forEach(function(w) { scores.push(w[1]); });
-        if (om) trace.cycles.push(rest);
-        while (om && placed.length < M) placed.push(null), scores.push(0);
+        placed.push(winner ? cs[winner - 1] : null);
+        scores.push(last);
+        report(winner ? '<br/>V cyklu č. ' + k + ' byl zvolen kandidát: <b>' + cs[winner - 1].name + '</b>.' :
+            'V cyklu č. ' + k + ' nebyl zvolen žádný kandidát.');
     }
     var mandates = placed.map(function(c, i) {
-        var n = c ? setup.candidates.indexOf(c) + 1 : 0;
+        var n = c ? cs.indexOf(c) + 1 : 0;
         return {name: c ? c.name : 'neobsazeno', gender: c ? c.gender : '', is_null: !c,
                 score: new Number(scores[i]).toFixed(0), first_score: c ? new Number(first[n] || 0).toFixed(0) : 0};
     });
