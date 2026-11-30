@@ -178,22 +178,24 @@ function pileFromData(d) {
 function groupStatus(g) {
     const piles = g.map(p => pileData(p, true)), [a, b] = piles.map(p => p.ballots.length), L = pileLetter(g[0]);
     const n = a == b ? a : Math.min(a, b) - 1;
-    const r = n > 0 ? stv.crosscheck({piles: piles.map(p => ({ballots: p.ballots.slice(0, n)}))}) : {status: 'ok'};
-    const ids = (r.positions || []).map(i => L + (i + 1));
+    // Position by position: the paper ballots are numbered, so two swapped ones differ too.
+    const positions = [...Array(Math.max(0, n)).keys()].filter(i => ballotKey(piles[0].ballots[i]) != ballotKey(piles[1].ballots[i]));
+    const ids = positions.map(i => L + (i + 1));
     let diff = ids.length ? 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.' : '';
     // Compared as counted sets, the ballots really to fix: one pile's extra votes, paired with the other's.
     if (diff) {
         const count = p => p.ballots.reduce((c, b) => (c[ballotKey(b)] = (c[ballotKey(b)] || 0) + 1, c), {});
         const [x, y] = piles.map(p => count({ballots: p.ballots.slice(0, n)})), extra = (u, v) => Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (v[k] || 0)), 0);
         const fix = Math.max(extra(x, y), extra(y, x));
-        if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Nejspíš jde jen o {n} lístek, ostatní hlasy jsou jen posunuté.',
+        if (!fix) diff += ' Hromádky obsahují stejné hlasy, jen v jiném pořadí.';
+        else if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Nejspíš jde jen o {n} lístek, ostatní hlasy jsou jen posunuté.',
             'Nejspíš jde jen o {n} lístky, ostatní hlasy jsou jen posunuté.', 'Nejspíš jde jen o {n} lístků, ostatní hlasy jsou jen posunuté.'), {n: fix});
     }
     // Who is ahead: "Alice má navíc A10–A12, které Bob zatím nemá."
     const who = i => S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka');
     const lag = a == b ? '' : (([i, lo, hi]) => fill('{a} má navíc {r}, které {b} zatím nemá.', {a: who(i), b: who(1 - i),
         r: L + lo + (hi > lo ? '–' + L + hi : '')}))(a > b ? [0, b + 1, a] : [1, a + 1, b]);
-    if (diff) return {status: 'error', title: 'Hromádky se liší', positions: r.positions, diff: diff, lag: lag};
+    if (diff) return {status: 'error', title: 'Hromádky se liší', positions: positions, diff: diff, lag: lag};
     if (a == b && a > 0) return {status: 'ok', title: 'Hromádky byly zadány stejně'};
     return {status: 'open', title: 'Zadává se', lag: lag};
 }
