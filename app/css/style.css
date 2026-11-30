@@ -273,12 +273,15 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .exports { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .report { overflow-x: auto; }
 .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); gap: 1rem; align-items: start; }
-[data-list=report2] p { line-height: 1.3; }
-:is(.votes, .candidates) { border-collapse: collapse; margin: .4rem 0 1rem; }
-.report :is(.votes, .candidates) :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
+[data-list=report2] p { line-height: 1.3; margin: 0; }
+[data-list=report2] :is(p:has(+ table), h2, h3, h4, h5) { margin-top: 1rem; }
+[data-list=report2] h5 { font-size: 1.05rem; margin-bottom: .3rem; }
+[data-list=report2] table { border-collapse: collapse; margin: .3rem 0; }
+[data-list=report2] table :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
 .votes td + td { min-width: 7rem; max-width: 10rem; }
-.candidates th:first-child { text-align: left; }
-.votes td:first-child { text-align: right; }
+:is(.candidates, .scores) th:first-child { text-align: left; }
+[data-list=report2] .candidates { margin-bottom: 1rem; }
+.votes td, .scores td:nth-child(n+2) { text-align: center; }
 .candidates td:nth-child(n+2), .candidates th:nth-child(n+2) { text-align: center; }
 .report h1 { font-size: 1.4rem; }
 .report h2 { font-size: 1.2rem; margin-top: 1.4rem; }

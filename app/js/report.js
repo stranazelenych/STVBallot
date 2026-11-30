@@ -18,7 +18,7 @@ function pl(n, one, few, many, part) {
 
 function rule(c) {
     return 'Mezi místy ' + c.from + ' a ' + c.to + ' smí být nejvýše ' + pl(c.mmax, 'muž', 'muži', 'mužů') +
-           ' a nejvýše ' + pl(c.fmax, 'žena', 'ženy', 'žen');
+           ' a nejvýše ' + pl(c.fmax, 'žena', 'ženy', 'žen') + '.';
 }
 
 function header(setup, ab, total) {
@@ -29,10 +29,9 @@ function header(setup, ab, total) {
         pl(total, 'hlasovací lístek', 'hlasovací lístky', 'hlasovacích lístků') + ': ' + pl(valid, 'platný', 'platné', 'platných') +
         (ab._empty ? ' (z toho ' + pl(ab._empty, 'prázdný', 'prázdné', 'prázdných') + ')' : '') +
         (ab._invalid ? ' a ' + pl(ab._invalid, 'neplatný', 'neplatné', 'neplatných') : '') + '.</p>';
-    // Positions: the ordered ones, then the other mandates if there are any.
     var cols = [];
     for (var i = 0; i < om; i++) cols.push([i, (i + 1) + '. pozice']);
-    if (om && setup.mandateCount > om) cols.push([om, 'Ostatní mandáty']);
+    if (om) cols.push([om, 'Ostatní pozice']);
     if (c.every(function(x) { return cols.every(function(k) { return x.acceptable_positions[k[0]] !== false; }); })) cols = [];
     var gender = c.some(function(x) { return x.gender; });
     ret += '<table class="candidates"><tr><th>Kandidát</th>' + (gender ? '<th>Pohlaví</th>' : '') +
@@ -72,14 +71,15 @@ function ballots(setup, ab) {
 
 window.stv_report = function(setup, list) {
     var ab = STVDataBallot.aggregateBallots(list), shown = ballots(setup, ab), out = '', trace = [], first = false;
+    var prev = null, cur = null; // votes per candidate in the previous and this step of a round
     var round = STVDataSetup.round, table = STVDataBallot.reportAggregatedBallots, desc = STVDataGConstraint.desc;
     STVDataSetup.round = num;
     STVDataBallot.reportAggregatedBallots = ballots;
-    STVDataGConstraint.desc = function(c) { return '„' + rule(c) + '“'; };
+    STVDataGConstraint.desc = function(c) { return '„' + rule(c).slice(0, -1) + '“'; };
     try {
         new STV().run(setup, list, function(msg) {
             if (!out) return out = header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' + shown;
-            if (msg.indexOf('Kvóta pro zvolení') >= 0) first = true;
+            if (msg.indexOf('Kvóta pro zvolení') >= 0) first = true, prev = null;
             // Only the state at the start of each round, not before every step.
             if (/^<p>Preference po vrácení/.test(msg)) return;
             if (/^<p>Shrnutí vyplněných/.test(msg)) {
@@ -88,8 +88,21 @@ window.stv_report = function(setup, list) {
                 if (msg.endsWith(shown)) return;
                 shown = msg.slice(msg.indexOf('<table'));
             }
-            out += msg.replace(/^<tr><td>([^<]*)<\/td><td>\d+ \((.*)\)<\/td><\/tr>$/, '<tr><td>$2</td><td>$1</td></tr>')
-                .replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
+            if (msg == '</table>' && cur) prev = cur, cur = null;
+            if (msg == '<p>Počet hlasů pro kandidáty:<table>')
+                return cur = {}, out += '<p>Počet hlasů pro kandidáty</p><table class="scores"><tr><th>Kandidát</th><th>Hlasů</th>' +
+                    (prev ? '<th>Přírůstek</th>' : '') + '</tr>';
+            var row = /^<tr><td>([^<]*)<\/td><td>(\d+) \((.*)\)<\/td><\/tr>$/.exec(msg);
+            if (row && cur) {
+                var v = parseFloat(row[1].replace(',', '.')), d = prev ? v - (prev[row[2]] || 0) : 0;
+                cur[row[2]] = v;
+                return out += '<tr><td>' + row[3] + '</td><td>' + row[1] + '</td>' +
+                    (prev ? '<td>' + (d > 0.005 ? '+' + num(d) : '') + '</td>' : '') + '</tr>';
+            }
+            // One line per message, and full stops after sentences.
+            msg = msg.replace(/^<br\/>/, '').replace(/([^>])$/, '$1<br>')
+                .replace(/(odstraňuji kandidáta [^<]*\)|přesouvá [^<]*hlasů|s počtem hlasů [\d,]+|pro pravidlo „[^“]*“|genderové kvóty: [^<]*)(?=<)/, '$1.');
+            out += msg.replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
                     return 'přesouvá ' + pl(parseFloat(n.replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + p.replace('.', ',') + ' %)';
                 });
         }, function() {}, trace);
