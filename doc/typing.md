@@ -38,7 +38,7 @@ Tlačítko *+* přidá prázdný lístek, tlačítko *−* smaže poslední lís
 
 Na klávesnici přidá lístek „+“ nebo „,“ a smaže poslední lístek „−“ nebo „.“. Mezerník v políčku kandidáta mu dá další pořadí v daném lístku. Mezi políčky se lze pohybovat šipkami nebo tabulátorem. Lístek, ve kterém je kurzor, se zvýrazní a klikání na jména kandidátů vyplňuje ten; po „+“ nebo „−“ se zvýrazní poslední lístek.
 
-Tlačítko *Exportovat lístky* uloží lístky hromádky v pořadí zadání do souboru JSON, tlačítko *Importovat lístky* je zase načte. Hodí se, když předseda vrátí volbu do nastavení: tím se zadané lístky smažou, ale po novém zahájení je lze načíst zpět.
+Tlačítko *Exportovat lístky* uloží lístky hromádky v pořadí zadání do souboru JSON, tlačítko *Importovat lístky* je zase načte. Když předseda vrátí volbu do nastavení, zadané lístky se po novém zahájení vrátí samy, pokud se nezměnil počet kandidátů ani členové komise; jinak se zahodí a export je jediný způsob, jak je načíst zpět.
 
 Tlačítko *Export protokolu* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.
 

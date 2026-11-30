@@ -332,7 +332,7 @@ function saveVote() {
     holdLock(on ? S.voteKey : null);
     if (!on) return;
     const v = {v: 2, mode: S.mode, phase: S.phase, name: S.name, room: S.room && {code: S.room.code, key: S.room.key},
-        clients: S.clients, setup: S.setup, groups: S.groups, report: S.report, mandates: S.mandates,
+        clients: S.clients, setup: S.setup, groups: S.groups, kept: S.kept, report: S.report, mandates: S.mandates,
         ballots_printed: S.ballots_printed, protocol_printed: S.protocol_printed};
     const json = JSON.stringify(v);
     if (json != lastSaved) {
@@ -346,7 +346,7 @@ function restoreVote(key) {
     const v = load(key);
     S.voteKey = key;
     Object.assign(S, {mode: v.mode, phase: v.phase, name: v.name, clients: v.clients, setup: v.setup, groups: v.groups,
-        report: v.report, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0});
+        report: v.report, mandates: v.mandates, ballots_printed: v.ballots_printed, protocol_printed: v.protocol_printed, current: 0, kept: v.kept});
     for (const p of S.groups.flat()) ensureTrailing(p);
     if (v.mode == 'server') net.start(v.room);
     go(v.phase == 1 ? 'setup' : v.phase == 2 ? 'running' : 'results');
@@ -366,7 +366,15 @@ function checkers(n) {
 
 function launch() {
     Object.assign(S, {phase: 2, report: '', mandates: []});
-    if (S.mode == 'standalone') {
+    // Piles typed before going back to the setup return if the number of
+    // candidates and the members are the same.
+    const kept = S.kept, n = S.setup.candidates.length;
+    S.kept = null;
+    if (kept && kept.flat().every(p => p.ballots.every(b => b.entries.length == n)) && (S.mode == 'standalone'
+            || kept.length == S.clients.length && kept.flat().every(p => S.clients.some(c => c.name == p.typist)))) {
+        S.groups = kept;
+        for (const p of kept.flat()) if (p.typist) p.client = S.clients.find(c => c.name == p.typist).sid;
+    } else if (S.mode == 'standalone') {
         S.groups = [[{name: S.name + ' — A', note: '', ballots: [], client: null},
                      {name: S.name + ' — A', note: 'kontrola', ballots: [], client: null}]];
     } else {
@@ -374,11 +382,14 @@ function launch() {
         S.groups = S.clients.map((c, i) => [
             {name: c.name + ' — ' + letter(i), note: '', ballots: [], client: c.sid},
             {name: c.name + ' — ' + letter(i), note: '(vyplnil ' + S.clients[by[i]].name + ')', ballots: [], client: S.clients[by[i]].sid}]);
+    }
+    if (S.mode == 'server') {
         const setup = setupData();
         for (const c of S.clients) net.toClient(c.sid, {command: 'set_setup', content: setup});
-        for (const p of S.groups.flat()) net.toClient(p.client, {command: 'create_pile', content: pileData(p)});
+        for (const p of S.groups.flat()) net.toClient(p.client, {command: 'create_pile', content: pileData(p, true)});
     }
     S.groups.flat().forEach(ensureTrailing);
+    S.groups.forEach(mark);
     S.current = 0;
     go('running');
 }
@@ -658,11 +669,11 @@ const actions = {
         return true;
     },
     async cancelVote() {
-        if (!await confirmDialog('Opravdu zahodit sčítání? Všechny dosud zadané hlasy se smažou. '
-                + 'Chcete-li lístky zachovat, ať si je členové komise nejdřív uloží tlačítkem „Exportovat lístky“ a po novém zahájení načtou.',
-                                 'Zahodit sčítání', 'Pokračovat v zadávání')) return;
+        if (!await confirmDialog('Vrátit se k nastavení volby? Zadané lístky se po novém zahájení vrátí, pokud nezměníte '
+                + 'počet kandidátů a připojí se stejní členové komise. Jinak se zahodí.', 'Vrátit se k nastavení', 'Pokračovat v zadávání')) return;
         for (const c of S.clients) net.toClient(c.sid, {command: 'cancel'});
-        Object.assign(S, {groups: [], mandates: [], report: '', phase: 1});
+        for (const p of S.groups.flat()) p.typist = S.clients.find(c => c.sid == p.client)?.name;
+        Object.assign(S, {kept: S.groups, groups: [], mandates: [], report: '', phase: 1});
         go('setup');
     },
     // Found problems are first shown on the page; pressing again asks about them.
