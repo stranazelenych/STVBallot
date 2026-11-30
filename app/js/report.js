@@ -10,30 +10,75 @@ function num(x) {
     return (Math.round(x * 100) / 100).toString().replace('.', ',');
 }
 
+// n with the right Czech form; a fraction takes the genitive singular ("2,5 hlasu").
+function pl(n, one, few, many, part) {
+    var w = n != Math.round(n) ? (part || many) : n == 1 ? one : n >= 2 && n <= 4 ? few : many;
+    return num(n) + ' ' + w;
+}
+
+function rule(c) {
+    return 'Mezi místy ' + c.from + ' a ' + c.to + ' smí být nejvýše ' + pl(c.mmax, 'muž', 'muži', 'mužů') +
+           ' a nejvýše ' + pl(c.fmax, 'žena', 'ženy', 'žen');
+}
+
+function header(setup, ab, total) {
+    var valid = total - ab._invalid, om = setup.orderedCount, c = setup.candidates;
+    var ret = '<p>Z ' + pl(setup.candidateCount, 'kandidáta', 'kandidátů', 'kandidátů') + ' se volí ' +
+        pl(setup.mandateCount, 'mandát', 'mandáty', 'mandátů') + (om ? ', u ' + om + ' z nich záleží na pořadí' : '') + '.<br>' +
+        (total == 1 ? 'Odevzdán ' : total >= 2 && total <= 4 ? 'Odevzdány ' : 'Odevzdáno ') +
+        pl(total, 'hlasovací lístek', 'hlasovací lístky', 'hlasovacích lístků') + ': ' + pl(valid, 'platný', 'platné', 'platných') +
+        (ab._empty ? ' (z toho ' + pl(ab._empty, 'prázdný', 'prázdné', 'prázdných') + ')' : '') +
+        (ab._invalid ? ' a ' + pl(ab._invalid, 'neplatný', 'neplatné', 'neplatných') : '') + '.</p>';
+    // Positions: the ordered ones, then the other mandates if there are any.
+    var cols = [];
+    for (var i = 0; i < om; i++) cols.push([i, (i + 1) + '. pozice']);
+    if (om && setup.mandateCount > om) cols.push([om, 'Ostatní mandáty']);
+    if (c.every(function(x) { return cols.every(function(k) { return x.acceptable_positions[k[0]] !== false; }); })) cols = [];
+    var gender = c.some(function(x) { return x.gender; });
+    ret += '<table class="candidates"><tr><th>Kandidát</th>' + (gender ? '<th>Pohlaví</th>' : '') +
+        cols.map(function(k) { return '<th>' + k[1] + '</th>'; }).join('') + '</tr>' +
+        c.map(function(x) {
+            return '<tr><td>' + esc(x.name) + '</td>' + (gender ? '<td>' + ({M: 'Muž', F: 'Žena'}[x.gender] || '') + '</td>' : '') +
+                cols.map(function(k) { return '<td>' + (x.acceptable_positions[k[0]] === false ? '✗' : '✓') + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</table>';
+    var g = setup.gconstraints;
+    if (!setup.m_max && !setup.f_max && !g.length) return ret + '<p>Bez omezení podle pohlaví.</p>';
+    return ret + '<p>Maximální počet mužů: ' + (setup.m_max > 0 ? setup.m_max : 'neomezen') + '<br>' +
+        'Maximální počet žen: ' + (setup.f_max > 0 ? setup.f_max : 'neomezen') + '<br>' +
+        'Genderová omezení pořadí: ' + (g.length ? (g.length > 1 ? '<br>' : '') + g.map(rule).join('<br>') : 'žádná') + '</p>';
+}
+
 // Each kind of ballot as one row: how many, then the names in the order of preference.
 function ballots(setup, ab) {
-    var count = {};
+    var count = {}, width = 0;
     Object.keys(ab).forEach(function(k) {
         if (k == '_invalid' || k == '_empty') return;
         var order = k.split(':').map(function(x, i) { return [parseInt(x), i]; })
             .filter(function(e) { return e[0] > 0; }).sort(function(a, b) { return a[0] - b[0]; });
-        var names = order.map(function(e) { return esc(setup.candidates[e[1]].name); }).join(' › ');
+        width = Math.max(width, order.length);
+        var names = order.map(function(e) { return esc(setup.candidates[e[1]].name); });
+        names = JSON.stringify(names);
         count[names] = (count[names] || 0) + ab[k];
     });
     var rows = Object.keys(count).map(function(n) { return [count[n], n]; }).sort(function(a, b) { return b[0] - a[0]; });
-    return '<table class="votes">' + rows.map(function(r) {
-        return '<tr><td>' + num(r[0]) + '×</td><td>' + r[1] + '</td></tr>';
+    var head = '<tr><th>Počet</th>';
+    for (var i = 1; i <= width; i++) head += '<th>' + i + '.</th>';
+    return '<table class="votes">' + head + '</tr>' + rows.map(function(r) {
+        var names = JSON.parse(r[1]);
+        while (names.length < width) names.push('');
+        return '<tr><td>' + num(r[0]) + '</td><td>' + names.join('</td><td>') + '</td></tr>';
     }).join('') + '</table>';
 }
 
 window.stv_report = function(setup, list) {
-    var shown = ballots(setup, STVDataBallot.aggregateBallots(list)), out = '', trace = [], first = false;
-    var round = STVDataSetup.round, table = STVDataBallot.reportAggregatedBallots;
+    var ab = STVDataBallot.aggregateBallots(list), shown = ballots(setup, ab), out = '', trace = [], first = false;
+    var round = STVDataSetup.round, table = STVDataBallot.reportAggregatedBallots, desc = STVDataGConstraint.desc;
     STVDataSetup.round = num;
     STVDataBallot.reportAggregatedBallots = ballots;
+    STVDataGConstraint.desc = function(c) { return '„' + rule(c) + '“'; };
     try {
         new STV().run(setup, list, function(msg) {
-            if (!out) return out = msg + '<h2>Odevzdané hlasy</h2>' + shown;
+            if (!out) return out = header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' + shown;
             if (msg.indexOf('Kvóta pro zvolení') >= 0) first = true;
             // Only the state at the start of each round, not before every step.
             if (/^<p>Preference po vrácení/.test(msg)) return;
@@ -43,11 +88,15 @@ window.stv_report = function(setup, list) {
                 if (msg.endsWith(shown)) return;
                 shown = msg.slice(msg.indexOf('<table'));
             }
-            out += msg.replace(/^<tr><td>([^<]*)<\/td><td>\d+ \((.*)\)<\/td><\/tr>$/, '<tr><td>$2</td><td>$1</td></tr>');
+            out += msg.replace(/^<tr><td>([^<]*)<\/td><td>\d+ \((.*)\)<\/td><\/tr>$/, '<tr><td>$2</td><td>$1</td></tr>')
+                .replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
+                    return 'přesouvá ' + pl(parseFloat(n.replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + p.replace('.', ',') + ' %)';
+                });
         }, function() {}, trace);
     } finally {
         STVDataSetup.round = round;
         STVDataBallot.reportAggregatedBallots = table;
+        STVDataGConstraint.desc = desc;
     }
     return out + stv_charts(setup, trace);
 };
