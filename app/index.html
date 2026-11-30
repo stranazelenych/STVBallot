@@ -166,8 +166,10 @@
         </div>
       </div>
       <p class="banner warn" data-if="differs">
-        Hlasy s červeným číslem se liší od druhé hromádky. Zkontrolujte je podle papírových lístků a opravte.
+        <span data-text="pileDiff"></span> Hlasy s červeným číslem se liší od druhé hromádky,
+        zkontrolujte je podle papírových lístků a opravte.
       </p>
+      <p class="note muted" data-if="pileLag" data-text="pileLag"></p>
       <p class="banner" data-if="chairAway">
         Předseda komise je odpojen. Zadané lístky se mu pošlou, až se vrátí, do té doby tuto záložku nezavírejte.
       </p>

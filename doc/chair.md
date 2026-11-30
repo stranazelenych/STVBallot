@@ -84,7 +84,7 @@ Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá ř�
 - červená: hromádky se liší
 - zelená: hromádky mají stejný počet hlasů a shodný obsah
 
-Hromádky se porovnávají průběžně, jak je členové komise zadávají; nic se neuzavírá ani neotvírá. Jakmile oba členové komise daný hlas zadali a pokračují dalším, objeví se pod řádkem hromádky, které hlasy se liší (např. *Liší se hlasy A2, A7.*), a členové komise je vidí červeně. Pokud jeden chybějící lístek posune všechny další, aplikace podle toho, kolikrát se který hlas v hromádkách vyskytuje, napíše, kolik lístků je ve skutečnosti potřeba upravit, ubrat či přidat. Šedě se tam ukazuje, kdo za druhým zaostává (např. *Bob: chybí A5–A17*).
+Hromádky se porovnávají průběžně, jak je členové komise zadávají; nic se neuzavírá ani neotvírá. Jakmile oba členové komise daný hlas zadali a pokračují dalším, objeví se pod řádkem hromádky, které hlasy se liší (např. *Liší se hlasy A2, A7.*), a členové komise je vidí červeně. Pokud jeden chybějící lístek posune všechny další, aplikace podle toho, kolikrát se který hlas v hromádkách vyskytuje, napíše, kolik lístků je ve skutečnosti potřeba upravit, ubrat či přidat. Šedě se tam ukazuje, kdo je napřed (např. *Alice má navíc A5–A17, které Bob zatím nemá.*). Totéž vidí i oba členové komise nad svou hromádkou.
 
 Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí výsledky. Lze ho stisknout, až u všech hromádek svítí zelená; komise se předtím domluví, že jsou všechny lístky zadané. Pokud se pak ukáže chyba, tlačítko *Zpět ke sčítání* na stránce s výsledky výsledek zahodí; členové komise hromádky opraví a sčítání se pak znovu uzavře.
 

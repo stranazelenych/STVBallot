@@ -189,22 +189,27 @@ function groupStatus(g) {
         if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Nejspíš jde jen o {n} lístek, ostatní hlasy jsou jen posunuté.',
             'Nejspíš jde jen o {n} lístky, ostatní hlasy jsou jen posunuté.', 'Nejspíš jde jen o {n} lístků, ostatní hlasy jsou jen posunuté.'), {n: fix});
     }
-    // Who is behind: "Bob: chybí A5–A17"
-    const lag = a == b ? '' : (([i, lo, hi]) => (S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka'))
-        + ': chybí ' + L + lo + (hi > lo ? '–' + L + hi : ''))(a < b ? [0, a + 1, b] : [1, b + 1, a]);
+    // Who is ahead: "Alice má navíc A10–A12, které Bob zatím nemá."
+    const who = i => S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka');
+    const lag = a == b ? '' : (([i, lo, hi]) => fill('{a} má navíc {r}, které {b} zatím nemá.', {a: who(i), b: who(1 - i),
+        r: L + lo + (hi > lo ? '–' + L + hi : '')}))(a > b ? [0, b + 1, a] : [1, a + 1, b]);
     if (diff) return {status: 'error', title: 'Hromádky se liší', positions: r.positions, diff: diff, lag: lag};
     if (a == b && a > 0) return {status: 'ok', title: 'Hromádky byly zadány stejně'};
     return {status: 'open', title: 'Zadává se', lag: lag};
 }
 
-// Marks the differing ballots in both piles, also for the members typing them.
+// Marks the differing ballots in both piles and tells the members typing them.
 function mark(g) {
-    const pos = groupStatus(g).positions || [];
+    const st = groupStatus(g), d = {positions: st.positions || [], diff: st.diff || '', lag: st.lag || ''};
     for (const p of g) {
-        p.ballots.forEach((b, i) => b.highlighted = pos.includes(i));
-        if (p.client) net.toClient(p.client, {command: 'marks', content: {name: p.name, note: p.note, positions: pos}});
+        setMarks(p, d);
+        if (p.client) net.toClient(p.client, {command: 'marks', content: {name: p.name, note: p.note, ...d}});
     }
 }
+const setMarks = (p, d) => {
+    p.ballots.forEach((b, i) => b.highlighted = d.positions.includes(i));
+    Object.assign(p, {diff: d.diff, lag: d.lag});
+};
 
 // Short enough for the column; the tooltip explains it.
 function ballotStatus(b) {
@@ -502,7 +507,7 @@ net.on.server = msg => {
     }
     case 'marks': {
         const d = msg.content, p = S.piles.find(p => p.name == d.name && p.note == d.note);
-        p?.ballots.forEach((b, i) => b.highlighted = d.positions.includes(i));
+        if (p) setMarks(p, d);
         break;
     }
     case 'cancel': // the chair went back to the setup
@@ -963,7 +968,8 @@ const when = {
     late: () => S.late,
     chairAway: () => S.chairAway,
     waiting: () => S.phase != 2 || !currentPile(),
-    differs: () => currentPile()?.ballots.some(b => b.highlighted),
+    differs: () => currentPile()?.diff,
+    pileLag: () => currentPile()?.lag,
     badAt: () => !(atIndex() >= 0),
     server: () => S.mode == 'server',
     standalone: () => S.mode == 'standalone',
@@ -988,6 +994,8 @@ const text = {
     launchProblem: () => launchProblem(),
     roomCode: () => S.room.code,
     roomLink: () => S.room.link,
+    pileDiff: () => currentPile().diff,
+    pileLag: () => currentPile().lag,
     pileLetter: () => currentPile() ? pileLetter(currentPile()) : '',
     localhost: () => `http://localhost:${location.port}/`,
     roomPort: () => S.room.port,
