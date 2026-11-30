@@ -283,6 +283,9 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .votes td + td { min-width: 7rem; max-width: 10rem; }
 :is(.candidates, .scores) th:first-child { text-align: left; }
 [data-list=report2] .candidates { margin-bottom: 1rem; }
+.steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 0; margin: .6rem 0; }
+.steps .step p { width: 0; min-width: 100%; }
+.steps .arrow { align-self: center; padding: 0 .5rem; font-size: 1.5rem; color: var(--muted); }
 .votes td, .scores td:nth-child(n+2) { text-align: center; }
 .candidates td:nth-child(n+2), .candidates th:nth-child(n+2) { text-align: center; }
 .report h1 { font-size: 1.4rem; }
