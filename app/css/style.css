@@ -274,21 +274,20 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .report { overflow-x: auto; }
 .report-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .report-tabs [data-action^=refresh] { margin-left: auto; }
-.report-tabs .experimental { border-style: dashed; }
-:is([data-list=report2], [data-list=report3]) details { margin: .3rem 0; }
-:is([data-list=report2], [data-list=report3]) summary { cursor: pointer; color: var(--muted); }
-:is([data-list=report2], [data-list=report3]) p { line-height: 1.3; margin: 0; }
-:is([data-list=report2], [data-list=report3]) p:has(+ table) { margin-top: 1rem; }
-:is([data-list=report2], [data-list=report3]) h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); }
-:is([data-list=report2], [data-list=report3]) h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
-:is([data-list=report2], [data-list=report3]) h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
+[data-list=report2] details { margin: .3rem 0; }
+[data-list=report2] summary { cursor: pointer; color: var(--muted); }
+[data-list=report2] p { line-height: 1.3; margin: 0; }
+[data-list=report2] p:has(+ table) { margin-top: 1rem; }
+[data-list=report2] h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); }
+[data-list=report2] h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+[data-list=report2] h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
 .cycle { border: 1px solid var(--line); border-radius: 10px; padding: .2rem 1rem 1rem; margin: 1.4rem 0; }
-:is([data-list=report2], [data-list=report3]) .cycle h3 { font-size: 1.25rem; margin: .8rem 0 .6rem; }
-:is([data-list=report2], [data-list=report3]) table { border-collapse: collapse; margin: .3rem 0; }
-:is([data-list=report2], [data-list=report3]) table :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
+[data-list=report2] .cycle h3 { font-size: 1.25rem; margin: .8rem 0 .6rem; }
+[data-list=report2] table { border-collapse: collapse; margin: .3rem 0; }
+[data-list=report2] table :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
 .votes td + td { min-width: 7rem; max-width: 10rem; }
 :is(.candidates, .scores) th:first-child { text-align: left; }
-:is([data-list=report2], [data-list=report3]) .candidates { margin-bottom: 1rem; }
+[data-list=report2] .candidates { margin-bottom: 1rem; }
 /* The arrow beside the middle of each table but the last, in the gap */
 .steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 2.6rem; margin: .6rem 0; }
 .votes-in-step { position: relative; width: fit-content; }

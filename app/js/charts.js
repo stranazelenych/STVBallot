@@ -172,8 +172,8 @@ function charts(setup, trace, h) {
 window.stv_charts = function(setup, trace) {
     if (!trace.cycles) return '<h2>Průběh sčítání v grafech</h2>' + charts(setup, trace, 'h3');
     return '<h2>Průběh sčítání v grafech</h2>' + trace.cycles.map(function(t, i) {
-        return '<h3>' + (t.title || 'Cyklus č. ' + (i + 1) + ': ' + (i < setup.orderedCount ? 'pozice č. ' : 'mandát č. ') + (i + 1)) +
-               (t.title || t.length && t[t.length - 1].winner ? '' : ' (nikdo nezvolen)') + '</h3>' + charts(setup, t, 'h4');
+        return '<h3>Cyklus č. ' + (i + 1) + ': ' + (i < setup.orderedCount ? 'pozice č. ' : 'mandát č. ') + (i + 1) +
+               (t.length && t[t.length - 1].winner ? '' : ' (nikdo nezvolen)') + '</h3>' + charts(setup, t, 'h4');
     }).join('');
 };
 
