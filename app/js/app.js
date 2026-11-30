@@ -745,6 +745,9 @@ const actions = {
         saveFile(title + '.blt', STVDataFormats.bltFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)}))));
     },
     newVote: newVote,
+    showReport(d) {
+        S.oldReport = d.to == 'old';
+    },
     refreshReport() {
         reload(['data', 'stv_czech_greens', 'charts']).then(() => { oldReport(); render(); });
     },
@@ -1036,6 +1039,7 @@ const STATUS = {searching: 'Hledám volbu…', connected: 'Volba nalezena, ček�
 // data-if, data-disabled and data-class: name or !name
 const is = name => name[0] == '!' ? !when[name.slice(1)]() : !!when[name]();
 const when = {
+    oldReport: () => !!S.oldReport,
     tabs: () => S.mode == 'standalone' && S.phase == 2,
     onRunning: () => S.screen == 'running',
     onTyping: () => S.screen == 'typing',

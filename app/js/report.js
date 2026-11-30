@@ -74,6 +74,11 @@ window.stv_report = function(setup, list) {
     var prev = null, cur = null; // votes per candidate in the previous and this step of a round
     var step = 0, zero = null; // where this step's table starts; the line removing candidates without votes
     var steps = false; // inside the row of steps
+    var k1 = null; // step 1 of a cycle: 'open' in a folded box, 'skip' when nobody was elected yet
+    function fold(title, t) {
+        return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
+            ')</summary>' + t + '</details>';
+    }
     // "Odstraněn Pavel", "Odstraněna Jana", "Odstraněn(a) X" without a gender.
     function done(word, name) {
         var c = setup.candidates.find(function(c) { return c.name == name; });
@@ -85,13 +90,23 @@ window.stv_report = function(setup, list) {
     STVDataGConstraint.desc = function(c) { return '„' + rule(c).slice(0, -1) + '“'; };
     try {
         new STV().run(setup, list, function(msg) {
-            if (!out) return out = '<h2>Zadání volby</h2>' + header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' + shown +
-                '<h2>Sčítání</h2>';
+            if (!out) return out = '<h2>Zadání volby</h2>' + header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' +
+                fold('Zobrazit lístky', shown) + '<h2>Sčítání</h2>';
+            var inStep = msg.indexOf('<tr>') == 0 || msg == '</table>' ||
+                /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
+            if (steps && !inStep) steps = false, out += '</div></div>';
             var m = /^<h5>Cyklus č. (\d+)<\/h5>$/.exec(msg);
             if (m) return out += '<h3>Cyklus č. ' + m[1] + ': ' + (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>';
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
-            if (m) return out += '<h4>Krok 1: odstranění již zvolených kandidátů</h4><p>' + (m[1] ? 'Již zvoleni: ' + m[1] : 'Zatím nikdo nebyl zvolen') + '.</p>';
-            if (/^<b>Krok 2 cyklu/.test(msg)) return out += '<h4>Krok 2: volba mandátu</h4>';
+            // Step 1 counts again with this cycle's quota until those elected are elected again,
+            // only so that their surplus passes on: folded, as it repeats the earlier cycles.
+            if (m) return k1 = m[1] ? 'open' : 'skip', out += '<h4>Krok 1: odstranění již zvolených kandidátů</h4>' + (m[1] ?
+                '<p>Již zvoleni: ' + m[1] + '. Sčítá se znovu s kvótou tohoto cyklu, dokud nejsou opět zvoleni; ' +
+                'jejich přebytečné hlasy pak přejdou na další kandidáty.</p><details><summary>Podrobný průběh kroku 1</summary>' :
+                '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
+            if (/^<b>Krok 2 cyklu/.test(msg)) return out += (k1 == 'open' ? '</details>' : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null;
+            if (k1 == 'skip') return;
+            if (k1 && /^<p>Sčítání ukončeno/.test(msg)) return out += '<p>Již zvolení kandidáti jsou opět zvoleni.</p>';
             if (msg == '<h2>Zvolení kandidáti:</h2><ul><li>' || msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) msg = msg.replace('kandidáti:', 'kandidáti');
             if (msg.indexOf('Kvóta pro zvolení') >= 0) first = true, prev = null;
             // Only the state at the start of each round, not before every step.
@@ -101,6 +116,7 @@ window.stv_report = function(setup, list) {
                 first = false;
                 if (msg.endsWith(shown)) return;
                 shown = msg.slice(msg.indexOf('<table'));
+                return out += fold('Shrnutí vyplněných preferencí', shown);
             }
             if (msg == '</table>' && cur) return prev = cur, cur = null, out += msg;
             // The steps of a round side by side, each its votes and what happened.
@@ -131,7 +147,6 @@ window.stv_report = function(setup, list) {
             m = /^<p>Kandidát (.*) \(\d+\) zvolen, na další místa se přesouvá ([\d,]+) \(([\d.]+) %\) hlasů<\/p>$/.exec(msg);
             if (m) return out += '<p>' + done('Zvolen', m[1]) + ', dál se přesouvá ' +
                 pl(parseFloat(m[2].replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + m[3].replace('.', ',') + ' %)</p>';
-            if (steps && !/je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg)) steps = false, out += '</div></div>';
             // One line per message, and full stops after sentences.
             msg = msg.replace(/^<br\/>/, '').replace(/([^>])$/, '$1<br>')
                 .replace(/(odstraňuji kandidáta [^<]*\)|přesouvá [^<]*hlasů|s počtem hlasů [\d,]+|pro pravidlo „[^“]*“|genderové kvóty: [^<]*)(?=<)/, '$1.');
