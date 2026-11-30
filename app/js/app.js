@@ -785,6 +785,7 @@ document.addEventListener('keydown', e => {
         render();
         to = () => document.querySelector(`input[data-b="${currentPile().ballots.length - 1}"]`);
     } else if (k == ' ' && el.dataset.entry !== undefined) {
+        if (el.readOnly) return e.preventDefault();
         const b = currentPile().ballots[el.dataset.b];
         if (el.value === '') el.value = Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1;
         typeEntry(el);
@@ -1007,7 +1008,7 @@ const lists = {
                 ${p.ballots.map((b, bi) => {
                     const off = b.invalid || b.empty;
                     return `<td title="${esc(c.name)}" class="${off ? 'off' : ''} ${cur(bi)}"><input type="text" inputmode="numeric" class="pref" tabindex="${bi + 1}"
-                        data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed || (off ? 'disabled' : '')}></td>`;
+                        data-entry data-b="${bi}" data-c="${ci}" data-key="e${bi}.${ci}" value="${esc(b.entries[ci])}" ${closed || (off ? 'readonly' : '')}></td>`;
                 }).join('')}</tr>`).join('')
             + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${closed || (isReal(p.ballots.at(-1)) ? '' : 'disabled')}>+</button><button
                 class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${closed || (p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled')}>−</button></span>
