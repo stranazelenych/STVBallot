@@ -170,15 +170,18 @@ function pileFromData(d) {
     return p;
 }
 
+// Open piles compare as they are typed: the ballots both have, without the
+// last one of an open pile, which may still be being typed.
 function groupStatus(g) {
-    if (g.every(p => !p.closed)) return {status: 'open', title: 'Otevřená'};
-    if (!g.every(p => p.closed)) return {status: 'partial', title: 'Jednou vyplněná'};
-    const r = stv.crosscheck({piles: g.map(pileData)});
-    if (r.status == 'ok') return {status: 'ok', title: 'Hromádky byly zadány stejně'};
-    const [a, b] = g.map(progress), ids = r.positions.map(i => pileLetter(g[0]) + (i + 1));
-    return {status: 'error', positions: r.positions, title: a != b
+    const piles = g.map(pileData), done = g.every(p => p.closed);
+    const n = Math.max(0, Math.min(...piles.map((p, i) => p.ballots.length - (g[i].closed ? 0 : 1))));
+    const r = stv.crosscheck({piles: done ? piles : piles.map(p => ({ballots: p.ballots.slice(0, n)}))});
+    const [a, b] = g.map(progress), ids = (r.positions || []).map(i => pileLetter(g[0]) + (i + 1));
+    const diff = r.status == 'ok' ? '' : done && a != b
         ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
-        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.'};
+        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.';
+    if (!done) return {status: g.some(p => p.closed) ? 'partial' : 'open', title: g.some(p => p.closed) ? 'Jednou vyplněná' : 'Otevřená', diff: diff};
+    return r.status == 'ok' ? {status: 'ok', title: 'Hromádky byly zadány stejně'} : {status: 'error', positions: r.positions, title: diff, diff: diff};
 }
 
 // Short enough for the column; the tooltip explains it.
@@ -1032,7 +1035,7 @@ const lists = {
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
                 <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
                 <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`
-                + (st.status == 'error' ? `<tr class="diff"><td colspan="5">${esc(st.title)}</td></tr>` : '');
+                + (st.diff ? `<tr class="diff"><td colspan="5">${esc(st.diff)}</td></tr>` : '');
         }).join('');
     },
 
