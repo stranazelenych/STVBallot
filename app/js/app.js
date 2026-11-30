@@ -176,11 +176,22 @@ function groupStatus(g) {
     const piles = g.map(pileData), done = g.every(p => p.closed);
     const n = Math.max(0, Math.min(...piles.map((p, i) => p.ballots.length - (g[i].closed ? 0 : 1))));
     const r = stv.crosscheck({piles: done ? piles : piles.map(p => ({ballots: p.ballots.slice(0, n)}))});
-    const [a, b] = g.map(progress), ids = (r.positions || []).map(i => pileLetter(g[0]) + (i + 1));
-    const diff = r.status == 'ok' ? '' : done && a != b
+    const [a, b] = g.map(progress), L = pileLetter(g[0]), ids = (r.positions || []).map(i => L + (i + 1));
+    let diff = r.status == 'ok' ? '' : done && a != b
         ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
         : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.';
-    if (!done) return {status: g.some(p => p.closed) ? 'partial' : 'open', title: g.some(p => p.closed) ? 'Jednou vyplněná' : 'Otevřená', diff: diff};
+    // Compared as counted sets, the ballots really to fix: one pile's extra votes, paired with the other's.
+    if (done && diff) {
+        const count = p => p.ballots.reduce((c, b) => (c[ballotKey(b)] = (c[ballotKey(b)] || 0) + 1, c), {});
+        const [x, y] = piles.map(count), extra = (u, v) => Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (v[k] || 0)), 0);
+        const fix = Math.max(extra(x, y), extra(y, x));
+        if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Potřebujete upravit, ubrat či přidat pouze {n} lístek.',
+            'Potřebujete upravit, ubrat či přidat pouze {n} lístky.', 'Potřebujete upravit, ubrat či přidat pouze {n} lístků.'), {n: fix});
+    }
+    // Who is behind: "Bob: chybí A5–A17"
+    const lag = a == b ? '' : (([i, lo, hi]) => (S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka'))
+        + ': chybí ' + L + lo + (hi > lo ? '–' + L + hi : ''))(a < b ? [0, a + 1, b] : [1, b + 1, a]);
+    if (!done) return {status: g.some(p => p.closed) ? 'partial' : 'open', title: g.some(p => p.closed) ? 'Jednou vyplněná' : 'Otevřená', diff: diff, lag: lag};
     return r.status == 'ok' ? {status: 'ok', title: 'Hromádky byly zadány stejně'} : {status: 'error', positions: r.positions, title: diff, diff: diff};
 }
 
@@ -1035,7 +1046,7 @@ const lists = {
             return `<tr><td>${esc(g[0].name)}</td><td>${bar(g[0])}</td><td>${bar(g[1])}</td>
                 <td><span class="dot ${st.status}" title="${esc(st.title)}"></span></td>
                 <td>${btn('reopen', 'Opravit hromádku', `data-g="${i}"`, 'secondary small')}</td></tr>`
-                + (st.diff ? `<tr class="diff"><td colspan="5">${esc(st.diff)}</td></tr>` : '');
+                + (st.diff || st.lag ? `<tr class="diff"><td colspan="5">${st.lag ? `<span class="muted">${esc(st.lag)}</span> ` : ''}${esc(st.diff)}</td></tr>` : '');
         }).join('');
     },
 
