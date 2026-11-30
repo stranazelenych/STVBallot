@@ -188,7 +188,7 @@ STV.prototype.stv_round = function(op) {
     return mandates;
 };
 
-STV.prototype.stv_top_down = function(setup, valid_ballots_count, original_ab, replacement_quota, original_fp, candidate_orders, report) {
+STV.prototype.stv_top_down = function(setup, valid_ballots_count, original_ab, replacement_quota, original_fp, candidate_orders, report, trace) {
     var mandates = [];
     for (var round = 1; round <= setup.mandateCount; round++) {
         var new_ab = STVDataBallot.clone_ab(original_ab);
@@ -218,9 +218,17 @@ STV.prototype.stv_top_down = function(setup, valid_ballots_count, original_ab, r
         if (this.debug) console.error("cycle start: " + round);
         var new_fp = STVDataBallot.aggregateFirstPreferences(new_ab, setup, original_fp);
         if (this.debug) new_fp.forEach(function (f) {console.error(["original",f[0],f[1]].join(":"));});
+        var t = [];
+        t.quota = quota;
         var new_mandates = this.stv_round({
-            "deathmatch": true, "setup": setup, "ab": new_ab, "report": report, "quota": quota, "original_fp": original_fp
+            "deathmatch": true, "setup": setup, "ab": new_ab, "report": report, "quota": quota, "original_fp": original_fp, "trace": t
         });
+        // For the charts: the last one left is elected, not removed.
+        if (new_mandates.length > 0 && t.length > 1) {
+            var last = t[t.length - 2];
+            t.splice(-2, 2, {scores: last.scores, winner: last.removed});
+        }
+        if (trace) (trace.cycles = trace.cycles || []).push(t);
         if (this.debug) console.error("cycle end: " + round);
         if (new_mandates.length > 0) {
             var winner = new_mandates[0];
@@ -278,7 +286,7 @@ STV.prototype.run = function(setup, ballots, report, done, trace) {
     }
     else {
         // top-down STV
-        mandates_scores = this.stv_top_down(setup, valid_ballots_count, original_ab, 0, original_fp, candidate_orders, report);
+        mandates_scores = this.stv_top_down(setup, valid_ballots_count, original_ab, 0, original_fp, candidate_orders, report, trace);
     }
     var orig_map = {};
     original_fp.forEach(function(p) {
