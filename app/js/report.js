@@ -79,10 +79,22 @@ window.stv_report = function(setup, list, Engine) {
         return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
             ')</summary>' + t + '</details>';
     }
+    var lastOut = null, k1won = ''; // the line removing the last candidate; those elected again in step 1
+    // The word for a man, a woman, or both forms without a gender.
+    function g(name, m, f) {
+        var c = setup.candidates.find(function(c) { return c.name == name; });
+        if (c && c.gender) return c.gender == 'F' ? f : m;
+        // Word by word: "zvolen(a)", "volitelný/á", "jeho/jejího"
+        var fw = f.split(' ');
+        return m.split(' ').map(function(w, i) {
+            var p = 0;
+            while (w[p] && w[p] == fw[i][p]) p++;
+            return w == fw[i] ? w : p == w.length ? w + '(' + fw[i].slice(p) + ')' : w + '/' + fw[i].slice(p < 3 ? 0 : p);
+        }).join(' ');
+    }
     // "Odstraněn Pavel", "Odstraněna Jana", "Odstraněn(a) X" without a gender.
     function done(word, name) {
-        var c = setup.candidates.find(function(c) { return c.name == name; });
-        return word + ({M: '', F: 'a'}[c && c.gender] ?? '(a)') + ' ' + name;
+        return g(name, word, word + 'a') + ' ' + name;
     }
     var round = STVDataSetup.round, table = STVDataBallot.reportAggregatedBallots, desc = STVDataGConstraint.desc;
     STVDataSetup.round = num;
@@ -104,7 +116,8 @@ window.stv_report = function(setup, list, Engine) {
                 '<p>Již zvoleni: ' + m[1] + '. Sčítá se znovu s kvótou tohoto cyklu, dokud nejsou opět zvoleni; ' +
                 'jejich přebytečné hlasy pak přejdou na další kandidáty.</p><details><summary>Podrobný průběh kroku 1</summary>' :
                 '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
-            if (/^<b>Krok 2 cyklu/.test(msg)) return out += (k1 == 'open' ? '</details>' : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null;
+            if (/^<b>Krok 2 cyklu/.test(msg))
+                return out += (k1 == 'open' ? '</details>' + k1won : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null, k1won = '';
             if (k1 == 'skip') return;
             if (k1 && /^<p>Sčítání ukončeno/.test(msg)) return out += '<p>Již zvolení kandidáti jsou opět zvoleni.</p>';
             if (msg == '<h2>Zvolení kandidáti:</h2><ul><li>' || msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) msg = msg.replace('kandidáti:', 'kandidáti');
@@ -143,13 +156,49 @@ window.stv_report = function(setup, list, Engine) {
                     '<p>Odstraněni bez hlasů: ' + zero.names.slice(0, -1).join(', ') + ' a ' + m[1] + '</p>';
                 return zero.end = out.length;
             }
-            if (m) return out += '<p>' + done('Odstraněn', m[1]) + '</p>';
+            if (m) return lastOut = {start: out.length, name: m[1]}, out += '<p>' + done('Odstraněn', m[1]) + '</p>', lastOut.end = out.length;
             m = /^<p>Kandidát (.*) \(\d+\) zvolen, na další místa se přesouvá ([\d,]+) \(([\d.]+) %\) hlasů<\/p>$/.exec(msg);
-            if (m) return out += '<p>' + done('Zvolen', m[1]) + ', dál se přesouvá ' +
-                pl(parseFloat(m[2].replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + m[3].replace('.', ',') + ' %)</p>';
+            if (m) {
+                var line = '<p>' + done('Zvolen', m[1]) + ', dál se přesouvá ' +
+                    pl(parseFloat(m[2].replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + m[3].replace('.', ',') + ' %)</p>';
+                // Shown also below the folded step 1.
+                if (k1 == 'open') k1won += line;
+                return out += line;
+            }
+            // The last one standing is elected: in place of the line removing them.
+            m = /^Kandidát (.*) vyřazen jako poslední a tím zvolen s počtem hlasů ([\d,]+)$/.exec(msg);
+            if (m) {
+                line = '<p>' + done('Zvolen', m[1]) + ' jako poslední zbývající s počtem hlasů ' + m[2] + '.</p>';
+                if (lastOut && lastOut.name == m[1]) return out = out.slice(0, lastOut.start) + line + out.slice(lastOut.end);
+                return out += line;
+            }
+            var named = [
+                [/^Vyřazen z důvodu genderové kvóty: (.*)<br\/>$/, function(m) { return done('Vyřazen', m[1]) + ' z důvodu genderové kvóty.'; }],
+                [/^<br\/>Kandidát (.*) nekandiduje na nečíslované pozice, vyřazuji\.<br\/>$/,
+                    function(m) { return done('Vyřazen', m[1]) + ': nekandiduje na ostatní pozice.'; }],
+                [/^<br\/>Kandidát (.*) nekandiduje v kole (\d+), vyřazuji\.<br\/>$/,
+                    function(m) { return done('Vyřazen', m[1]) + ': nekandiduje na ' + m[2] + '. pozici.'; }],
+                [/^(.*) je volitelný v kroce 1\.$/, function(m) { return m[1] + ' je ' + g(m[1], 'volitelný', 'volitelná') + ' v kroku 1, protože již ' +
+                    g(m[1], 'byl zvolen', 'byla zvolena') + '.'; }],
+                [/^<p>(.*) nemůže být zvolen v kroce 1, ignoruji\.<\/p>$/,
+                    function(m) { return m[1] + ' nemůže být ' + g(m[1], 'zvolen', 'zvolena') + ' v kroku 1, přeskakuji.'; }],
+                [/^(.*) nemůže být vyřazen, aby mohl v kroce 1 být zvolen\.$/, function(m) {
+                    return m[1] + ' nemůže být ' + g(m[1], 'vyřazen', 'vyřazena') + ', aby ' + g(m[1], 'mohl', 'mohla') + ' být v kroku 1 ' +
+                        g(m[1], 'zvolen', 'zvolena') + '.'; }],
+                [/^<br\/>V cyklu č\. (\d+) byl zvolen kandidát: <b>(.*)<\/b>\.$/, function(m) {
+                    return 'V cyklu č. ' + m[1] + ' ' + g(m[2], 'byl zvolen', 'byla zvolena') + ' <b>' + m[2] + '</b>.'; }],
+                [/^V cyklu č\. (\d+) nebyl zvolen žádný kandidát\.$/, function(m) { return 'V cyklu č. ' + m[1] + ' nebyl nikdo zvolen.'; }],
+                [/^Poslední vyřazený kandidát nepřekročil kvótu\. Nikdo není zvolen\.$/, function() {
+                    return lastOut ? lastOut.name + ' jako poslední ' + g(lastOut.name, 'zbývající nepřekročil', 'zbývající nepřekročila') +
+                        ' kvótu, nikdo není zvolen.' : 'Nikdo nepřekročil kvótu, nikdo není zvolen.'; }]
+            ];
+            for (var i = 0; i < named.length; i++) {
+                m = named[i][0].exec(msg);
+                if (m) return out += '<p>' + named[i][1](m) + '</p>';
+            }
             // One line per message, and full stops after sentences.
             msg = msg.replace(/^<br\/>/, '').replace(/([^>])$/, '$1<br>')
-                .replace(/(odstraňuji kandidáta [^<]*\)|přesouvá [^<]*hlasů|s počtem hlasů [\d,]+|pro pravidlo „[^“]*“|genderové kvóty: [^<]*)(?=<)/, '$1.');
+                .replace(/(odstraňuji kandidáta [^<]*\)|přesouvá [^<]*hlasů|pro pravidlo „[^“]*“)(?=<)/, '$1.');
             out += msg.replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
                     return 'přesouvá ' + pl(parseFloat(n.replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + p.replace('.', ',') + ' %)';
                 });

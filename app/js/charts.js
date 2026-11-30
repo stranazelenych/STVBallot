@@ -53,8 +53,9 @@ function shorten(s, chars) {
 }
 
 function caption(setup, s) {
-    if (!s.action) return s.winner != null ? esc(setup.candidates[s.winner].name) + ' zvolen' : 'Konec';
-    return esc(setup.candidates[s.action.cand].name) + (s.action.won ? ' zvolen' : ' vyřazen');
+    var c = setup.candidates[s.action ? s.action.cand : s.winner], end = c && ({M: '', F: 'a'}[c.gender] ?? '(a)');
+    if (!s.action) return s.winner != null ? esc(c.name) + ' zvolen' + end : 'Konec';
+    return esc(c.name) + (s.action.won ? ' zvolen' : ' vyřazen') + end;
 }
 
 // Variant A: columns of the steps, bands where the votes go.
