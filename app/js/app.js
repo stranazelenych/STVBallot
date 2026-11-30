@@ -369,14 +369,27 @@ function checkers(n) {
 }
 
 // Piles typed before going back to the setup return if the number of
-// candidates and the members are the same.
-const keptFits = () => S.kept?.flat().some(p => p.ballots.some(isReal))
-    && S.kept.flat().every(p => p.ballots.every(b => b.entries.length == S.setup.candidates.length))
-    && (S.mode == 'standalone' || S.kept.length == S.clients.length && S.kept.flat().every(p => S.clients.some(c => c.name == p.typist)));
+// candidates and the members are the same, except members removed with
+// nothing typed: their pile goes, and the one they were to check gets the
+// checker of theirs.
+function keptGroups() {
+    const k = S.kept, n = S.setup.candidates.length, empty = p => !p.ballots.some(isReal);
+    if (!k || k.flat().every(empty) || !k.flat().every(p => p.ballots.every(b => b.entries.length == n))) return null;
+    if (S.mode == 'standalone') return k;
+    const here = name => S.clients.some(c => c.name == name), groups = k.map(g => g.map(p => ({...p})));
+    for (const [own] of k.filter(([own]) => !here(own.typist))) {
+        const g = groups.find(([o]) => o.typist == own.typist), z = groups.find(([, c]) => c.typist == own.typist);
+        if (!empty(g[0]) || !empty(g[1]) || !empty(z[1]) || g[1].typist == z[0].typist) return null;
+        Object.assign(z[1], {typist: g[1].typist, note: '(vyplnil ' + g[1].typist + ')'});
+        groups.splice(groups.indexOf(g), 1);
+    }
+    return groups.length == S.clients.length && groups.flat().every(p => here(p.typist)) ? groups : null;
+}
+const keptFits = () => !!keptGroups();
 
 function launch() {
     Object.assign(S, {phase: 2, report: '', mandates: []});
-    const kept = keptFits() && S.kept;
+    const kept = keptGroups();
     S.kept = null;
     if (kept) {
         S.groups = kept;
@@ -1027,6 +1040,7 @@ const when = {
     startWarning: () => S.mode == 'server' && S.clients.length >= 2,
     ballotsPrinted: () => S.ballots_printed,
     warned: () => S.warned && closeWarnings().length,
+    emptyPile: () => S.groups.some(g => g.every(p => !p.ballots.some(isReal))),
     allGreen: () => S.groups.length && S.groups.every(g => groupStatus(g).status == 'ok'),
     blocked: () => is('allGreen') && closeBlocks().length,
     canClose: () => is('allGreen') && !closeBlocks().length,
@@ -1044,6 +1058,9 @@ const text = {
     launchLabel: () => keptFits() ? 'Pokračovat ve sčítání' : 'Zahájit sčítání',
     closeWarnings: () => closeWarnings().join(' ') + ' Uzavřít sčítání přesto můžete dalším stisknutím tlačítka.',
     closeBlocks: () => closeBlocks().join(' '),
+    emptyPiles: () => S.groups.filter(g => g.every(p => !p.ballots.some(isReal))).map(([p]) => fill(
+        'Hromádka {name} je prázdná. Pokud k ní nejsou žádné lístky, vraťte se k nastavení volby a člena komise odeberte; lístky ostatních zůstanou.',
+        {name: p.name})).join(' '),
     pileDiff: () => currentPile().diff,
     pileLag: () => currentPile().lag,
     pileLetter: () => currentPile() ? pileLetter(currentPile()) : '',
