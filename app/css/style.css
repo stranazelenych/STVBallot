@@ -274,8 +274,10 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .report { overflow-x: auto; }
 .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 [data-list=report2] p { line-height: 1.3; margin: 0; }
-[data-list=report2] :is(p:has(+ table), h2, h3, h4, h5) { margin-top: 1rem; }
-[data-list=report2] h5 { font-size: 1.05rem; margin-bottom: .3rem; }
+[data-list=report2] p:has(+ table) { margin-top: 1rem; }
+[data-list=report2] h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); }
+[data-list=report2] h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+[data-list=report2] h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
 [data-list=report2] table { border-collapse: collapse; margin: .3rem 0; }
 [data-list=report2] table :is(td, th) { border: 1px solid var(--line); padding: .2rem .5rem; vertical-align: middle; line-height: 1.2; }
 .votes td + td { min-width: 7rem; max-width: 10rem; }
