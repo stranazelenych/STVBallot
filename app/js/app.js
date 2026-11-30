@@ -679,13 +679,13 @@ const actions = {
         const p = currentPile();
         p.ballots.splice(atIndex(), 1);
         if (!p.ballots.length) p.ballots.push(blankBallot());
-        S.col = null;
+        highlight(null);
         announce(p);
     },
     insertAt() {
         const p = currentPile(), i = atIndex() + 1;
         p.ballots.splice(i, 0, blankBallot());
-        S.col = i;
+        highlight(i);
         announce(p);
     },
     removeBallot() {
@@ -733,7 +733,7 @@ function setPath(path, value) {
 document.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.entry !== undefined) return typeEntry(el);
-    if (el.dataset.pile !== undefined) { S.current = +el.value; S.col = null; return render(); }
+    if (el.dataset.pile !== undefined) { S.current = +el.value; highlight(null); return render(); }
     const path = el.dataset.bind, b = /^ballot\.(\d+)\.(invalid|empty)$/.exec(path || '');
     if (b) {
         const p = currentPile(), ballot = p.ballots[b[1]];
@@ -778,6 +778,12 @@ document.addEventListener('keydown', e => {
     if (to) { e.preventDefault(); to.focus(); }
 });
 
+// The ballot clicks go to (null: the last one), also prefilled as the one in the middle.
+function highlight(i) {
+    S.col = i;
+    S.at = pileLetter(currentPile()) + (column() + 1);
+}
+
 // The ballot numbered in the field for one in the middle, or -1.
 const atIndex = () => {
     const n = parseInt(/\d+$/.exec(S.at || '')?.[0]), p = currentPile();
@@ -790,12 +796,12 @@ document.addEventListener('focusin', e => {
     const b = e.target.closest?.('table.typing td')?.querySelector('[data-b]')?.dataset.b
         ?? /^ballot\.(\d+)\./.exec(e.target.dataset?.bind || '')?.[1];
     if (b === undefined || +b == column()) return;
-    S.col = +b;
+    highlight(+b);
     render();
 });
 
 // The newest ballot comes into view and takes the clicks.
-const toLastColumn = () => (S.col = null, document.activeElement.closest('table.typing td') && document.activeElement.blur(), requestAnimationFrame(() => {
+const toLastColumn = () => (highlight(null), document.activeElement.closest('table.typing td') && document.activeElement.blur(), requestAnimationFrame(() => {
     const w = document.querySelector('.typing-wrap');
     w.scrollLeft = w.scrollWidth;
 }));
