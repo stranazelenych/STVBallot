@@ -58,7 +58,7 @@ nejdřív ji tam zavřete.
 
 - *Zamíchat kandidáty*: Pořadí kandidátů musí být vylosováno. Pokud ho komise nevylosovala fyzicky, vylosuje ho stisk tohoto tlačítka (jen jednou).
 
-- *Zahájit volbu*: Tlačítko pro zahájení zpracování lístků. Pokud je tlačítko zelené, lze zahájit zpracování. Pokud je šedé, ve vyplněném nastavení je nějaký problém. Například:
+- *Zahájit sčítání*: Tlačítko pro zahájení zpracování lístků. Pokud je tlačítko zelené, lze zahájit zpracování. Pokud je šedé, ve vyplněném nastavení je nějaký problém. Například:
     - Označení volby je prázdné
     - Počet kandidátů, Počet mandátů, Počet hlasovacích lístků, Mužů maximálně, Žen maximálně nebo Pozic s pořadím není kladné celé číslo
     - Pozic s pořadím je větší číslo než Počet mandátů
@@ -67,7 +67,7 @@ nejdřív ji tam zavřete.
     - Nejsou připojeni alespoň dva členové komise
     - Jsou vyplněna pohlaví, i když na nich nezáleží, nebo na pohlaví záleží, ale nejsou všechna vyplněna
 
-## !Tlačítko zahájit volbu stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!
+## !Tlačítko Zahájit sčítání stiskněte až v okamžiku, kdy jsou všichni členové komise připojeni!
 
 Kdo se připojí až po zahájení, má v seznamu členů poznámku *(bez hromádky)*. Aby
 mohl zadávat, vraťte volbu tlačítkem *Zpět k nastavení volby* a zahajte ji znovu;

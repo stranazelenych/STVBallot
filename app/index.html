@@ -180,10 +180,7 @@
         Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem. Klikání vyplňuje zvýrazněný lístek.
       </p>
       <p class="middle" data-if="!pileClosed">
-        <label for="at">Odebrat nebo přidat hlas uprostřed:</label>
-        <input type="text" id="at" class="tiny" data-bind="at" placeholder="A7">
-        <button class="btn secondary small" data-action="removeAt" data-disabled="badAt">Odebrat tento hlas</button>
-        <button class="btn secondary small" data-action="insertAt" data-disabled="badAt">Přidat hlas za tento</button><help-tip>
+        <button class="btn secondary small" data-action="middle">Odebrat nebo přidat hlas uprostřed…</button><help-tip>
           Když v hromádce uprostřed chybí nebo přebývá lístek, např. při neshodě s kontrolní
           hromádkou: zadejte číslo hlasu (stačí 7 i A7) a hlas odeberte, nebo za něj přidejte
           prázdný, který se pak vyplňuje klikáním na jména.
@@ -521,6 +518,21 @@
 
   <!-- What is printed instead of the page: ballots or the protocol -->
   <div id="print"></div>
+
+  <dialog id="middle">
+    <form method="dialog">
+      <p class="msg">Odebrat hlas, nebo za něj přidat prázdný</p>
+      <p>
+        <label for="at">Číslo hlasu:</label>
+        <input type="text" id="at" class="tiny" data-bind="at" placeholder="A7">
+      </p>
+      <div class="buttons">
+        <button class="btn secondary" value="">Zrušit</button>
+        <button class="btn secondary" value="removeAt" data-disabled="badAt">Odebrat</button>
+        <button class="btn primary" value="insertAt" data-disabled="badAt">Přidat</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="dialog">
     <form method="dialog">

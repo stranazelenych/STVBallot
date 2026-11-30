@@ -15,7 +15,7 @@ spuštěné volby v seznamu *Nalezené volby*, takže kód nemusíte opisovat. T
 *Zpět na úvodní obrazovku* (nebo tlačítkem Zpět v prohlížeči) se vrátíte na
 úvodní obrazovku, která pak nabídne pokračovat v této volbě.
 
-Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit volbu*, měl by se aktivovat vyplňovací formulář.
+Po úspěšném připojení okno zšedne a objeví se nápis *Čekám na zadání*. Jakmile předseda komise stiskne *Zahájit sčítání*, měl by se aktivovat vyplňovací formulář.
 
 Před zahájením volby lze změnit jméno tlačítkem *Změnit jméno* nebo z volby
 odejít tlačítkem *Odejít z volby* (nebo tlačítkem Zpět v prohlížeči), aplikace se nejdřív zeptá. Úvodní obrazovka pak nabídne se do volby vrátit, i pod jiným jménem; vraťte se ale dřív, než předseda zahájí sčítání. Během
@@ -30,7 +30,7 @@ Je třeba věnovat pozornost vyklápěcímu seznamu vlevo nahoře. Ten má dvě 
 
 **Na začátku je třeba vybrat hlavní hromádku**. Po jejím vyplnění si musí člen komise říct členu komise uvedenému v kontrolní hromádce, aby mu předal svoji hromádku lístků ke kontrole. Komu bude svoji hromádku předávat, člen komise v aplikaci nevidí, musí počkat, až ho také někdo vyzve k předání.
 
-Lístky zadávejte v tom pořadí, v jakém leží, kontrolní hromádku ve stejném pořadí jako její vlastník: aplikace porovnává hromádky hlas po hlasu. Hlasy jsou číslovány písmenem hromádky a pořadím (A1, A2, …), stejně jako je může komise napsat na papírové lístky. Pokud se hromádky liší, předseda je znovu otevře a lišící se hlasy se ukážou červeně. Když v hromádce uprostřed chybí nebo přebývá lístek, zadejte jeho číslo do řádku *Odebrat nebo přidat hlas uprostřed* (stačí 7 i A7) a hlas odeberte, nebo za něj přidejte prázdný, který se pak vyplňuje klikáním na jména.
+Lístky zadávejte v tom pořadí, v jakém leží, kontrolní hromádku ve stejném pořadí jako její vlastník: aplikace porovnává hromádky hlas po hlasu. Hlasy jsou číslovány písmenem hromádky a pořadím (A1, A2, …), stejně jako je může komise napsat na papírové lístky. Pokud se hromádky liší, předseda je znovu otevře a lišící se hlasy se ukážou červeně. Když v hromádce uprostřed chybí nebo přebývá lístek, otevřete tlačítkem *Odebrat nebo přidat hlas uprostřed…* okno, zadejte číslo hlasu (stačí 7 i A7; předvyplněné je číslo zvýrazněného lístku) a hlas odeberte, nebo za něj přidejte prázdný, který se pak vyplňuje klikáním na jména.
 
 Tlačítko *Začít znovu* smaže všechny lístky z aktuální hromádky. Normálně by nemělo být potřeba.
 

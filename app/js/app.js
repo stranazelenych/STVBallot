@@ -118,7 +118,7 @@ function launchProblem() {
         names.add(c.name);
         if (usesGender() && !c.gender) return 'Vyplňte pohlaví všech kandidátů, platí omezení podle pohlaví.';
     }
-    if (S.mode == 'server' && S.clients.length < 2) return 'Nelze zahájit volbu, dokud nejsou připojeni alespoň dva členové komise.';
+    if (S.mode == 'server' && S.clients.length < 2) return 'Nelze zahájit sčítání, dokud nejsou připojeni alespoň dva členové komise.';
     return '';
 }
 
@@ -674,6 +674,12 @@ const actions = {
         announce(p);
     },
     addBallot: () => { ensureTrailing(currentPile()); toLastColumn(); },
+    middle() {
+        const d = document.getElementById('middle');
+        d.returnValue = '';
+        document.activeElement.blur(); // coming back on close, it would move the highlight
+        d.showModal();
+    },
     // A ballot missing or extra in the middle, by its number: "7" or "A7".
     removeAt() {
         const p = currentPile();
@@ -776,6 +782,13 @@ document.addEventListener('keydown', e => {
     } else if (k == 'ArrowLeft' && start) to = fields(row)[i - 1];
     else if (k == 'ArrowRight' && end) to = fields(row)[i + 1];
     if (to) { e.preventDefault(); to.focus(); }
+});
+
+// The dialog's buttons name the action: removeAt or insertAt.
+document.getElementById('middle').addEventListener('close', e => {
+    const a = e.target.returnValue;
+    if (a) actions[a]();
+    render();
 });
 
 // The ballot clicks go to (null: the last one), also prefilled as the one in the middle.
