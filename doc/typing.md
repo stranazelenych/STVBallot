@@ -50,7 +50,7 @@ V oblasti zadání lístků jsou vlevo tlačítka se jmény kandidátů a pod ni
 
 Hlasovací lístek lze zadat dvěma základními způsoby:
 
-1. myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které má preferenci 2, atd. Tímto způsobem se do posledního sloupce vyplňují po řadě daná čísla. Pro vyplnění dalšího lístku je možné buď kliknout na tlačítko +, nebo pokud nejpreferovanější kandidát z dalšího lístku byl uveden i na právě vyplněném, je možné prostým kliknutím na jeho jméno začít vyplňovat nový lístek.
+1. myší: kliknutím na jméno, které má preferenci 1, pak na jméno, které má preferenci 2, atd. Tímto způsobem se do posledního sloupce vyplňují po řadě daná čísla. Kliknutí na jméno, které už pořadí má, ho odebere a vyšší čísla se posunou o jedno dolů. Další lístek se začne tlačítkem +.
 1. klávesnicí: Je možné přímo zadávat čísla do jednotlivých buněk.
 
 Nad sloupcem je kontrolní nápis *ok*, který se změní v případě, že lístek není zadán korektně (t.j. nejde o souvislou řadu přirozených čísel začínající jedničkou). Pokud je chyba v samotném hlasovacím lístku, je nutné ho označit jako *Neplatný*. V takovém případě není třeba u takového lístku čísla vyplňovat, protože se na ně stejně nebere ohled.

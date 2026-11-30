@@ -702,16 +702,13 @@ const actions = {
         render();
     },
     // Clicks fill the last ballot; a name it already has starts the next one.
-    // Clicks fill the highlighted ballot, the last one unless the keyboard is in another.
+    // A click gives the name the next number in the highlighted ballot, or takes its
+    // number away, the higher ones moving down. A new ballot comes only with "+".
     vote: d => {
-        const p = currentPile(), ci = +d.c, i = column();
-        let b = p.ballots[i];
-        if (b.entries[ci] !== '' || b.invalid || b.empty) {
-            if (i < p.ballots.length - 1) return;
-            p.ballots.push(b = blankBallot());
-            toLastColumn();
-        }
-        b.entries[ci] = String(Math.max(0, ...b.entries.map(e => parseInt(e) || 0)) + 1);
+        const p = currentPile(), b = p.ballots[column()], ci = +d.c, x = parseInt(b.entries[ci]);
+        if (b.invalid || b.empty) return;
+        if (x > 0) b.entries = b.entries.map((v, j) => j == ci ? '' : parseInt(v) > x ? String(parseInt(v) - 1) : v);
+        else b.entries[ci] = String(Math.max(0, ...b.entries.map(v => parseInt(v) || 0)) + 1);
         announce(p);
     },
     addBallot: () => { ensureTrailing(currentPile()); toLastColumn(); },
@@ -1104,7 +1101,7 @@ const lists = {
                 }).join('')}</tr>`).join('')
             + `<tr><th><span class="plus-minus"><button class="plus" data-action="addBallot" title="Přidat lístek" ${isReal(p.ballots.at(-1)) ? '' : 'disabled'}>+</button><button
                 class="plus minus" data-action="removeBallot" title="Smazat poslední lístek" ${p.ballots.length > 1 || isReal(p.ballots[0]) ? '' : 'disabled'}>−</button></span>
-                <small>Klikání na jména kandidátů vyplní jejich pořadí ve zvýrazněném lístku: „+“ přidá lístek (vždy jen jeden), „−“ smaže poslední lístek.</small></th></tr>`;
+                <small>Klikání na jména kandidátů vyplní jejich pořadí ve zvýrazněném lístku, klik na jméno s pořadím ho odebere. „+“ přidá lístek (vždy jen jeden), „−“ smaže poslední lístek.</small></th></tr>`;
     },
 };
 
