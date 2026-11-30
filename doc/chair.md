@@ -75,7 +75,7 @@ dosud zadané lístky se tím ztratí.
 
 ### Průběh volby
 
-Tlačítko *Tisk hlasovacích lístků* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku.
+Tlačítko *Tisk hlasovacích lístků* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku. Dole na každém lístku je prázdné políčko pro komisi: po otevření urny do něj lze napsat hromádku a číslo hlasu, pod kterým se lístek zadá, aby šel při neshodě hromádek snadno najít. Lístky musí být při rozdání voličům prázdné a stejné, proto se políčko vyplňuje až po otevření urny.
 
 Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu
 členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:

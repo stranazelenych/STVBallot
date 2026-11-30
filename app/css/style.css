@@ -378,6 +378,8 @@ dialog .buttons { justify-content: flex-end; }
 .ballots :is(h1, p) { font-size: inherit; margin: 0; }
 .ballot { flex: 0 0 50%; box-sizing: border-box; padding: .25em 1em; break-inside: avoid; position: relative; }
 .ballot_row { margin-left: 2em; }
+.ballots .for_committee { text-align: right; font-size: 85%; margin: .6em 0 .4em; }
+.for_committee span { display: inline-block; width: 4em; border-bottom: 1px dotted; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
 /* Cutting lines between the ballots, two or three to a row: dashes with
    scissors every tenth, written sideways between the columns */

@@ -250,7 +250,8 @@ function printBallots(setup, title) {
     for (let i = 0; i < setup.ballotCount; i++) {
         ret += '<div class="ballot"><h1>' + esc(title) + '</h1>' + stv.ballot_header();
         for (const c of setup.candidates) ret += '<div class="ballot_row"><span class="box">❏</span>' + esc(c.name) + '</div>';
-        ret += '</div>';
+        // Empty on every ballot: the committee numbers them after opening the box.
+        ret += '<p class="for_committee">Vyplní komise – hromádka: <span></span> číslo hlasu: <span></span></p></div>';
     }
     return ret + '</div>';
 }
