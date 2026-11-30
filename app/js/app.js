@@ -157,8 +157,10 @@ function ensureTrailing(p) {
     if (!last || isReal(last)) p.ballots.push(blankBallot());
 }
 
-function pileData(p) {
-    return new STVDataPile(p.name, p.note, p.ballots.filter(isReal).map((b, i) =>
+// For comparing, empty ballots in the middle stay, so that positions match the table.
+function pileData(p, compare) {
+    const ballots = compare ? p.ballots.slice(0, p.ballots.findLastIndex(isReal) + 1) : p.ballots.filter(isReal);
+    return new STVDataPile(p.name, p.note, ballots.map((b, i) =>
         new STVDataBallot(b.invalid, b.empty, b.entries.map(e => parseInt(e)), touched(b), b.highlighted, i)), false, p.client);
 }
 
@@ -174,7 +176,7 @@ function pileFromData(d) {
 // one of the shorter pile, which may still be being typed. They agree when
 // they have the same ballots and are not empty.
 function groupStatus(g) {
-    const piles = g.map(pileData), [a, b] = g.map(progress), L = pileLetter(g[0]);
+    const piles = g.map(p => pileData(p, true)), [a, b] = piles.map(p => p.ballots.length), L = pileLetter(g[0]);
     const n = a == b ? a : Math.min(a, b) - 1;
     const r = n > 0 ? stv.crosscheck({piles: piles.map(p => ({ballots: p.ballots.slice(0, n)}))}) : {status: 'ok'};
     const ids = (r.positions || []).map(i => L + (i + 1));
@@ -182,10 +184,10 @@ function groupStatus(g) {
     // Compared as counted sets, the ballots really to fix: one pile's extra votes, paired with the other's.
     if (diff) {
         const count = p => p.ballots.reduce((c, b) => (c[ballotKey(b)] = (c[ballotKey(b)] || 0) + 1, c), {});
-        const [x, y] = piles.map(count), extra = (u, v) => Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (v[k] || 0)), 0);
+        const [x, y] = piles.map(p => count({ballots: p.ballots.slice(0, n)})), extra = (u, v) => Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (v[k] || 0)), 0);
         const fix = Math.max(extra(x, y), extra(y, x));
-        if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Potřebujete upravit, ubrat či přidat pouze {n} lístek.',
-            'Potřebujete upravit, ubrat či přidat pouze {n} lístky.', 'Potřebujete upravit, ubrat či přidat pouze {n} lístků.'), {n: fix});
+        if (fix < ids.length) diff += ' ' + fill(plural(fix, 'Nejspíš jde jen o {n} lístek, ostatní hlasy jsou jen posunuté.',
+            'Nejspíš jde jen o {n} lístky, ostatní hlasy jsou jen posunuté.', 'Nejspíš jde jen o {n} lístků, ostatní hlasy jsou jen posunuté.'), {n: fix});
     }
     // Who is behind: "Bob: chybí A5–A17"
     const lag = a == b ? '' : (([i, lo, hi]) => (S.clients.find(c => c.sid == g[i].client)?.name ?? (i ? 'Kontrolní hromádka' : 'Hlavní hromádka'))
@@ -229,7 +231,7 @@ function announce(p, now) {
     if (S.mode == 'standalone') return mark(S.groups[0]);
     if (S.mode != 'client') return;
     clearTimeout(announceTimers[desc(p)]);
-    const send = () => net.toServer({command: 'pile_change', data: {pile: pileData(p)}});
+    const send = () => net.toServer({command: 'pile_change', data: {pile: pileData(p, true)}});
     if (now) send(); else announceTimers[desc(p)] = setTimeout(send, 300);
 }
 
