@@ -460,6 +460,8 @@ net.on.client = msg => {
     case 'hand_shake': {
         const fresh = {sid: msg.sid, name: msg.name}, renamed = S.clients.find(c => c.sid == msg.sid);
         if (renamed) {
+            // Piles kept from before going back to the setup follow the new name.
+            for (const p of (S.kept || []).flat()) if (p.typist == renamed.name) p.typist = msg.name;
             renamed.name = msg.name;
             break;
         }
