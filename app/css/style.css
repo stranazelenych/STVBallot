@@ -387,7 +387,7 @@ dialog .buttons { justify-content: flex-end; }
     white-space: nowrap; line-height: 1.2em;
 }
 .ballot::before { top: -.6em; left: 0; right: 0; }
-.ballot::after { left: -.6em; top: 0; bottom: 0; writing-mode: vertical-lr; }
+.ballot::after { left: -.6em; top: 0; bottom: 0; writing-mode: vertical-lr; text-orientation: sideways; }
 .ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: var(--cut); }
 @media (orientation: landscape) {
     .ballot { flex-basis: 33.333%; }
