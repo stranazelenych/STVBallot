@@ -200,6 +200,22 @@ function groupStatus(g) {
     return {status: 'open', title: 'Zadává se', lag: lag};
 }
 
+// What the piles agreeing cannot catch, as both may have the same mistake.
+function closeWarnings() {
+    const w = [], ids = test => S.groups.flatMap(([p]) => p.ballots.map((b, i) => test(b, i, p) ? pileLetter(p) + (i + 1) : '').filter(Boolean));
+    const n = S.groups.reduce((s, [p]) => s + progress(p), 0), m = parseInt(S.setup.ballotCount);
+    if (n != m) w.push(fill(plural(n, 'Zadán {n} lístek', 'Zadány {n} lístky', 'Zadáno {n} lístků') + ', v nastavení je {m} hlasovacích lístků.', {n: n, m: m}));
+    const bad = ids(b => ballotStatus(b).cls == 'bad');
+    if (bad.length) w.push(fill(bad.length == 1
+        ? 'Lístek {l} má chybu v pořadí preferencí, podle pokynů na lístku je tedy neplatný. Pokud je tak i na papíře, označte ho jako neplatný hlas.'
+        : 'Lístky {l} mají chybu v pořadí preferencí, podle pokynů na lístku jsou tedy neplatné. Pokud jsou tak i na papíře, označte je jako neplatný hlas.', {l: bad.join(', ')}));
+    const blank = ids((b, i, p) => !isReal(b) && i < p.ballots.findLastIndex(isReal));
+    if (blank.length) w.push(fill(blank.length == 1
+        ? 'Lístek {l} nemá nic vyplněno a do výsledku se nezapočítá. Označte ho jako prázdný hlas, nebo ho odeberte.'
+        : 'Lístky {l} nemají nic vyplněno a do výsledku se nezapočítají. Označte je jako prázdný hlas, nebo je odeberte.', {l: blank.join(', ')}));
+    return w;
+}
+
 // Marks the differing ballots in both piles and tells the members typing them.
 function mark(g) {
     const st = groupStatus(g), d = {positions: st.positions || [], diff: st.diff || '', lag: st.lag || ''};
@@ -238,7 +254,7 @@ function announce(p, now) {
     if (S.mode == 'standalone') return mark(S.groups[0]);
     if (S.mode != 'client') return;
     clearTimeout(announceTimers[desc(p)]);
-    const send = () => net.toServer({command: 'pile_change', data: {pile: pileData(p, true)}});
+    const send = () => (delete announceTimers[desc(p)], net.toServer({command: 'pile_change', data: {pile: pileData(p, true)}}));
     if (now) send(); else announceTimers[desc(p)] = setTimeout(send, 300);
 }
 
@@ -649,8 +665,11 @@ const actions = {
         Object.assign(S, {groups: [], mandates: [], report: '', phase: 1});
         go('setup');
     },
+    // Found problems are first shown on the page; pressing again asks about them.
     async close() {
-        if (await confirmDialog('Opravdu uzavřít sčítání a spočítat výsledek?',
+        const w = closeWarnings().join(' ');
+        if (w && S.warned != w) return void (S.warned = w);
+        if (await confirmDialog((w ? w + ' ' : '') + 'Opravdu uzavřít sčítání a spočítat výsledek?',
                                 'Uzavřít sčítání', 'Pokračovat v zadávání'))
             closeCounting();
     },
@@ -984,6 +1003,7 @@ const when = {
     launchProblem: () => launchProblem(),
     startWarning: () => S.mode == 'server' && S.clients.length >= 2,
     ballotsPrinted: () => S.ballots_printed,
+    warned: () => S.warned && closeWarnings().length,
     canClose: () => S.groups.length && S.groups.every(g => groupStatus(g).status == 'ok'),
     protocolPrinted: () => S.protocol_printed,
 };
@@ -996,6 +1016,7 @@ const text = {
     launchProblem: () => launchProblem(),
     roomCode: () => S.room.code,
     roomLink: () => S.room.link,
+    closeWarnings: () => closeWarnings().join(' ') + ' Uzavřít sčítání přesto můžete dalším stisknutím tlačítka.',
     pileDiff: () => currentPile().diff,
     pileLag: () => currentPile().lag,
     pileLetter: () => currentPile() ? pileLetter(currentPile()) : '',
@@ -1092,9 +1113,10 @@ const lists = {
 setInterval(saveVote, 2000);
 // Save at once when the page is hidden or left, and ask before leaving an open election.
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveVote(); });
-// The chair's election is saved, but a member's ballots may not have reached the chair yet.
+// The chair keeps all a member sent and gives it back on rejoining; only a change
+// not yet sent, or one stuck by a lost connection, would be lost.
 addEventListener('beforeunload', e => {
-    if (S.mode == 'client' && S.phase == 2 && S.piles.length) e.preventDefault();
+    if (S.mode == 'client' && S.piles.length && (is('lostConnection') || Object.keys(announceTimers).length)) e.preventDefault();
 });
 // Back asks before leaving the setup or the waiting room, and is ignored while counting.
 addEventListener('popstate', async () => {

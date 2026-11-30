@@ -260,6 +260,7 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 }
 .actions .right { display: flex; gap: .6rem; align-items: start; }
 .actions .right .note { max-width: 14rem; margin: .2rem 0 0; text-align: left; }
+.actions .right .note[data-if=warned] { max-width: 28rem; }
 .pile-files { display: flex; gap: .6rem; flex-wrap: wrap; }
 .note.keys { margin: .6rem 0 0; }
 .middle { margin: .6rem 0 0; }
