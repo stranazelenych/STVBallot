@@ -379,26 +379,20 @@ dialog .buttons { justify-content: flex-end; }
 .ballot { flex: 0 0 50%; box-sizing: border-box; padding: .25em 1em; break-inside: avoid; position: relative; }
 .ballot_row { margin-left: 2em; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
-/* Cutting lines with scissors between the ballots, two or three to a row */
-.ballot { border: 0 dashed #000; }
-.ballot:nth-child(n+3) { border-top-width: 1px; }
-.ballot:nth-child(2n) { border-left-width: 1px; }
-/* The font Firefox picks for ✂ on Linux, so that browsers agree where it sits */
-/* A white gap in the line, printed even when backgrounds are not */
-.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after {
-    content: "✂"; position: absolute; line-height: 1; font-family: "DejaVu Sans", sans-serif;
-    padding: 0 .3em; background: #fff; print-color-adjust: exact;
+/* Cutting lines between the ballots, two or three to a row: dashes with
+   scissors in the middle, written sideways between the columns */
+.ballots { --cut: "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"; }
+.ballot::before, .ballot::after {
+    position: absolute; display: flex; justify-content: center; overflow: hidden;
+    white-space: nowrap; line-height: 1.2em;
 }
-/* In the middle of the line */
-.ballot::before { top: 0; left: 50%; translate: -50% -50%; }
-.ballot::after { left: -.5px; top: 50%; translate: -50% -50%; rotate: 90deg; }
+.ballot::before { top: -.6em; left: 0; right: 0; }
+.ballot::after { left: -.6em; top: 0; bottom: 0; writing-mode: vertical-lr; }
+.ballot:nth-child(n+3)::before, .ballot:nth-child(2n)::after { content: var(--cut); }
 @media (orientation: landscape) {
     .ballot { flex-basis: 33.333%; }
-    .ballot:nth-child(n) { border-width: 0; }
-    .ballot:nth-child(n+4) { border-top-width: 1px; }
-    .ballot:not(:nth-child(3n+1)) { border-left-width: 1px; }
     .ballot:nth-child(n)::before, .ballot:nth-child(n)::after { content: none; }
-    .ballot:nth-child(n+4)::before, .ballot:not(:nth-child(3n+1))::after { content: "✂"; }
+    .ballot:nth-child(n+4)::before, .ballot:not(:nth-child(3n+1))::after { content: var(--cut); }
 }
 @media screen { #print { display: none; } }
 @media print {
