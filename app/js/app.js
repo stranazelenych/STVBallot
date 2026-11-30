@@ -225,7 +225,7 @@ function announce(p, now) {
 
 /* Dialogs and downloads */
 
-function confirmDialog(msg, ok, cancel = 'Zrušit') {
+function confirmDialog(msg, ok, cancel = 'Zpět') {
     const d = document.getElementById('dialog');
     d.querySelector('.msg').textContent = msg;
     d.querySelector('[value=ok]').textContent = ok;
