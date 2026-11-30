@@ -364,14 +364,17 @@ function checkers(n) {
     return a;
 }
 
+// Piles typed before going back to the setup return if the number of
+// candidates and the members are the same.
+const keptFits = () => S.kept?.flat().some(p => p.ballots.some(isReal))
+    && S.kept.flat().every(p => p.ballots.every(b => b.entries.length == S.setup.candidates.length))
+    && (S.mode == 'standalone' || S.kept.length == S.clients.length && S.kept.flat().every(p => S.clients.some(c => c.name == p.typist)));
+
 function launch() {
     Object.assign(S, {phase: 2, report: '', mandates: []});
-    // Piles typed before going back to the setup return if the number of
-    // candidates and the members are the same.
-    const kept = S.kept, n = S.setup.candidates.length;
+    const kept = keptFits() && S.kept;
     S.kept = null;
-    if (kept && kept.flat().every(p => p.ballots.every(b => b.entries.length == n)) && (S.mode == 'standalone'
-            || kept.length == S.clients.length && kept.flat().every(p => S.clients.some(c => c.name == p.typist)))) {
+    if (kept) {
         S.groups = kept;
         for (const p of kept.flat()) if (p.typist) p.client = S.clients.find(c => c.name == p.typist).sid;
     } else if (S.mode == 'standalone') {
@@ -1032,6 +1035,7 @@ const text = {
     launchProblem: () => launchProblem(),
     roomCode: () => S.room.code,
     roomLink: () => S.room.link,
+    launchLabel: () => keptFits() ? 'Pokračovat ve sčítání' : 'Zahájit sčítání',
     closeWarnings: () => closeWarnings().join(' ') + ' Uzavřít sčítání přesto můžete dalším stisknutím tlačítka.',
     pileDiff: () => currentPile().diff,
     pileLag: () => currentPile().lag,
