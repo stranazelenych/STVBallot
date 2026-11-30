@@ -52,6 +52,7 @@ const S = {
     groups: [],       // the chair's piles, a main and a check pile per member
     piles: [],        // a member's piles
     current: 0,       // the pile being typed
+    at: '',           // a ballot number, to remove one in the middle or add one after it
     report: '', mandates: [], ballots_printed: false, protocol_printed: false,
 };
 
@@ -174,10 +175,8 @@ function groupStatus(g) {
     if (!g.every(p => p.closed)) return {status: 'partial', title: 'Jednou vyplněná'};
     const r = stv.crosscheck({piles: g.map(pileData)});
     if (r.status == 'ok') return {status: 'ok', title: 'Hromádky byly zadány stejně'};
-    const [a, b] = g.map(progress), ids = r.positions.map(i => pileLetter(g[0]) + (i + 1));
-    return {status: 'error', positions: r.positions, title: a != b
-        ? fill('Hromádky mají různý počet hlasů ({a} a {b}) a liší se od hlasu {first} dál, možná některý chybí nebo přebývá.', {a: a, b: b, first: ids[0]})
-        : 'Liší se hlasy ' + (ids.length > 10 ? ids.slice(0, 10).join(', ') + ' a další' : ids.join(', ')) + '.'};
+    return {status: 'error', positions: r.positions,
+        title: 'Liší se hlasy ' + r.positions.map(i => pileLetter(g[0]) + (i + 1)).join(', ') + '.'};
 }
 
 // Short enough for the column; the tooltip explains it.
@@ -673,6 +672,20 @@ const actions = {
         announce(p);
     },
     addBallot: () => { ensureTrailing(currentPile()); toLastColumn(); },
+    // A ballot missing or extra in the middle, by its number: "7" or "A7".
+    removeAt() {
+        const p = currentPile();
+        p.ballots.splice(atIndex(), 1);
+        if (!p.ballots.length) p.ballots.push(blankBallot());
+        S.col = null;
+        announce(p);
+    },
+    insertAt() {
+        const p = currentPile(), i = atIndex() + 1;
+        p.ballots.splice(i, 0, blankBallot());
+        S.col = i;
+        announce(p);
+    },
     removeBallot() {
         const p = currentPile();
         p.ballots.pop();
@@ -762,6 +775,12 @@ document.addEventListener('keydown', e => {
     else if (k == 'ArrowRight' && end) to = fields(row)[i + 1];
     if (to) { e.preventDefault(); to.focus(); }
 });
+
+// The ballot numbered in the field for one in the middle, or -1.
+const atIndex = () => {
+    const n = parseInt(/\d+$/.exec(S.at || '')?.[0]), p = currentPile();
+    return n >= 1 && n <= p.ballots.length ? n - 1 : -1;
+};
 
 // The ballot the clicks on names go to.
 const column = () => Math.min(S.col ?? Infinity, currentPile().ballots.length - 1);
@@ -913,6 +932,7 @@ const when = {
     pileClosed: () => currentPile()?.closed,
     allClosed: () => typingPiles().every(p => p.closed),
     differs: () => currentPile()?.ballots.some(b => b.highlighted),
+    badAt: () => !(atIndex() >= 0),
     server: () => S.mode == 'server',
     standalone: () => S.mode == 'standalone',
     room: () => S.room,

@@ -179,6 +179,16 @@
         Na klávesnici: „+“ (plus) nebo „,“ (čárka) přidá lístek, „−“ (spojovník/minus) nebo „.“ (tečka) smaže poslední lístek (předtím je ale nutno kliknout na do sloupce s hlasy).
         Mezerníkem vyplníte pořadí (podobně jako klikáním na jména kandidátů). Mezi políčky se pohybujete šipkami nebo tabulátorem. Klikání vyplňuje zvýrazněný lístek.
       </p>
+      <p class="middle" data-if="!pileClosed">
+        <label for="at">Odebrat nebo přidat hlas uprostřed:</label>
+        <input type="text" id="at" class="tiny" data-bind="at" placeholder="A7">
+        <button class="btn secondary small" data-action="removeAt" data-disabled="badAt">Odebrat tento hlas</button>
+        <button class="btn secondary small" data-action="insertAt" data-disabled="badAt">Přidat hlas za tento</button><help-tip>
+          Když v hromádce uprostřed chybí nebo přebývá lístek, např. při neshodě s kontrolní
+          hromádkou: zadejte číslo hlasu (stačí 7 i A7) a hlas odeberte, nebo za něj přidejte
+          prázdný, který se pak vyplňuje klikáním na jména.
+        </help-tip>
+      </p>
       <div class="actions">
         <div class="pile-files">
           <span class="nobr">
