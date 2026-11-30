@@ -381,7 +381,7 @@ dialog .buttons { justify-content: flex-end; }
 .ballot_row .box { font-size: 250%; line-height: .85; vertical-align: middle; margin-right: .2em; }
 /* Cutting lines between the ballots, two or three to a row: dashes with
    scissors in the middle, written sideways between the columns */
-.ballots { --cut: "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"; }
+.ballots { --cut: "− − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − ✂ − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − − −"; }
 .ballot::before, .ballot::after {
     position: absolute; display: flex; justify-content: center; overflow: hidden;
     white-space: nowrap; line-height: 1.2em;
