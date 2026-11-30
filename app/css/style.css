@@ -286,10 +286,15 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .votes td + td { min-width: 7rem; max-width: 10rem; }
 :is(.candidates, .scores) th:first-child { text-align: left; }
 [data-list=report2] .candidates { margin-bottom: 1rem; }
-.steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 0; margin: .6rem 0; }
+/* The arrow beside the middle of each table but the last, in the gap */
+.steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 2.6rem; margin: .6rem 0; }
+.votes-in-step { position: relative; width: fit-content; }
+.step:not(:last-child) .votes-in-step::after {
+    content: "⟶"; position: absolute; left: 100%; top: 50%; width: 2.6rem; transform: translateY(-50%);
+    text-align: center; font-size: 1.5rem; color: var(--muted);
+}
 .steps .step { min-width: 14rem; }
 .steps .step p { width: 0; min-width: 100%; }
-.steps .arrow { align-self: center; padding: 0 .5rem; font-size: 1.5rem; color: var(--muted); }
 .votes td, .scores td:nth-child(n+2) { text-align: center; }
 .candidates td:nth-child(n+2), .candidates th:nth-child(n+2) { text-align: center; }
 .report h1 { font-size: 1.4rem; }

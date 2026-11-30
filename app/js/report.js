@@ -118,11 +118,11 @@ window.stv_report = function(setup, list) {
                 shown = msg.slice(msg.indexOf('<table'));
                 return out += fold('Shrnutí vyplněných preferencí', shown);
             }
-            if (msg == '</table>' && cur) return prev = cur, cur = null, out += msg;
+            if (msg == '</table>' && cur) return prev = cur, cur = null, out += msg + '</div>';
             // The steps of a round side by side, each its votes and what happened.
             if (msg == '<p>Počet hlasů pro kandidáty:<table>') {
                 step = out.length;
-                out += steps ? '</div><span class="arrow">⟶</span><div class="step">' : '<div class="steps"><div class="step">';
+                out += (steps ? '</div>' : '<div class="steps">') + '<div class="step"><div class="votes-in-step">';
                 return steps = true, cur = {}, out += '<table class="scores"><tr><th>Kandidát</th><th>Hlasů</th>' +
                     (prev ? '<th>Přírůstek</th>' : '') + '</tr>';
             }
