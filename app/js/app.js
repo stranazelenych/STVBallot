@@ -911,6 +911,19 @@ const atIndex = () => {
 
 // The ballot the clicks on names go to.
 const column = () => Math.min(S.col ?? Infinity, currentPile().ballots.length - 1);
+// The line along an open fold closes it; a closed fold's summary comes back into view.
+document.addEventListener('click', e => {
+    const d = e.target;
+    if (d.tagName == 'DETAILS' && d.open && e.clientX - d.getBoundingClientRect().left < 16) d.open = false;
+});
+document.addEventListener('toggle', e => {
+    const s = e.target.firstElementChild;
+    if (e.target.tagName == 'DETAILS' && !e.target.open && s.getBoundingClientRect().top < document.querySelector('.topbar').offsetHeight) s.scrollIntoView();
+}, true);
+const barHeight = () => document.documentElement.style.setProperty('--bar', document.querySelector('.topbar').offsetHeight + 'px');
+addEventListener('resize', barHeight);
+barHeight();
+
 document.addEventListener('focusin', e => {
     const b = e.target.closest?.('table.typing td')?.querySelector('[data-b]')?.dataset.b
         ?? /^ballot\.(\d+)\./.exec(e.target.dataset?.bind || '')?.[1];
