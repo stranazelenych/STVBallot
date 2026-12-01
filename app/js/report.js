@@ -115,8 +115,17 @@ window.stv_report = function(setup, list) {
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
-            if (m) return k1 = m[1] ? 'open' : 'skip', out += '<h4>Krok 1: odstranění již zvolených kandidátů</h4>' + (m[1] ?
-                '<details><summary>Podrobný průběh kroku 1</summary>' : '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
+            if (m) {
+                // What step 1 does here: with ordering, the quota is for the positions so far, without it for all mandates.
+                var one = m[1].indexOf(', ') < 0, ordered = cycle <= setup.orderedCount, M = setup.mandateCount;
+                return k1 = m[1] ? 'open' : 'skip', out += '<h4>Krok 1: odstranění již zvolených kandidátů</h4>' + (m[1] ?
+                    '<p>Nejdřív se znovu ' + (one ? g(m[1], 'zvolí již zvolený', 'zvolí již zvolená') : 'zvolí již zvolení') + ' ' + m[1].replace(/, ([^,]*)$/, ' a $1') + ' s kvótou ' +
+                    (ordered ? 'pro ' + pl(cycle, 'místo', 'místa', 'míst') + ' (pozice 1 ' + (cycle == 2 ? 'a ' : 'až ') + cycle + ')' :
+                        'pro ' + (M <= 4 ? 'všechna ' : 'všech ') + pl(M, 'místo', 'místa', 'míst') + ' (stejnou jako ve volbě bez pořadí)') + '. ' +
+                    (one ? g(m[1], 'Jeho', 'Její') : 'Jejich') + ' voliči tím spotřebují část váhy svých lístků a o ' +
+                    (ordered ? cycle + '. pozici' : 'dalším mandátu') + ' rozhodují jen zbytkem.</p>' +
+                    '<details><summary>Podrobný průběh kroku 1</summary>' : '<p>Zatím nikdo nebyl zvolen, krok 1 odpadá.</p>');
+            }
             if (/^<b>Krok 2 cyklu/.test(msg))
                 return out += (k1 == 'open' ? '</details>' + k1won : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null, k1won = '';
             if (k1 == 'skip') return;
