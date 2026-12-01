@@ -15,7 +15,7 @@ function color(i) {
     return 'hsl(' + (i * 137.5 % 360) + ', 55%, 60%)';
 }
 
-// The same, light and opaque: crossing bands do not mix into grey.
+// The same, light and opaque: crossing bands do not mix.
 function light(i) {
     return i == 'x' ? '#d4d4d4' : 'hsl(' + (i * 137.5 % 360) + ', 55%, 84%)';
 }
@@ -74,11 +74,11 @@ function caption(setup, s) {
 // Columns of the steps, bands where the votes go; the votes in the boxes, the quota on the last column.
 // Laid out for a width of about 1000, the picture then scales to the page.
 function flow(setup, st, total, quota) {
-    var n = setup.candidates.length, colW = 30, gap = 6, H = 28 * n + 80, name = nameWidth(setup) * 12 / 11;
+    var n = setup.candidates.length, colW = 30, gap = 6, H = 28 * n + 92, name = nameWidth(setup) * 12 / 11;
     var left = name + 34, right = name + 110;
     var step = st.length > 1 ? Math.max(70, (1000 - left - right - colW) / (st.length - 1)) : 0;
     var W = left + step * (st.length - 1) + colW + right;
-    var scale = (H - 54 - gap * (n + 1)) / total;
+    var scale = (H - 66 - gap * (n + 1)) / total;
     var svg = [];
     // box positions: [column][candidate or 'x'] = {y, h}
     var boxes = st.map(function(s) {
@@ -90,7 +90,7 @@ function flow(setup, st, total, quota) {
         if (s.exhausted > .005) b.x = {y: y, h: s.exhausted * scale, v: s.exhausted};
         return b;
     });
-    var moves = []; // bands of votes moving to others, drawn under those staying
+    var moves = []; // bands of votes moving to others, drawn over those staying
     function band(x0, y0, x1, y1, h, key, move) {
         var m = (x0 + x1) / 2;
         h = Math.max(h, 1); // as thin as the thinnest box, so that it reaches it
@@ -124,9 +124,10 @@ function flow(setup, st, total, quota) {
             }
         }
     });
-    svg = moves.concat(svg);
+    svg = svg.concat(moves);
     var below = 0; // the lowest label in the column, so that labels of thin boxes do not overlap
     function apart(y) { return below = Math.max(y, below + 13); }
+    var firstX = boxes.findIndex(function(b) { return b.x; }); // where votes first become non-transferable: labelled there
     boxes.forEach(function(b, k) {
         var x = left + k * step, last = k == boxes.length - 1;
         below = 0;
@@ -140,11 +141,14 @@ function flow(setup, st, total, quota) {
             if (b[key].h >= 13) svg.push('<text x="' + (x + colW / 2) + '" y="' + at + '" text-anchor="middle" font-size="11">' + num(v) + '</text>');
             var label = key == 'x' ? 'Nepřenosné' : esc(setup.candidates[key].name);
             if (k == 0) svg.push('<text x="' + (x - 4) + '" y="' + apart(mid) + '" text-anchor="end" font-size="12">' + label + '</text>');
+            else if (key == 'x' && k == firstX && !last)
+                svg.push('<text x="' + (x + colW / 2) + '" y="' + (b.x.y + b.x.h + 13) + '" text-anchor="middle" font-size="11" fill="#666">' + label + '</text>');
             if (!last) continue;
+            if (key == 'x' && firstX < k) label = ''; // named where it began
             // The quota on the last column: a dashed mark in each box that reaches it.
             if (over) svg.push('<line x1="' + (x - 4) + '" x2="' + (x + colW + 4) + '" y1="' + (b[key].y + quota * scale) + '" y2="' +
                                (b[key].y + quota * scale) + '" stroke="#000" stroke-dasharray="3,2"/>');
-            svg.push('<text x="' + (x + colW + 8) + '" y="' + apart(mid) + '" font-size="12">' + label + ' ' + num(v) +
+            svg.push('<text x="' + (x + colW + 8) + '" y="' + apart(mid) + '" font-size="12">' + (label ? label + ' ' : '') + num(v) +
                      (over ? (v > quota + 1e-9 ? ' > kvóta ' : ' = kvóta ') + num(quota) : '') + '</text>');
         }
         if (last) return;
