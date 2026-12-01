@@ -914,7 +914,7 @@ const column = () => Math.min(S.col ?? Infinity, currentPile().ballots.length - 
 // The line along an open fold closes it; a closed fold's summary comes back into view.
 document.addEventListener('click', e => {
     const d = e.target;
-    if (d.tagName == 'DETAILS' && d.open && e.clientX - d.getBoundingClientRect().left < 16) d.open = false;
+    if (d.tagName == 'DETAILS' && d.open && !d.matches('.cycle, .group') && e.clientX - d.getBoundingClientRect().left < 16) d.open = false;
 });
 document.addEventListener('toggle', e => {
     const s = e.target.firstElementChild;

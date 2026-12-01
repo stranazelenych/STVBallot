@@ -79,7 +79,7 @@ window.stv_report = function(setup, list) {
         return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
             ')</summary>' + t + '</details>';
     }
-    var cycle = 0, top = 0, quota = false; // the current cycle, inside its box; where it starts; its quota shown
+    var cycle = 0, group = false, results = {}, top = 0, quota = false; // the current cycle, inside its box; where it starts; its quota shown
     var lastOut = null, lastWin = null, k1won = '', qv = 0; // …; the quota of this cycle // the line removing the last candidate; those elected again in step 1
     // The word for a man, a woman, or both forms without a gender.
     function g(name, m, f) {
@@ -109,9 +109,18 @@ window.stv_report = function(setup, list) {
                 /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
             if (steps && !inStep) steps = false, out += '</div></div>';
             var m = /^<h5>Cyklus č. (\d+)<\/h5>$/.exec(msg);
-            if (m) return out += (cycle ? '</section>' : '') + '<section class="cycle"><h3>Cyklus č. ' + m[1] + ': ' +
-                (m[1] <= setup.orderedCount ? 'pozice' : 'mandát') + ' č. ' + m[1] + '</h3>', cycle = +m[1], top = out.length, quota = false;
-            if (cycle && msg.indexOf('<h2>') == 0) out += '</section>', cycle = 0;
+            if (m) {
+                // Each cycle folds, its result in the summary; with both kinds, ordered positions and the rest in two groups.
+                var k = +m[1], om = setup.orderedCount, both = om > 0 && setup.mandateCount > om;
+                out += cycle ? '</details>' : '';
+                if (both && (k == 1 || k == om + 1))
+                    out += (k > 1 ? '</details>' : '') + '<details class="group" open><summary><h3>' +
+                        (k == 1 ? 'Pozice s pořadím' : 'Mandáty bez pořadí') + '</h3></summary>';
+                out += '<details class="cycle"><summary><h3>Cyklus č. ' + k + ': ' + (k <= om ? 'pozice' : 'mandát') + ' č. ' + k +
+                    '</h3><span class="result"><!--R' + k + '--></span></summary>';
+                return cycle = k, group = both, top = out.length, quota = false, zero = lastOut = lastWin = null;
+            }
+            if (cycle && msg.indexOf('<h2>') == 0) out += '</details>' + (group ? '</details>' : ''), cycle = 0;
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
@@ -219,9 +228,11 @@ window.stv_report = function(setup, list) {
                     return m[1] + ' nemůže být ' + g(m[1], 'vyřazen', 'vyřazena') + ', aby ' + g(m[1], 'mohl', 'mohla') + ' být v kroku 1 ' +
                         g(m[1], 'zvolen', 'zvolena') + '.'; }],
                 [/^<br\/>V cyklu č\. (\d+) byl zvolen kandidát: <b>(.*)<\/b>\.$/, function(m) {
+                    results[m[1]] = done('zvolen', m[2]);
                     return 'V cyklu č. ' + m[1] + ' ' + g(m[2], 'byl zvolen', 'byla zvolena') + ' <b>' + m[2] + '</b>' + (lastWin && lastWin.name == m[2] ?
                         ' jako poslední zbývající s počtem hlasů ' + lastWin.votes + ', což je více než kvóta ' + num(qv) : '') + '.'; }],
                 [/^V cyklu č\. (\d+) nebyl zvolen žádný kandidát\.$/, function(m) {
+                    results[m[1]] = 'nikdo nezvolen';
                     return 'V cyklu č. ' + m[1] + ' nebyl nikdo zvolen' + (lastOut ? ': ' + lastOut.name + ' jako poslední ' +
                         'zbývající' + ' s počtem hlasů ' + num(lastOut.votes || 0) + ' ' +
                         g(lastOut.name, 'nepřekročil', 'nepřekročila') + ' kvótu ' + num(qv) : '') + '.'; }],
@@ -243,7 +254,8 @@ window.stv_report = function(setup, list) {
         STVDataBallot.reportAggregatedBallots = table;
         STVDataGConstraint.desc = desc;
     }
-    return out + (steps ? '</div></div>' : '') + (cycle ? '</section>' : '') + stv_charts(setup, trace);
+    out += (steps ? '</div></div>' : '') + (cycle ? '</details>' + (group ? '</details>' : '') : '');
+    return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '– ' + results[k] : ''; }) + stv_charts(setup, trace);
 };
 
 })();
