@@ -15,6 +15,11 @@ function color(i) {
     return 'hsl(' + (i * 137.5 % 360) + ', 55%, 60%)';
 }
 
+// The same, light and opaque: crossing bands do not mix into grey.
+function light(i) {
+    return i == 'x' ? '#d4d4d4' : 'hsl(' + (i * 137.5 % 360) + ', 55%, 84%)';
+}
+
 // For each step: votes per candidate (by index), who is elected so far,
 // the exhausted votes, and the step's action with its transfers.
 function steps(setup, trace) {
@@ -85,12 +90,13 @@ function flow(setup, st, total, quota) {
         if (s.exhausted > .005) b.x = {y: y, h: s.exhausted * scale, v: s.exhausted};
         return b;
     });
-    function band(x0, y0, x1, y1, h, fill) {
+    var moves = []; // bands of votes moving to others, drawn under those staying
+    function band(x0, y0, x1, y1, h, key, move) {
         var m = (x0 + x1) / 2;
         h = Math.max(h, 1); // as thin as the thinnest box, so that it reaches it
-        svg.push('<path d="M' + x0 + ' ' + y0 + ' C' + m + ' ' + y0 + ' ' + m + ' ' + y1 + ' ' + x1 + ' ' + y1 +
+        (move ? moves : svg).push('<path d="M' + x0 + ' ' + y0 + ' C' + m + ' ' + y0 + ' ' + m + ' ' + y1 + ' ' + x1 + ' ' + y1 +
                  ' L' + x1 + ' ' + (y1 + h) + ' C' + m + ' ' + (y1 + h) + ' ' + m + ' ' + (y0 + h) + ' ' + x0 + ' ' + (y0 + h) +
-                 ' Z" fill="' + fill + '" fill-opacity="0.45"/>');
+                 ' Z" fill="' + light(key) + '"/>');
     }
     st.forEach(function(s, k) {
         if (k == st.length - 1) return;
@@ -102,22 +108,23 @@ function flow(setup, st, total, quota) {
             var from = b0[key], y = from.y, keep = from.h;
             if (key == c) keep = s.action.won ? st[k + 1].votes[c] * scale : 0; // the elected keeps the quota
             if (keep > 0.01 && b1[key]) {
-                band(x0, y, x1, inTop[key], keep, key == 'x' ? '#999' : color(key));
+                band(x0, y, x1, inTop[key], keep, key);
                 inTop[key] += keep; y += keep;
             }
             if (key == c) {
                 for (var d in s.gains) {
                     var h = s.gains[d] * scale;
-                    band(x0, y, x1, inTop[d], h, color(c));
+                    band(x0, y, x1, inTop[d], h, c, true);
                     inTop[d] += h; y += h;
                 }
                 if (s.lost > .005 && b1.x) {
-                    band(x0, y, x1, inTop.x, s.lost * scale, color(c));
+                    band(x0, y, x1, inTop.x, s.lost * scale, c, true);
                     inTop.x += s.lost * scale;
                 }
             }
         }
     });
+    svg = moves.concat(svg);
     var below = 0; // the lowest label in the column, so that labels of thin boxes do not overlap
     function apart(y) { return below = Math.max(y, below + 13); }
     boxes.forEach(function(b, k) {
