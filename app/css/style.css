@@ -328,6 +328,8 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .report :is(td, th) { padding: .1rem .5rem; }
 table.griddy :is(td, th) { padding: .1rem .5rem; border: 1px solid var(--line); text-align: center; }
 .stv_flow { overflow-x: auto; }
+/* Folding keeps its own place (see fold()), the browser need not. */
+:is([data-list=report], [data-list=report2]) { overflow-anchor: none; }
 /* As wide as the page, but scrolling rather than shrinking out of sight */
 .stv_flow svg { width: 100%; min-width: 46rem; height: auto; }
 .stv_bars { display: flex; flex-wrap: wrap; gap: 1.5rem; }

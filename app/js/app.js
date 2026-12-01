@@ -911,15 +911,25 @@ const atIndex = () => {
 
 // The ballot the clicks on names go to.
 const column = () => Math.min(S.col ?? Infinity, currentPile().ballots.length - 1);
-// The line along an open fold closes it; a closed fold's summary comes back into view.
+// Folding keeps the clicked summary where it was on the screen, before anything is painted.
+// Where the page would get too short for that, space below it makes room; it goes once out of sight.
+function fold(d, open) {
+    const s = d.firstElementChild, top = s.getBoundingClientRect().top, pad = document.getElementById('scrollpad');
+    d.open = open;
+    const dy = s.getBoundingClientRect().top - top, room = document.documentElement.scrollHeight - innerHeight - scrollY;
+    if (dy > room) pad.style.height = pad.offsetHeight + dy - room + 'px';
+    scrollBy(0, dy);
+}
+// A summary folds; so does the line along an open fold.
 document.addEventListener('click', e => {
-    const d = e.target;
-    if (d.tagName == 'DETAILS' && d.open && !d.matches('.cycle, .group') && e.clientX - d.getBoundingClientRect().left < 16) d.open = false;
+    const s = e.target.closest('summary'), d = e.target;
+    if (s && s.parentNode.tagName == 'DETAILS') e.preventDefault(), fold(s.parentNode, !s.parentNode.open);
+    else if (d.tagName == 'DETAILS' && d.open && !d.matches('.cycle, .group') && e.clientX - d.getBoundingClientRect().left < 16) fold(d, false);
 });
-document.addEventListener('toggle', e => {
-    const s = e.target.firstElementChild;
-    if (e.target.tagName == 'DETAILS' && !e.target.open && s.getBoundingClientRect().top < document.querySelector('.topbar').offsetHeight) s.scrollIntoView();
-}, true);
+addEventListener('scroll', () => {
+    const pad = document.getElementById('scrollpad'), below = document.documentElement.scrollHeight - innerHeight - scrollY;
+    if (pad.offsetHeight && below > 0) pad.style.height = Math.max(0, pad.offsetHeight - below) + 'px';
+});
 const barHeight = () => document.documentElement.style.setProperty('--bar', document.querySelector('.topbar').offsetHeight + 'px');
 addEventListener('resize', barHeight);
 barHeight();
