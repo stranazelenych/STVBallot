@@ -311,7 +311,7 @@ function printBallots(setup, title) {
         ret += '<div class="ballot"><h1>' + esc(title) + '</h1>' + stv.ballot_header();
         for (const c of setup.candidates) ret += '<div class="ballot_row"><span class="box">❏</span>' + esc(c.name) + '</div>';
         // Empty on every ballot: the committee numbers them after opening the box.
-        ret += '<p class="for_committee">Vyplní komise – písmeno hromádky a číslo hlasu: <span></span></p></div>';
+        ret += '<p class="for_committee">Vyplní komise — písmeno hromádky a číslo hlasu: <span></span></p></div>';
     }
     return ret + '</div>';
 }
@@ -711,7 +711,7 @@ const actions = {
     importVote: () => chooseFile('.json', importVote),
     tab: d => go(d.to),
     printBallots() {
-        printPage('Lístky – ' + voteTitle(), printBallots(setupData(), 'Volba: ' + S.setup.voteNo));
+        printPage('Lístky — ' + voteTitle(), printBallots(setupData(), 'Volba: ' + S.setup.voteNo));
         S.ballots_printed = true;
     },
     // The election stays saved, to be continued or deleted on the start screen.
@@ -748,7 +748,7 @@ const actions = {
     },
     exportProtocol() {
         // Folds print open.
-        printPage('Protokol – ' + voteTitle(), '<div class="stv-report">' + S.report.replace(/<details(?! open)/g, '<details open') + '</div>');
+        printPage('Protokol — ' + voteTitle(), '<div class="stv-report">' + S.report.replace(/<details(?! open)/g, '<details open') + '</div>');
         S.protocol_printed = true;
     },
     exportCase() {
@@ -756,7 +756,7 @@ const actions = {
     },
     // The same as text in a PDF for the minutes; copied out of it, it is the file again.
     exportCasePdf() {
-        printPage('Data volby – ' + voteTitle(), '<div class="json"><h1>' + esc(voteTitle()) + ' – data volby (JSON)</h1><pre>' +
+        printPage('Data volby — ' + voteTitle(), '<div class="json"><h1>' + esc(voteTitle()) + ' — data volby (JSON)</h1><pre>' +
             esc(denseJson(JSON.parse(caseJson()))) + '</pre></div>');
     },
     exportOstv() {
@@ -829,12 +829,12 @@ const actions = {
     }),
     exportBallots() {
         const p = currentPile();
-        saveFile(voteTitle() + ' – ' + desc(p) + '.json', JSON.stringify({candidates: S.setup.candidates.map(c => c.name),
+        saveFile(voteTitle() + ' — ' + desc(p) + '.json', JSON.stringify({candidates: S.setup.candidates.map(c => c.name),
             ballots: p.ballots.filter(isReal).map(ballotKey)}, null, '  '));
     },
     exportPile() {
         const setup = setupData(), piles = typingPiles().map(pileData);
-        saveFile(voteTitle() + ' – ' + S.name + '.html', htmlFile(voteTitle(),
+        saveFile(voteTitle() + ' — ' + S.name + '.html', htmlFile(voteTitle(),
             '<h1>' + esc(voteTitle()) + '</h1><p><em>' + formatTime(Date.now()) + '</em></p><p>Kandidáti:</p><ol>' +
             setup.candidates.map(c => '<li>' + esc(c.name) + '</li>').join('') + '</ol><p>Data vyplnil ' + esc(S.name) + '</p>' +
             STVDataPileGroup.reportGroups(setup, piles.map(p => ({piles: [p]})), false)));
@@ -1198,7 +1198,7 @@ const lists = {
         const check = (k, title) => p.ballots.map((b, i) => `<td title="${title}" class="${cur(i)}">
             <input type="checkbox" tabindex="${i + 1}" data-key="${k}${i}" data-bind="ballot.${i}.${k}" ${b[k] ? 'checked' : ''}></td>`).join('');
         return `<tr><th>Číslo hlasu</th>${p.ballots.map((b, i) => `<td class="num ${b.highlighted ? 'hl' : ''} ${cur(i)}">${pileLetter(p)}${i + 1}</td>`).join('')}</tr>`
-            + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK – hlas je v pořádku.\nD: X – pořadí X jste zadali dvakrát.\nCh: X – pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
+            + row('Status', 'Tento řádek vám řekne, pokud jste zadali hlas špatně.\n\nOK — hlas je v pořádku.\nD: X — pořadí X jste zadali dvakrát.\nCh: X — pořadí X chybí, pořadí musí být nepřerušovaná řada od jedničky.', p.ballots.map((b, i) => {
                 const st = ballotStatus(b);
                 return `<td class="status ${st.cls}" data-status="${i}" title="${esc(st.title)}">${st.text}</td>`;
             }).join(''))

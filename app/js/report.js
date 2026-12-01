@@ -273,7 +273,7 @@ window.stv_report = function(setup, list, elected) {
     }
     out += (steps ? '</div></div>' : '') + (cycle ? '</details></details>' + (group ? '</details>' : '') : plain ? '</details>' : '');
     // The chart of each cycle at its end, or of the whole count after it; folded, but open.
-    return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '– ' + results[k] : ''; })
+    return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '— ' + results[k] : ''; })
         .replace(/<!--G(\d+)-->/g, function(x, k) {
             var c = stv_flow(setup, k > 0 ? trace.cycles[k - 1] : trace);
             return c && '<details class="chart" open><summary>Graf průběhu výpočtu</summary>' + c + '</details>';

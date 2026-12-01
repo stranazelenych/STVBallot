@@ -467,7 +467,8 @@ dialog .buttons { justify-content: flex-end; }
     body { background: #fff; color: #000; }
     html { font-size: 90%; }
     /* Everything is open: no fold lines (drawn badly across pages) */
-    .stv-report summary { position: static; }
+    .stv-report summary { position: static; list-style: none; }
+    .stv-report summary::-webkit-details-marker { display: none; }
     .stv-report details[open]::before { display: none; }
     .stv_flow svg { min-width: 0; }
     /* Wide tables fit the page instead of scrolling; a step's table stays on one page. */
