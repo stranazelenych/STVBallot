@@ -139,7 +139,17 @@ window.stv_report = function(setup, list) {
                 return out += (k1 == 'open' ? '</details>' + k1won : '') + '<h4>Krok 2: volba mandátu</h4>', k1 = null, k1won = '';
             if (k1 == 'skip') return;
             if (k1 && /^<p>Sčítání ukončeno/.test(msg)) return;
-            if (msg == '<h2>Zvolení kandidáti:</h2><ul><li>' || msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) msg = msg.replace('kandidáti:', 'kandidáti');
+            // The result: the ordered positions numbered, the other mandates as a plain list.
+            if (msg.indexOf('<h2>Zvolení kandidáti:</h2>') == 0) {
+                var items = msg.split('<li>').slice(1).map(function(li) {
+                    var r = /^(?:Pozice č\. \d+: )?(.*): počet prvních míst: ([^,]*), při zvolení: ([^<]*)/.exec(li);
+                    return r && '<li>' + (r[1] == 'neobsazeno' ? '<span class="muted">neobsazeno</span>' : '<b>' + r[1] +
+                        '</b> <span class="muted">první místa: ' + r[2] + ', při zvolení: ' + r[3] + '</span>') + '</li>';
+                }).filter(Boolean), om = setup.orderedCount, pos = items.slice(0, om).join(''), rest = items.slice(om).join('');
+                msg = '<h2>Zvolení kandidáti</h2>' + (!items.length ? '<p>Nikdo nebyl zvolen.</p>' :
+                    (pos ? (rest ? '<h3>Pozice s pořadím</h3>' : '') + '<ol class="mandates">' + pos + '</ol>' : '') +
+                    (rest ? (pos ? '<h3>Mandáty bez pořadí</h3>' : '') + '<ul class="mandates">' + rest + '</ul>' : ''));
+            }
             m = /^<p>Kvóta pro zvolení: ([\d,]+)<\/p>$/.exec(msg);
             if (m) {
                 // How the quota comes about, once at the top of each cycle.

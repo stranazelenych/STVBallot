@@ -1177,7 +1177,6 @@ const lists = {
         }).join('');
     },
 
-    mandates: () => S.mandates.map(m => `<li><b>${esc(m.name)}</b> <span class="muted">první místa: ${esc(m.first_score)}, při zvolení: ${esc(m.score)}</span></li>`).join(''),
 
     report: () => S.report,
     report2: () => S.report2 || '',
