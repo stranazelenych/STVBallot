@@ -112,7 +112,7 @@ window.stv_report = function(setup, list) {
             if (m) {
                 // Each cycle folds, its result in the summary; with both kinds, ordered positions and the rest in two groups.
                 var k = +m[1], om = setup.orderedCount, both = om > 0 && setup.mandateCount > om;
-                out += cycle ? '</details>' : '';
+                out += cycle ? '<!--G' + cycle + '--></details>' : '';
                 if (both && (k == 1 || k == om + 1))
                     out += (k > 1 ? '</details>' : '') + '<details class="group" open><summary><h3>' +
                         (k == 1 ? 'Pozice s pořadím' : 'Mandáty bez pořadí') + '</h3></summary>';
@@ -120,7 +120,7 @@ window.stv_report = function(setup, list) {
                     '</h3><span class="result"><!--R' + k + '--></span></summary>';
                 return cycle = k, group = both, top = out.length, quota = false, zero = lastOut = lastWin = null;
             }
-            if (cycle && msg.indexOf('<h2>') == 0) out += '</details>' + (group ? '</details>' : ''), cycle = 0;
+            if (msg.indexOf('<h2>') == 0) out += cycle ? '<!--G' + cycle + '--></details>' + (group ? '</details>' : '') : '<!--G0-->', cycle = 0;
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
@@ -254,8 +254,13 @@ window.stv_report = function(setup, list) {
         STVDataBallot.reportAggregatedBallots = table;
         STVDataGConstraint.desc = desc;
     }
-    out += (steps ? '</div></div>' : '') + (cycle ? '</details>' + (group ? '</details>' : '') : '');
-    return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '– ' + results[k] : ''; }) + stv_charts(setup, trace);
+    out += (steps ? '</div></div>' : '') + (cycle ? '<!--G' + cycle + '--></details>' + (group ? '</details>' : '') : '');
+    // The chart of each cycle at its end, or of the whole count after it; folded, but open.
+    return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '– ' + results[k] : ''; })
+        .replace(/<!--G(\d+)-->/g, function(x, k) {
+            var c = stv_flow(setup, k > 0 ? trace.cycles[k - 1] : trace);
+            return c && '<details class="chart" open><summary>Graf průběhu sčítání</summary>' + c + '</details>';
+        });
 };
 
 })();
