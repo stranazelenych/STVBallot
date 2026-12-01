@@ -272,6 +272,8 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 .mandates li { margin-bottom: .3rem; }
 .stv-report .mandates { font-size: 1.15rem; }
 .stv-report .mandates .muted { font-size: .85em; }
+.stv-report .mandates.unordered { list-style: none; padding-left: 1rem; }
+.stv-report .mandates .place { display: inline-block; min-width: 2.6em; margin-left: -.2em; }
 .report-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
 .report-head h1 { margin: 0; }
 .exports { display: flex; gap: 1.5rem; flex-wrap: wrap; }
@@ -316,13 +318,16 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 :is(.cand-table, .scores) th:first-child { text-align: left; }
 .stv-report .cand-table { margin-bottom: 1rem; }
 /* The arrow beside the middle of each table but the last, in the gap */
-.steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 2.6rem; margin: .6rem 0; }
+.steps { display: flex; flex-wrap: wrap; align-items: stretch; gap: .6rem 2.6rem; margin: .6rem 0; }
 .votes-in-step { position: relative; width: fit-content; }
 .step:not(:last-child) .votes-in-step::after {
     content: "⟶"; position: absolute; left: 100%; top: 50%; width: 2.6rem; transform: translateY(-50%);
     text-align: center; font-size: 1.5rem; color: var(--muted);
 }
-.steps .step { min-width: 14rem; }
+.steps .step { min-width: 14rem; display: flex; flex-direction: column; }
+/* What happened, on one line for a removal, level across a row of steps */
+.steps .step > p:first-of-type { margin-top: auto; padding-top: .2rem; }
+.steps .step > p.out { white-space: nowrap; width: auto; }
 .steps .step p { width: 0; min-width: 100%; }
 .votes td, .scores td:nth-child(n+2) { text-align: center; }
 .cand-table td:nth-child(n+2), .cand-table th:nth-child(n+2) { text-align: center; }
@@ -456,14 +461,21 @@ dialog .buttons { justify-content: flex-end; }
 @media print {
     body > :not(#print) { display: none !important; }
     @page { margin: 1cm; }
-    /* The protocol and the data are wide: landscape. */
+    /* The protocol is wide: landscape. */
     @page wide { size: A4 landscape; }
-    #print > :is(.stv-report, .json) { page: wide; }
+    #print > .stv-report { page: wide; }
     body { background: #fff; color: #000; }
+    html { font-size: 90%; }
+    /* Everything is open: no fold lines (drawn badly across pages) */
     .stv-report summary { position: static; }
+    .stv-report details[open]::before { display: none; }
     .stv_flow svg { min-width: 0; }
+    /* Wide tables fit the page instead of scrolling; a step's table stays on one page. */
+    .stv-report :is(.votes, .cand-table) { display: table; width: auto; font-size: 9pt; }
+    .stv-report .votes td + td { min-width: 0; max-width: none; }
+    .stv-report :is(.step, .won, .quota, tr) { break-inside: avoid; }
     .json h1 { font-size: 1.1rem; }
-    .json pre { font-size: 9pt; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .json pre { font-size: 9pt; line-height: 1.25; }
 }
 
 /* The manual */

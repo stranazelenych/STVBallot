@@ -147,10 +147,12 @@ window.stv_report = function(setup, list, elected) {
                     var r = /^(?:Pozice č\. \d+: )?(.*): počet prvních míst: ([^,]*), při zvolení: ([^<]*)/.exec(li);
                     return r && '<li>' + (r[1] == 'neobsazeno' ? '<span class="muted">neobsazeno</span>' : '<b>' + r[1] +
                         '</b> <span class="muted">první místa: ' + r[2] + ', při zvolení: ' + r[3] + '</span>') + '</li>';
-                }).filter(Boolean), om = setup.orderedCount, pos = items.slice(0, om).join(''), rest = items.slice(om).join('');
+                }).filter(Boolean), om = setup.orderedCount, pos = items.slice(0, om).join(''),
+                    places = om + 1 + (items.length > om + 1 ? '.–' + items.length : '') + '.',
+                    rest = items.slice(om).map(function(li) { return li.replace('<li>', '<li><span class="place">' + places + '</span> '); }).join('');
                 msg = '<h2>Zvolení kandidáti</h2>' + (!items.length ? '<p>Nikdo nebyl zvolen.</p>' :
                     (pos ? (rest ? '<h3>Pozice s pořadím</h3>' : '') + '<ol class="mandates">' + pos + '</ol>' : '') +
-                    (rest ? (pos ? '<h3>Mandáty bez pořadí</h3>' : '') + '<ul class="mandates">' + rest + '</ul>' : ''));
+                    (rest ? (pos ? '<h3>Mandáty bez pořadí</h3>' : '') + '<ul class="mandates unordered">' + rest + '</ul>' : ''));
             }
             m = /^<p>Kvóta pro zvolení: ([\d,]+)<\/p>$/.exec(msg);
             if (m) {
@@ -202,11 +204,11 @@ window.stv_report = function(setup, list, elected) {
                 if (zero && zero.end == step) out = out.slice(0, zero.start);
                 else zero = {start: out.length, names: []};
                 zero.names.push(m[1]);
-                out += zero.names.length == 1 ? '<p>' + done('Odstraněn', m[1]) + ' (bez hlasů)</p>' :
+                out += zero.names.length == 1 ? '<p class="out">' + done('Odstraněn', m[1]) + ' (bez hlasů)</p>' :
                     '<p>Odstraněni bez hlasů: ' + zero.names.slice(0, -1).join(', ') + ' a ' + m[1] + '</p>';
                 return zero.end = out.length;
             }
-            if (m) return lastOut = {start: out.length, name: m[1], votes: prev && prev[m[2]]}, out += '<p>' + done('Odstraněn', m[1]) + '</p>', lastOut.end = out.length;
+            if (m) return lastOut = {start: out.length, name: m[1], votes: prev && prev[m[2]]}, out += '<p class="out">' + done('Odstraněn', m[1]) + '</p>', lastOut.end = out.length;
             m = /^<p>Kandidát (.*) \((\d+)\) zvolen, na další místa se přesouvá ([\d,]+) \(([\d.]+) %\) hlasů<\/p>$/.exec(msg);
             if (m) {
                 // Those elected again in step 1 below the fold, with how their surplus comes about.

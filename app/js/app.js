@@ -418,12 +418,32 @@ function launch() {
 const caseJson = () => STVDataFormats.jsonFromGroups('Volba_' + S.setup.voteNo, setupData(),
     S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), []);
 
+// JSON in few lines for print: each key on its own line, its items packed into lines of up to 90 characters,
+// broken only between items, so that text copied out of the PDF is the same JSON.
+function denseJson(o) {
+    const one = v => Array.isArray(v) ? '[' + v.map(one).join(', ') + ']' : v && typeof v == 'object' ?
+        '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + one(x)).join(', ') + '}' : JSON.stringify(v);
+    return '{\n' + Object.entries(o).map(([k, v]) => {
+        const items = !v || typeof v != 'object' ? null : Array.isArray(v) ? v.map(one) : Object.entries(v).map(([a, x]) => JSON.stringify(a) + ': ' + one(x));
+        if (!items) return '  ' + JSON.stringify(k) + ': ' + one(v);
+        const [open, close] = Array.isArray(v) ? '[]' : '{}', lines = [];
+        let line = '  ' + JSON.stringify(k) + ': ' + open;
+        items.forEach((it, i) => {
+            const piece = it + (i < items.length - 1 ? ',' : close);
+            if (line.length + piece.length + 1 > 90 && !/[\[{]$/.test(line)) lines.push(line), line = '    ' + piece;
+            else line += (/[\[{]$/.test(line) ? '' : ' ') + piece;
+        });
+        if (!items.length) line += close;
+        return lines.concat(line).join('\n');
+    }).join(',\n') + '\n}';
+}
+
 // The protocol of the count; the elected kept for the exports.
 function countReport() {
     const groups = S.groups.map(g => ({piles: g.map(pileData)}));
     const start = Date.now(), report = stv_report(setupData(), STVDataBallot.combineGroups(groups), mandates =>
         S.mandates = mandates.map(m => ({name: m.name, score: m.score, first_score: m.first_score, is_null: m.is_null})));
-    const at = formatTime(start).replace(/ (\d+:\d+)$/, ' v $1'), took = ((Date.now() - start) / 1000).toFixed(2).replace('.', ',');
+    const at = new Date(start).toLocaleDateString('cs-CZ') + ' v ' + new Date(start).toLocaleTimeString('cs-CZ'), took = ((Date.now() - start) / 1000).toFixed(2).replace('.', ',');
     S.report = '<div class="report-head"><h1>' + esc(voteTitle()) + '</h1><p class="muted">Výpočet proběhl ' + at +
         ' a trval ' + took + ' s.</p></div>' + report;
 }
@@ -736,7 +756,8 @@ const actions = {
     },
     // The same as text in a PDF for the minutes; copied out of it, it is the file again.
     exportCasePdf() {
-        printPage('Data volby – ' + voteTitle(), '<div class="json"><h1>' + esc(voteTitle()) + ' – data volby (JSON)</h1><pre>' + esc(caseJson()) + '</pre></div>');
+        printPage('Data volby – ' + voteTitle(), '<div class="json"><h1>' + esc(voteTitle()) + ' – data volby (JSON)</h1><pre>' +
+            esc(denseJson(JSON.parse(caseJson()))) + '</pre></div>');
     },
     exportOstv() {
         const title = 'Volba_' + S.setup.voteNo;
