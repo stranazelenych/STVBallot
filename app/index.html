@@ -192,7 +192,7 @@
           <span class="nobr">
             <button class="btn secondary" data-action="importPile">Importovat lístky</button><help-tip>
               Přidá do této hromádky lístky ze souboru JSON, který byl uložen tlačítkem „Exportovat lístky“ na této obrazovce
-              nebo „Export do JSONu“ předsedou komise na obrazovce, kde se volby vyhodnocují.
+              nebo „Exportovat do JSONu“ předsedou komise na obrazovce, kde se volby vyhodnocují.
             </help-tip>
           </span>
           <span class="nobr">
@@ -204,7 +204,7 @@
         </div>
         <div class="right">
           <span class="nobr">
-            <button class="btn secondary" data-action="exportPile">Export protokolu</button><help-tip>
+            <button class="btn secondary" data-action="exportPile">Exportovat protokol</button><help-tip>
               Uloží přehled hlasů zadaných v obou vašich hromádkách jako HTML soubor. Slouží jako
               záloha, nebo pro kontrolu, ale není nutné ho provést.
             </help-tip>
@@ -228,7 +228,7 @@
         <div class="print">
           <span class="nobr">
             <button class="btn" data-action="printBallots" data-disabled="noNames"
-                    data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Tisk hlasovacích lístků</button><help-tip>
+                    data-class="primary:!ballotsPrinted secondary:ballotsPrinted">Vytisknout hlasovací lístky</button><help-tip>
               Čím více je kandidátů, tím méně lístků se vejde na stránku. Před tiskem zkuste
               orientaci na šířku i na výšku, opět záleží na počtu kandidátů, která je výhodnější.
               Můžete také upravit měřítko a okraje a tak dosáhnout toho, že vyjde více lístků na
@@ -333,7 +333,7 @@
 
             <span class="nobr" data-if="standalone">
               <button class="btn secondary" data-action="importVote">Načíst volbu ze souboru JSON</button><help-tip>
-                Načte nastavení i hlasy volby ze souboru z „Export do JSONu“ (nebo z testů
+                Načte nastavení i hlasy volby ze souboru z „Exportovat do JSONu“ (nebo z testů
                 programu), aby se dala znovu spočítat.
               </help-tip>
             </span>
@@ -455,7 +455,7 @@
         <section class="card exports">
           <div>
             <span class="nobr">
-              <button class="btn primary" data-action="exportProtocol">Export protokolu do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.</help-tip>
+              <button class="btn primary" data-action="exportProtocol">Exportovat protokol do PDF</button><help-tip>Uloží protokol o výpočtu jako soubor, který se přikládá ke zprávě o výsledcích voleb.</help-tip>
             </span>
             <p class="note muted">
               V okně tisku zvolte jako tiskárnu „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
@@ -463,11 +463,21 @@
             </p>
           </div>
           <div>
-            <button class="btn primary" data-action="exportCase">Export do JSONu</button>
-            <p class="note muted">Tento soubor se připojí k zápisu.</p>
+            <button class="btn primary" data-action="exportCase">Exportovat do JSONu</button>
+            <button class="btn primary" data-action="exportCasePdf">Exportovat JSON do PDF</button>
+            <p class="note muted">
+              Data volby pro pozdější kontrolu: jako soubor, nebo jako PDF k zápisu. Text z PDF lze zkopírovat
+              do prázdného souboru s příponou .json a ten pak v aplikaci znovu načíst.
+            </p>
           </div>
           <div>
-            <button class="btn secondary" data-action="exportOstv">Export do OpenSTV</button>
+            <span class="nobr">
+              <button class="btn secondary" data-action="exportOstv">Exportovat do OpenSTV</button><help-tip>
+                Uloží lístky ve formátu BLT, který načte program OpenSTV i další programy pro sčítání STV. Hodí se, když
+                chcete výsledek nezávisle přepočítat jiným programem. Genderová omezení ani pozice s pořadím se nepřenesou,
+                takže u voleb s nimi tam vyjde obyčejné sčítání STV.
+              </help-tip>
+            </span>
           </div>
         </section>
         <section class="card report">

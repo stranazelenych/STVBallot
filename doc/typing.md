@@ -40,7 +40,7 @@ Na klávesnici přidá lístek „+“ nebo „,“ a smaže poslední lístek �
 
 Tlačítko *Exportovat lístky* uloží lístky hromádky v pořadí zadání do souboru JSON, tlačítko *Importovat lístky* je zase načte. Když předseda vrátí volbu do nastavení, zadané lístky se po novém zahájení vrátí samy, pokud se nezměnil počet kandidátů ani členové komise; jinak se zahodí a export je jediný způsob, jak je načíst zpět.
 
-Tlačítko *Export protokolu* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.
+Tlačítko *Exportovat protokol* umožňuje uložit vyplněnou hromádku jako HTML soubor pro kontrolu nebo jako doklad, co daný člen komise vyplnil.
 
 V případě, že kontrolní hromádka se neshoduje s hlavní, jsou problematické lístky označeny tučným číslem lístku (pod sloupcem).
 

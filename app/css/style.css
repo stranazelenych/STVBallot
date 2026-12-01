@@ -456,9 +456,14 @@ dialog .buttons { justify-content: flex-end; }
 @media print {
     body > :not(#print) { display: none !important; }
     @page { margin: 1cm; }
+    /* The protocol and the data are wide: landscape. */
+    @page wide { size: A4 landscape; }
+    #print > :is(.stv-report, .json) { page: wide; }
     body { background: #fff; color: #000; }
     .stv-report summary { position: static; }
     .stv_flow svg { min-width: 0; }
+    .json h1 { font-size: 1.1rem; }
+    .json pre { font-size: 9pt; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
 /* The manual */

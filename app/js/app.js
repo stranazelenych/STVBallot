@@ -415,6 +415,9 @@ function launch() {
 }
 
 
+const caseJson = () => STVDataFormats.jsonFromGroups('Volba_' + S.setup.voteNo, setupData(),
+    S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), []);
+
 // The protocol of the count; the elected kept for the exports.
 function countReport() {
     const groups = S.groups.map(g => ({piles: g.map(pileData)}));
@@ -729,8 +732,11 @@ const actions = {
         S.protocol_printed = true;
     },
     exportCase() {
-        const title = 'Volba_' + S.setup.voteNo;
-        saveFile(title + '.json', STVDataFormats.jsonFromGroups(title, setupData(), S.groups.map(g => ({piles: g.map(pileData)})), S.mandates.map(m => m.name), []));
+        saveFile('Volba_' + S.setup.voteNo + '.json', caseJson());
+    },
+    // The same as text in a PDF for the minutes; copied out of it, it is the file again.
+    exportCasePdf() {
+        printPage('Data volby – ' + voteTitle(), '<div class="json"><h1>' + esc(voteTitle()) + ' – data volby (JSON)</h1><pre>' + esc(caseJson()) + '</pre></div>');
     },
     exportOstv() {
         const title = 'Volba_' + S.setup.voteNo;

@@ -75,7 +75,7 @@ dosud zadané lístky se tím ztratí.
 
 ### Průběh volby
 
-Tlačítko *Tisk hlasovacích lístků* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku. Dole na každém lístku je prázdné políčko pro komisi: po otevření urny do něj lze napsat písmeno hromádky a číslo hlasu, pod kterým se lístek zadá (např. A7), aby šel při neshodě hromádek snadno najít. Hromádky mají písmena podle pořadí členů komise, aplikace je ukazuje za jménem (*Alice — A*). Lístky musí být při rozdání voličům prázdné a stejné, proto se políčko vyplňuje až po otevření urny.
+Tlačítko *Vytisknout hlasovací lístky* v nastavení volby otevře okno tisku s předvyplněnými lístky; v něm je lze také uložit jako PDF. Lze ho použít, až mají všichni kandidáti vyplněná jména, a tiskněte až po zamíchání nebo vylosování kandidátů. Na stránku A4 se při pěti kandidátech vejde osm lístků na výšku nebo šest na šířku. Dole na každém lístku je prázdné políčko pro komisi: po otevření urny do něj lze napsat písmeno hromádky a číslo hlasu, pod kterým se lístek zadá (např. A7), aby šel při neshodě hromádek snadno najít. Hromádky mají písmena podle pořadí členů komise, aplikace je ukazuje za jménem (*Alice — A*). Lístky musí být při rozdání voličům prázdné a stejné, proto se políčko vyplňuje až po otevření urny.
 
 Dále se ukazuje tabulka "hromádek" a pokroku v jejich sčítání. Každá řádka tabulky odpovídá jednomu
 členu komise. Sloupce ukazují pokrok ve vyplnění hlavní a kontrolní hromádky. Indikátor za nimi ukazuje status hromádky:
@@ -93,7 +93,8 @@ Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí 
 Zpráva o výpočtu popisuje zadání volby, odevzdané hlasy (sbalené, rozbalí se kliknutím), průběh sčítání a na konci zvolené kandidáty. Při volbě s pořadím nebo s genderovými omezeními se sčítá po cyklech, v každém se obsazuje jedno místo; každý cyklus ukazuje graf toku hlasů a pod ním sbalený textový průběh výpočtu. Sbalené části se rozbalují a sbalují kliknutím na jejich nadpis nebo na svislou čáru vedle nich.
 
 - *Obnovit*: spočítá zprávu znovu.
-- *Export protokolu do PDF*: otevře okno tisku se zprávou o výpočtu, se všemi částmi rozbalenými; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
-- *Export do OpenSTV*: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.
-- *Export do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v *Jednoduché volbě bez komise* ho lze načíst tlačítkem *Načíst volbu ze souboru JSON* a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
-- *Přejít k nové volbě*: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka *Export protokolu*.
+- *Exportovat protokol do PDF*: otevře okno tisku se zprávou o výpočtu, se všemi částmi rozbalenými; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
+- *Exportovat do OpenSTV*: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.
+- *Exportovat do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v *Jednoduché volbě bez komise* ho lze načíst tlačítkem *Načíst volbu ze souboru JSON* a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
+- *Exportovat JSON do PDF*: totéž jako PDF k zápisu; text z něj lze zkopírovat do prázdného souboru s příponou .json a ten pak načíst.
+- *Přejít k nové volbě*: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka *Exportovat protokol do PDF*.
