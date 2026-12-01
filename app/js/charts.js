@@ -33,7 +33,7 @@ function steps(setup, trace) {
         var gains = {}, given = 0;
         for (var d in next) {
             var g = next[d] - (votes[d] || 0);
-            if (d != c && g > 1e-9) { gains[d] = g; given += g; }
+            if (d != c && g > .005) { gains[d] = g; given += g; }
         }
         out[k].gains = gains;
         out[k].lost = Math.max(0, moved - given);
@@ -80,13 +80,14 @@ function flow(setup, st, total, quota) {
         var y = 10, b = {};
         for (var i = 0; i < n; i++) {
             var v = s.votes[i] || 0;
-            if (v > 1e-9) { b[i] = {y: y, h: v * scale, v: v}; y += v * scale + gap; }
+            if (v > .005) { b[i] = {y: y, h: v * scale, v: v}; y += v * scale + gap; }
         }
-        if (s.exhausted > 1e-9) b.x = {y: y, h: s.exhausted * scale, v: s.exhausted};
+        if (s.exhausted > .005) b.x = {y: y, h: s.exhausted * scale, v: s.exhausted};
         return b;
     });
     function band(x0, y0, x1, y1, h, fill) {
         var m = (x0 + x1) / 2;
+        h = Math.max(h, 1); // as thin as the thinnest box, so that it reaches it
         svg.push('<path d="M' + x0 + ' ' + y0 + ' C' + m + ' ' + y0 + ' ' + m + ' ' + y1 + ' ' + x1 + ' ' + y1 +
                  ' L' + x1 + ' ' + (y1 + h) + ' C' + m + ' ' + (y1 + h) + ' ' + m + ' ' + (y0 + h) + ' ' + x0 + ' ' + (y0 + h) +
                  ' Z" fill="' + fill + '" fill-opacity="0.45"/>');
@@ -110,7 +111,7 @@ function flow(setup, st, total, quota) {
                     band(x0, y, x1, inTop[d], h, color(c));
                     inTop[d] += h; y += h;
                 }
-                if (s.lost > 1e-9 && b1.x) {
+                if (s.lost > .005 && b1.x) {
                     band(x0, y, x1, inTop.x, s.lost * scale, color(c));
                     inTop.x += s.lost * scale;
                 }
