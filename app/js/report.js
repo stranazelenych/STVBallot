@@ -79,7 +79,7 @@ window.stv_report = function(setup, list) {
         return '<details><summary>' + title + ' (' + pl((t.match(/<tr>/g) || []).length - 1, 'různé pořadí', 'různá pořadí', 'různých pořadí') +
             ')</summary>' + t + '</details>';
     }
-    var cycle = 0, group = false, results = {}, top = 0, quota = false; // the current cycle, inside its box; where it starts; its quota shown
+    var cycle = 0, group = false, plain = false, results = {}, top = 0, quota = false; // the current cycle, inside its box; where it starts; its quota shown
     var lastOut = null, lastWin = null, k1won = '', qv = 0; // …; the quota of this cycle // the line removing the last candidate; those elected again in step 1
     // The word for a man, a woman, or both forms without a gender.
     function g(name, m, f) {
@@ -112,15 +112,15 @@ window.stv_report = function(setup, list) {
             if (m) {
                 // Each cycle folds, its result in the summary; with both kinds, ordered positions and the rest in two groups.
                 var k = +m[1], om = setup.orderedCount, both = om > 0 && setup.mandateCount > om;
-                out += cycle ? '<!--G' + cycle + '--></details>' : '';
+                out += cycle ? '</details></details>' : '';
                 if (both && (k == 1 || k == om + 1))
                     out += (k > 1 ? '</details>' : '') + '<details class="group" open><summary><h3>' +
                         (k == 1 ? 'Pozice s pořadím' : 'Mandáty bez pořadí') + '</h3></summary>';
-                out += '<details class="cycle"><summary><h3>Cyklus č. ' + k + ': ' + (k <= om ? 'pozice' : 'mandát') + ' č. ' + k +
-                    '</h3><span class="result"><!--R' + k + '--></span></summary>';
+                out += '<details class="cycle" open><summary><h3>Cyklus č. ' + k + ': ' + (k <= om ? 'pozice' : 'mandát') + ' č. ' + k +
+                    '</h3><span class="result"><!--R' + k + '--></span></summary><!--G' + k + '-->' + '<details class="text"><summary>Textový průběh výpočtu</summary>';
                 return cycle = k, group = both, top = out.length, quota = false, zero = lastOut = lastWin = null;
             }
-            if (msg.indexOf('<h2>') == 0) out += cycle ? '<!--G' + cycle + '--></details>' + (group ? '</details>' : '') : '<!--G0-->', cycle = 0;
+            if (msg.indexOf('<h2>') == 0) out += cycle ? '</details></details>' + (group ? '</details>' : '') : plain ? '</details>' : '', cycle = 0, plain = false;
             m = /^Krok 1: odstranění již zvolených kandidátů \((.*)\)<br\/>$/.exec(msg);
             // Step 1 counts again with this cycle's quota until those elected are elected again,
             // only so that their surplus passes on: folded, as it repeats the earlier cycles.
@@ -152,9 +152,12 @@ window.stv_report = function(setup, list) {
                     (om + 1) + ': ' + m[1] + '.</p>' : '<p class="quota"><math displaystyle="true"><mtext>Kvóta</mtext><mo>=</mo>' +
                     mrow('<mtext>platné lístky</mtext>', '<mtext>počet míst</mtext>') + '<mo>=</mo>' +
                     mrow('<mn>' + (list.length - ab._invalid) + '</mn>', '<mn>' + n + '</mn>') + '<mo>=</mo><mn>' + m[1] + '</mn></math></p><p>' +
-                    (ordered && n > 1 ? 'Pozice 1 ' + (n == 2 ? 'a ' : 'až ') + n + ' se počítají jako volba ' + pl(n, 'místa', 'míst', 'míst') + '. ' : '') +
-                    'Jednička navíc ve jmenovateli zajistí, že kvótu nepřekročí víc kandidátů, než je míst.</p>';
-                if (!cycle) return out += q;
+                    // Where the number of places comes from: the position filled now, or all mandates without order at once.
+                    (ordered ? 'V cyklu č. ' + n + ' se obsazuje ' + n + '. pozice, počítá se tedy s ' + (n == 1 ? '1 místem' :
+                        n + ' místy (pozice 1 ' + (n == 2 ? 'a ' : 'až ') + n + ')') :
+                        (cycle ? 'U mandátů bez pořadí se počítá se všemi ' : 'Všechny mandáty se obsazují najednou, počítá se tedy s ') + n + ' místy') + '.</p>';
+                // A plain count: the chart, then its text folded.
+                if (!cycle) return plain = true, out += '<!--G0-->' + '<details class="text"><summary>Textový průběh výpočtu</summary>' + q;
                 return quota = true, out = out.slice(0, top) + q + out.slice(top);
             }
             // Only the state at the start of each round, not before every step.
@@ -254,12 +257,12 @@ window.stv_report = function(setup, list) {
         STVDataBallot.reportAggregatedBallots = table;
         STVDataGConstraint.desc = desc;
     }
-    out += (steps ? '</div></div>' : '') + (cycle ? '<!--G' + cycle + '--></details>' + (group ? '</details>' : '') : '');
+    out += (steps ? '</div></div>' : '') + (cycle ? '</details></details>' + (group ? '</details>' : '') : plain ? '</details>' : '');
     // The chart of each cycle at its end, or of the whole count after it; folded, but open.
     return out.replace(/<!--R(\d+)-->/g, function(x, k) { return results[k] ? '– ' + results[k] : ''; })
         .replace(/<!--G(\d+)-->/g, function(x, k) {
             var c = stv_flow(setup, k > 0 ? trace.cycles[k - 1] : trace);
-            return c && '<details class="chart" open><summary>Graf průběhu sčítání</summary>' + c + '</details>';
+            return c && '<details class="chart" open><summary>Graf průběhu výpočtu</summary>' + c + '</details>';
         });
 };
 

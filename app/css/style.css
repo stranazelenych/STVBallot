@@ -285,6 +285,7 @@ table.progress tr.diff td { color: var(--red); font-size: .85rem; padding-top: 0
 [data-list=report2] details details > summary { top: calc(var(--bar, 3rem) + 2.2rem); z-index: 2; }
 [data-list=report2] details details details > summary { top: calc(var(--bar, 3rem) + 4.4rem); z-index: 1; }
 [data-list=report2] details details details details > summary { top: calc(var(--bar, 3rem) + 6.6rem); z-index: 1; }
+[data-list=report2] details details details details details > summary { top: calc(var(--bar, 3rem) + 8.8rem); z-index: 1; }
 [data-list=report2] summary > h3 { display: inline; margin: 0; color: var(--text); }
 [data-list=report2] summary .result { margin-left: .6rem; color: var(--text); }
 [data-list=report2] .group > summary > h3 { font-size: 1.3rem; }
