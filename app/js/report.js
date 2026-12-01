@@ -69,7 +69,7 @@ function ballots(setup, ab) {
     }).join('') + '</table>';
 }
 
-window.stv_report = function(setup, list) {
+window.stv_report = function(setup, list, elected) {
     var ab = STVDataBallot.aggregateBallots(list), shown = ballots(setup, ab), out = '', trace = [], first = false;
     var prev = null, cur = null; // votes per candidate in the previous and this step of a round
     var step = 0, zero = null; // where this step's table starts; the line removing candidates without votes
@@ -103,7 +103,9 @@ window.stv_report = function(setup, list) {
     STVDataGConstraint.desc = function(c) { return '„' + rule(c).slice(0, -1) + '“'; };
     try {
         new STV().run(setup, list, function(msg) {
-            if (!out) return out = '<h2>Zadání volby</h2>' + header(setup, ab, list.length) + '<h2>Odevzdané hlasy</h2>' +
+            if (!out) return out = '<h2>Zadání volby</h2><details><summary>Zobrazit zadání (' +
+                pl(setup.candidateCount, 'kandidát', 'kandidáti', 'kandidátů') + ', ' + pl(setup.mandateCount, 'mandát', 'mandáty', 'mandátů') +
+                ')</summary>' + header(setup, ab, list.length) + '</details><h2>Odevzdané hlasy</h2>' +
                 fold('Zobrazit lístky', shown) + '<h2>Sčítání</h2>';
             var inStep = msg.indexOf('<tr>') == 0 || msg == '</table>' ||
                 /^<p>(Počet hlasů pro kandidáty:|Shrnutí vyplněných|Žádný kandidát není zvolen|Kandidát .* zvolen, na další)|je volitelný v kroce 1|nemůže být (vyřazen|zvolen)/.test(msg);
@@ -261,7 +263,7 @@ window.stv_report = function(setup, list) {
             out += msg.replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
                     return 'přesouvá ' + pl(parseFloat(n.replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + p.replace('.', ',') + ' %)';
                 });
-        }, function() {}, trace);
+        }, function(mandates) { if (elected) elected(mandates); }, trace);
     } finally {
         STVDataSetup.round = round;
         STVDataBallot.reportAggregatedBallots = table;

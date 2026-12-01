@@ -90,9 +90,10 @@ Tlačítko *Uzavřít sčítání* spustí výpočet výsledku volby a zobrazí 
 
 ### Zpráva o výpočtu
 
-Podrobná zpráva o výpočtu na konci ukazuje obsazení jednotlivých míst.
+Zpráva o výpočtu popisuje zadání volby, odevzdané hlasy (sbalené, rozbalí se kliknutím), průběh sčítání a na konci zvolené kandidáty. Při volbě s pořadím nebo s genderovými omezeními se sčítá po cyklech, v každém se obsazuje jedno místo; každý cyklus ukazuje graf toku hlasů a pod ním sbalený textový průběh výpočtu. Sbalené části se rozbalují a sbalují kliknutím na jejich nadpis nebo na svislou čáru vedle nich.
 
-- *Export protokolu do PDF*: otevře okno tisku se zprávou o výpočtu; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
+- *Obnovit*: spočítá zprávu znovu.
+- *Export protokolu do PDF*: otevře okno tisku se zprávou o výpočtu, se všemi částmi rozbalenými; jako tiskárnu zvolte „Uložit jako PDF“ (ve Windows „Microsoft Print to PDF“).
 - *Export do OpenSTV*: umožňuje uložit hlasovací lístky ve formátu vhodném pro zpracování OpenSTV. Jelikož OpenSTV nemá všechny funkce aplikace STVBallot, tento export je ztrátový, nepřenáší se genderová omezení a nic okolo pozic s pořadím.
 - *Export do JSONu*: umožňuje vyplněné lístky uložit pro možnou kontrolu výpočtu: v *Jednoduché volbě bez komise* ho lze načíst tlačítkem *Načíst volbu ze souboru JSON* a volbu znovu spočítat. Tento soubor by měl být součástí dat archivovaných volební komisí z každé volby
 - *Přejít k nové volbě*: Umožňuje s připojenými členy komise provést další volbu, všechna nastavení se zachovávají, pouze Označení volby se pro rozlišení zvýší. Aby toto tlačítko nebylo zmáčknuto omylem, aktivuje se až po použití tlačítka *Export protokolu*.

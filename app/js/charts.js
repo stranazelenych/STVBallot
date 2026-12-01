@@ -1,4 +1,4 @@
-// Diagrams of a plain STV count for the protocol, drawn as SVG from the
+// The chart of an STV count for the protocol, drawn as SVG from the
 // votes of each step (see STV.prototype.run's trace).
 
 (function() {
@@ -66,7 +66,7 @@ function caption(setup, s) {
     return esc(c.name) + (s.action.won ? ' zvolen' : ' vyřazen') + end;
 }
 
-// Variant A: columns of the steps, bands where the votes go; the votes in the boxes, the quota on the last column.
+// Columns of the steps, bands where the votes go; the votes in the boxes, the quota on the last column.
 // Laid out for a width of about 1000, the picture then scales to the page.
 function flow(setup, st, total, quota) {
     var n = setup.candidates.length, colW = 30, gap = 6, H = 28 * n + 80, name = nameWidth(setup) * 12 / 11;
@@ -150,47 +150,7 @@ function flow(setup, st, total, quota) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ' + W + ' ' + H + '">' + svg.join('') + '</svg>';
 }
 
-// Variant B: one bar chart per step, with the quota.
-function bars(setup, st, quota, total) {
-    var n = setup.candidates.length, rowH = 16, nameW = nameWidth(setup), W = nameW + 190, barW = W - nameW - 50;
-    var max = Math.max(quota, Math.max.apply(null, st.map(function(s) {
-        return Math.max.apply(null, Object.keys(s.votes).map(function(k) { return s.votes[k]; }));
-    })));
-    return '<div class="stv_bars">' + st.map(function(s, k) {
-        var svg = [], y = 4;
-        for (var i = 0; i < n; i++) {
-            if (!(s.votes[i] > 1e-9)) continue;
-            var w = s.votes[i] / max * barW, acted = s.action && s.action.cand == i;
-            svg.push('<text x="' + (nameW - 4) + '" y="' + (y + 12) + '" text-anchor="end" font-size="11"' + (acted ? ' font-weight="bold"' : '') + '>' + esc(setup.candidates[i].name) + '</text>');
-            svg.push('<rect x="' + nameW + '" y="' + (y + 2) + '" width="' + Math.max(1, w) + '" height="' + (rowH - 4) + '" fill="' +
-                     (s.elected[i] ? '#6b6' : acted && !s.action.won ? '#d55' : acted ? '#393' : '#8ab') + '"/>');
-            svg.push('<text x="' + (nameW + w + 4) + '" y="' + (y + 12) + '" font-size="10">' + num(s.votes[i]) + '</text>');
-            y += rowH;
-        }
-        var qx = nameW + quota / max * barW;
-        svg.push('<line x1="' + qx + '" y1="0" x2="' + qx + '" y2="' + (y + 2) + '" stroke="#000" stroke-dasharray="3,3"/>');
-        var h = y + 8;
-        return '<div><b>' + (s.action ? (k + 1) + '. krok: ' : '') + caption(setup, s) + '</b>' +
-               (s.exhausted > 1e-9 ? ' <small>(nepřenosné: ' + num(s.exhausted) + ')</small>' : '') +
-               '<br><svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '">' + svg.join('') + '</svg></div>';
-    }).join('') + '</div><p><small>Přerušovaná čára je kvóta ' + num(quota) + '. Zeleně zvolení, červeně vyřazený v daném kroku.</small></p>';
-}
-
-function charts(setup, trace, h) {
-    // Removing a candidate without votes changes nothing to draw.
-    var t = trace.filter(function(e) {
-        return !e.removed || e.scores.some(function(f) { return f[1] == e.removed && f[0] > 1e-9; });
-    });
-    t.quota = trace.quota;
-    var st = steps(setup, t);
-    var total = Object.keys(st[0].votes).reduce(function(a, k) { return a + st[0].votes[k]; }, 0);
-    if (!(total > 0)) return '<p>Žádné hlasy.</p>';
-    return '<' + h + '>Varianta A: tok hlasů</' + h + '><div class="stv_flow">' + flow(setup, st, total, t.quota) + '</div>' +
-           '<p><small>Sloupce jsou kroky sčítání, šířka pásu je počet hlasů. Zelený rámeček: zvolený kandidát.</small></p>' +
-           '<' + h + '>Varianta B: hlasy v jednotlivých krocích</' + h + '>' + bars(setup, st, t.quota, total);
-}
-
-// One chart of a count, for the new report: the flow with the votes and the quota.
+// The chart of a count (or of one cycle): the flow with the votes and the quota.
 window.stv_flow = function(setup, trace) {
     var t = trace.filter(function(e) {
         return !e.removed || e.scores.some(function(f) { return f[1] == e.removed && f[0] > 1e-9; });
@@ -201,16 +161,6 @@ window.stv_flow = function(setup, trace) {
     if (!(total > 0)) return '';
     return '<div class="stv_flow">' + flow(setup, st, total, t.quota) + '</div><p><small>Sloupce jsou kroky sčítání s počty hlasů, ' +
         'šířka pásu je počet přecházejících hlasů. Pod krokem: ✗ vyřazen, ✓ zvolen. Zelený rámeček: zvolený kandidát, přerušovaná čára: kvóta.</small></p>';
-};
-
-// A plain count is one trace; with ordered positions or gender limits each
-// cycle elects one mandate, drawn on its own.
-window.stv_charts = function(setup, trace) {
-    if (!trace.cycles) return '<h2>Průběh sčítání v grafech</h2>' + charts(setup, trace, 'h3');
-    return '<h2>Průběh sčítání v grafech</h2>' + trace.cycles.map(function(t, i) {
-        return '<h3>Cyklus č. ' + (i + 1) + ': ' + (i < setup.orderedCount ? 'pozice č. ' : 'mandát č. ') + (i + 1) +
-               (t.length && t[t.length - 1].winner ? '' : ' (nikdo nezvolen)') + '</h3>' + charts(setup, t, 'h4');
-    }).join('');
 };
 
 })();
