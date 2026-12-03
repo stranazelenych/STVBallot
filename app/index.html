@@ -36,7 +36,7 @@
 
     <!-- Start -->
     <section class="card narrow start" data-screen="start">
-      <h1>Sčítání hlasů</h1>
+      <h1>Výběr role</h1>
       <p class="muted">Volba jedním přenosným hlasem podle volebního řádu Strany zelených.</p>
       <div class="field">
         <span>
@@ -44,6 +44,7 @@
         </span>
         <input type="text" id="start-name" required data-bind="name" autocomplete="name">
       </div>
+      <p class="note warn" data-if="noName">Člen komise a Předseda komise musí nejprve zadat své jméno.</p>
 
       <p class="note" data-if="notLocalhost">
         Pokud na tomto počítači chcete volbu administrovat jako předseda komise, jděte na <a data-href="localhost" data-text="localhost"></a>.
@@ -69,7 +70,7 @@
           </help-tip>
         </div>
         <div class="choicerow" data-if="canChair">
-          <button class="choice" data-action="start" data-mode="standalone" data-disabled="noName">
+          <button class="choice" data-action="start" data-mode="standalone">
             <b>Jednoduchá volba bez komise</b>
             <span>Sami zadáte a spočítáte lístky.</span>
           </button><help-tip>

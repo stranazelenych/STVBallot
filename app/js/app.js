@@ -395,8 +395,9 @@ function launch() {
         S.groups = kept;
         for (const p of kept.flat()) if (p.typist) p.client = S.clients.find(c => c.name == p.typist).sid;
     } else if (S.mode == 'standalone') {
-        S.groups = [[{name: S.name + ' — A', note: '', ballots: [], client: null},
-                     {name: S.name + ' — A', note: 'kontrola', ballots: [], client: null}]];
+        // The name is not needed here.
+        const name = (S.name || 'Hromádka') + ' — A';
+        S.groups = [[{name: name, note: '', ballots: [], client: null}, {name: name, note: 'kontrola', ballots: [], client: null}]];
     } else {
         const by = checkers(S.clients.length);
         S.groups = S.clients.map((c, i) => [
