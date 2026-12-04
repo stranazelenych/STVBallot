@@ -55,7 +55,7 @@ Or in a container behind any reverse proxy that passes `Host`,
 responses (the app uses Server-Sent Events):
 
     docker build -t stvballot .
-    docker run -d --restart unless-stopped -p 127.0.0.1:42424:42424 stvballot
+    docker run -d --restart unless-stopped -p 127.0.0.1:8080:8080 stvballot
 
 Anyone can start an election there, under a code that is not in use. The
 chair's browser keeps the election: after closing the tab it can be resumed
