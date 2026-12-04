@@ -1,3 +1,3 @@
 module github.com/losomo/STVBallot
 
-go 1.22
+go 1.25

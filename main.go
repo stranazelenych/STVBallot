@@ -51,6 +51,7 @@ type room struct {
 const (
 	maxRooms   = 20        // hosted elections at once
 	maxCreates = 5         // new elections per IP and minute
+	maxMembers = 50        // member streams per election
 	maxMessage = 256 << 10 // 500 ballots of 30 candidates are 116 kB
 	maxQueued  = 8 << 20   // per election
 )
@@ -192,6 +193,22 @@ func lanNets() []*net.IPNet {
 	return nets
 }
 
+// evict drops the election whose chair left first; h.mu is held. Its chair
+// creates it again with its key on coming back.
+func (h *hub) evict() bool {
+	code := ""
+	for c, rm := range h.rooms {
+		if rm.chairs == 0 && (code == "" || rm.idleSince.Before(h.rooms[code].idleSince)) {
+			code = c
+		}
+	}
+	if code != "" {
+		close(h.rooms[code].done)
+		delete(h.rooms, code)
+	}
+	return code != ""
+}
+
 // create starts an election: POST /room?code=<wanted code, may be empty>.
 // With its key, the chair takes the election back, e.g. after a restart.
 func (h *hub) create(w http.ResponseWriter, r *http.Request) {
@@ -202,7 +219,7 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if ip := "new " + h.clientIP(r); h.hosted {
-		if h.fails[ip]++; h.fails[ip] > maxCreates || len(h.rooms) >= maxRooms {
+		if h.fails[ip]++; h.fails[ip] > maxCreates {
 			http.Error(w, "příliš mnoho voleb, zkuste to později", http.StatusTooManyRequests)
 			return
 		}
@@ -243,6 +260,9 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if h.rooms[code] != nil {
 		http.Error(w, "tento kód už je použitý", http.StatusConflict)
+		return
+	} else if len(h.rooms) >= maxRooms && !h.evict() {
+		http.Error(w, "příliš mnoho voleb, zkuste to později", http.StatusTooManyRequests)
 		return
 	}
 	rm := &room{key: key, chair: make(chan []byte, 1024),
@@ -386,6 +406,11 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 			h.mu.Unlock()
 		}()
 	} else {
+		if len(rm.members) >= maxMembers {
+			h.mu.Unlock()
+			http.Error(w, "příliš mnoho členů", http.StatusTooManyRequests)
+			return
+		}
 		id, ch = randHex(8), make(chan []byte, 1024)
 		rm.members[id] = ch
 		rm.put(ch, chairMsg(rm.chairs > 0))
@@ -540,6 +565,15 @@ func main() {
 		})
 	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Against DNS rebinding: locally only addresses, no names but localhost.
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if !h.hosted && host != "localhost" && net.ParseIP(host) == nil {
+			http.Error(w, "neznámá adresa", http.StatusMisdirectedRequest)
+			return
+		}
 		h.mu.Lock()
 		h.lastUsed = time.Now()
 		h.mu.Unlock()
@@ -573,6 +607,7 @@ func main() {
 	}
 	go h.tidy()
 	// No write timeout: the event streams stay open.
-	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	// Other web pages must not start or steer elections through the browser.
+	srv := &http.Server{Handler: http.NewCrossOriginProtection().Handler(handler), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	log.Fatal(srv.Serve(ln))
 }
