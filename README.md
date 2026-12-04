@@ -23,16 +23,16 @@ unused. The chair chooses *Předseda komise* and gets an election code and a
 link. Members either open the link in any browser, or start `stvballot`
 themselves, choose *Člen komise* and type the code: the program finds the
 chair's computer on the network. The chair's computer must accept connections
-on port 42424 (`-port` changes it).
+on port 14242 (`-port` changes it).
 
 Server
 ------
 
-`stvballot -hosted` listens on 127.0.0.1:42424 for a web server in front of
+`stvballot -hosted` listens on 127.0.0.1:14242 for a web server in front of
 it, here nginx:
 
     location / {
-        proxy_pass http://127.0.0.1:42424;
+        proxy_pass http://127.0.0.1:14242;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;

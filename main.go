@@ -472,9 +472,9 @@ func openBrowser(u string) {
 }
 
 func main() {
-	port := flag.Int("port", 42424, "TCP port to listen on")
+	port := flag.Int("port", 14242, "TCP port to listen on")
 	hosted := flag.Bool("hosted", false, "run on a server behind a web server, listening on localhost only")
-	addr := flag.String("addr", "", "address to listen on, e.g. :42424 in a container")
+	addr := flag.String("addr", "", "address to listen on, e.g. :8080 in a container")
 	open := flag.Bool("open", true, "open the browser (local mode)")
 	flag.Parse()
 

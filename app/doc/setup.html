@@ -16,11 +16,11 @@
     <p>Router musí být zapojen v elektrické síti.</p>
     <p>V případě, že počet počítačů převyšuje počet zdířek <code>LAN</code>, je možné síť rozšířit o <em>switch</em>. Jeho libovolný výstup se propojí s libovolnou zdířkou <code>LAN</code> na routeru a počítače se pak připojí k dalším zdířkám switche.</p>
     <h3 id="nastavení-sítě">Nastavení sítě</h3>
-    <p>Počítač předsedy komise musí přijímat spojení na portu <strong>42424</strong>. Pokud tomu brání <em>firewall</em>, je třeba spojení povolit:</p>
+    <p>Počítač předsedy komise musí přijímat spojení na portu <strong>14242</strong>. Pokud tomu brání <em>firewall</em>, je třeba spojení povolit:</p>
     <ul>
       <li>Windows se při prvním spuštění programu <code>stvballot</code> zeptá, zda mu povolit přístup k síti; je třeba to povolit, u sítě označené jako veřejná i pro veřejné sítě.</li>
       <li>macOS má firewall obvykle vypnutý.</li>
-      <li>Na Linuxu je firewall obvykle vypnutý, na Fedoře ho povolí příkaz <code>sudo firewall-cmd --add-port=42424/tcp</code>.</li>
+      <li>Na Linuxu je firewall obvykle vypnutý, na Fedoře ho povolí příkaz <code>sudo firewall-cmd --add-port=14242/tcp</code>.</li>
     </ul>
     <p>Všechny počítače musí být ve stejné síti. Pokud router nedovolí, aby se počítače navzájem viděly (bývá to u sítí pro hosty), pomůže hotspot z telefonu.</p>
     <p>Počítače členů komise žádné nastavení nepotřebují.</p>
