@@ -83,7 +83,7 @@ window.stv_report = function(setup, list, elected) {
     var lastOut = null, lastWin = null, k1won = '', qv = 0; // …; the quota of this cycle // the line removing the last candidate; those elected again in step 1
     // The word for a man, a woman, or both forms without a gender.
     function g(name, m, f) {
-        var c = setup.candidates.find(function(c) { return c.name == name; });
+        var c = setup.candidates.find(function(c) { return esc(c.name) == name; });
         if (c && c.gender) return c.gender == 'F' ? f : m;
         // Word by word: "zvolen(a)", "volitelný/á", "jeho/jejího"
         var fw = f.split(' ');
@@ -101,8 +101,11 @@ window.stv_report = function(setup, list, elected) {
     STVDataSetup.round = num;
     STVDataBallot.reportAggregatedBallots = ballots;
     STVDataGConstraint.desc = function(c) { return '„' + rule(c).slice(0, -1) + '“'; };
+    // The engine writes names into HTML: give it them escaped.
+    var copy = function(o, x) { return Object.assign(Object.create(Object.getPrototypeOf(o)), o, x); };
+    var safe = copy(setup, {candidates: setup.candidates.map(function(c) { return copy(c, {name: esc(c.name)}); })});
     try {
-        new STV().run(setup, list, function(msg) {
+        new STV().run(safe, list, function(msg) {
             if (!out) return out = '<h2>Zadání volby</h2><details><summary>Zobrazit zadání (' +
                 pl(setup.candidateCount, 'kandidát', 'kandidáti', 'kandidátů') + ', ' + pl(setup.mandateCount, 'mandát', 'mandáty', 'mandátů') +
                 ')</summary>' + header(setup, ab, list.length) + '</details><h2>Odevzdané hlasy</h2>' +
@@ -265,7 +268,9 @@ window.stv_report = function(setup, list, elected) {
             out += msg.replace(/přesouvá ([\d,]+) \(([\d.]+) %\) hlasů/, function(m, n, p) {
                     return 'přesouvá ' + pl(parseFloat(n.replace(',', '.')), 'hlas', 'hlasy', 'hlasů', 'hlasu') + ' (' + p.replace('.', ',') + ' %)';
                 });
-        }, function(mandates) { if (elected) elected(mandates); }, trace);
+        }, function(mandates) {
+            if (elected) elected(mandates.map(function(m) { return copy(m, {name: setup.candidates[safe.candidates.indexOf(m)]?.name ?? m.name}); }));
+        }, trace);
     } finally {
         STVDataSetup.round = round;
         STVDataBallot.reportAggregatedBallots = table;
