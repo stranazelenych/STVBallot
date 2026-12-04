@@ -44,6 +44,29 @@ type room struct {
 	kick      chan struct{} // closes the current chair stream for a newer one
 	idleSince time.Time     // since when chairs == 0
 	done      chan struct{}
+	queued    int // bytes waiting in its channels
+}
+
+// Limits against filling the server's memory.
+const (
+	maxRooms   = 20        // hosted elections at once
+	maxCreates = 5         // new elections per IP and minute
+	maxMessage = 256 << 10 // 500 ballots of 30 candidates are 116 kB
+	maxQueued  = 8 << 20   // per election
+)
+
+// put queues msg unless the election has too much waiting; h.mu is held.
+func (rm *room) put(ch chan []byte, msg []byte) bool {
+	if rm.queued+len(msg) > maxQueued {
+		return false
+	}
+	select {
+	case ch <- msg:
+		rm.queued += len(msg)
+		return true
+	default:
+		return false
+	}
 }
 
 type hub struct {
@@ -80,15 +103,17 @@ func isSelf(r *http.Request) bool {
 }
 
 // clientIP trusts the proxy's headers when hosted: the server is then only
-// reachable through it.
+// reachable through it. IPv6 counts per /64, which one client usually has.
 func (h *hub) clientIP(r *http.Request) string {
-	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" {
-		return ip
-	}
-	if ips := r.Header.Get("X-Forwarded-For"); h.hosted && ips != "" {
-		return strings.TrimSpace(strings.Split(ips, ",")[0])
-	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if ip := r.Header.Get("X-Real-IP"); h.hosted && ip != "" {
+		host = ip
+	} else if ips := r.Header.Get("X-Forwarded-For"); h.hosted && ips != "" {
+		host = strings.TrimSpace(strings.Split(ips, ",")[0])
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.To4() == nil {
+		return ip.Mask(net.CIDRMask(64, 128)).String()
+	}
 	return host
 }
 
@@ -113,12 +138,13 @@ var words = strings.Fields(`lipa dub buk jasan javor bříza smrk jedle olše vr
 	čáp kos drozd sýkora datel liška jezevec`)
 
 func (h *hub) newCode() string {
-	for {
+	for range 10 {
 		c := plain.Replace(fmt.Sprintf("%s%d", words[mrand.IntN(len(words))], 100+mrand.IntN(900)))
 		if h.rooms[c] == nil {
 			return c
 		}
 	}
+	return ""
 }
 
 // room returns the election with the given code or answers 404. Hosted,
@@ -175,11 +201,17 @@ func (h *hub) create(w http.ResponseWriter, r *http.Request) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if ip := "new " + h.clientIP(r); h.hosted {
+		if h.fails[ip]++; h.fails[ip] > maxCreates || len(h.rooms) >= maxRooms {
+			http.Error(w, "příliš mnoho voleb, zkuste to později", http.StatusTooManyRequests)
+			return
+		}
+	}
 	code, ok := h.newCode(), true
 	if c := r.URL.Query().Get("code"); c != "" {
 		code, ok = normCode(c)
 	}
-	if !ok {
+	if !ok || code == "" {
 		http.Error(w, "kód smí obsahovat jen písmena a číslice", http.StatusBadRequest)
 		return
 	}
@@ -310,10 +342,7 @@ func chairMsg(present bool) []byte {
 // tellMembers says whether the chair is connected; h.mu is held.
 func (rm *room) tellMembers(present bool) {
 	for _, ch := range rm.members {
-		select {
-		case ch <- chairMsg(present):
-		default:
-		}
+		rm.put(ch, chairMsg(present))
 	}
 }
 
@@ -359,15 +388,16 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 	} else {
 		id, ch = randHex(8), make(chan []byte, 1024)
 		rm.members[id] = ch
-		ch <- chairMsg(rm.chairs > 0)
+		rm.put(ch, chairMsg(rm.chairs > 0))
 		defer func() {
 			h.mu.Lock()
 			delete(rm.members, id)
-			h.mu.Unlock()
-			select { // tell the chair, so a member who left before the start disappears
-			case rm.chair <- fmt.Appendf(nil, `{"sid":%q,"msg":{"command":"left"}}`, id):
-			default:
+			for len(ch) > 0 {
+				rm.queued -= len(<-ch)
 			}
+			// Tell the chair, so a member who left before the start disappears.
+			rm.put(rm.chair, fmt.Appendf(nil, `{"sid":%q,"msg":{"command":"left"}}`, id))
+			h.mu.Unlock()
 		}()
 	}
 	h.mu.Unlock()
@@ -383,6 +413,9 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case msg := <-ch:
+			h.mu.Lock()
+			rm.queued -= len(msg)
+			h.mu.Unlock()
 			fmt.Fprintf(w, "data: %s\n\n", msg)
 		case <-ping.C:
 			fmt.Fprint(w, ": ping\n\n")
@@ -402,7 +435,7 @@ func (h *hub) events(w http.ResponseWriter, r *http.Request) {
 // send relays a JSON message: from member ?from=<id> to the chair, or from
 // the chair (?key=) to member ?to=<id>.
 func (h *hub) send(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(io.LimitReader(r.Body, 16<<20))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMessage))
 	var msg bytes.Buffer
 	if err != nil || json.Compact(&msg, body) != nil {
 		http.Error(w, "neplatný JSON", http.StatusBadRequest)
@@ -426,14 +459,11 @@ func (h *hub) send(w http.ResponseWriter, r *http.Request) {
 	} else if from := q.Get("from"); rm.members[from] != nil {
 		ch, out = rm.chair, fmt.Appendf(nil, `{"sid":%q,"msg":%s}`, from, msg.Bytes())
 	}
+	ok := ch != nil && rm.put(ch, out)
 	h.mu.Unlock()
 	if ch == nil {
 		http.Error(w, "příjemce není připojen", http.StatusNotFound)
-		return
-	}
-	select {
-	case ch <- out:
-	default:
+	} else if !ok {
 		http.Error(w, "příjemce nepřijímá zprávy", http.StatusServiceUnavailable)
 	}
 }
@@ -485,6 +515,7 @@ func main() {
 	files := http.FileServerFS(app)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("POST /room", h.create)
@@ -541,5 +572,7 @@ func main() {
 		}
 	}
 	go h.tidy()
-	log.Fatal(http.Serve(ln, handler))
+	// No write timeout: the event streams stay open.
+	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	log.Fatal(srv.Serve(ln))
 }

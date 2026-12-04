@@ -57,7 +57,7 @@ var net = (function() {
             setTimeout(function() { if (attempt == join_try) join(data); }, 5000);
         }
         if (member_es) {
-            if (member_id !== null) post('from=' + member_id, {command: "hand_shake", name: member_name});
+            if (member_id !== null) post('from=' + member_id, {command: "hand_shake", name: member_name, token: data.token});
             return;
         }
         on.status('searching');

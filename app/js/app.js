@@ -9,7 +9,8 @@ const params = new URLSearchParams(location.search);
 
 const load = k => JSON.parse(localStorage.getItem(k) || 'null');
 // Proves to the chair that a member coming back under the same name is the same browser.
-const TOKEN = localStorage.getItem('stvballot-token') || crypto.randomUUID();
+// Not randomUUID: members on the local network have no secure context.
+const TOKEN = localStorage.getItem('stvballot-token') || [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 localStorage.setItem('stvballot-token', TOKEN);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => values[k]);
@@ -648,7 +649,7 @@ const saveMember = () => localStorage.setItem(memberKey(S.joinCode), JSON.string
 function joinSession() {
     if (!S.joinCode || !S.name) return;
     saveMember();
-    net.join({code: S.joinCode, name: S.name});
+    net.join({code: S.joinCode, name: S.name, token: TOKEN});
 }
 
 /* Actions, found by data-action */
