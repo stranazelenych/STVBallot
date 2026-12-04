@@ -8,6 +8,9 @@ const stv = new STV();
 const params = new URLSearchParams(location.search);
 
 const load = k => JSON.parse(localStorage.getItem(k) || 'null');
+// Proves to the chair that a member coming back under the same name is the same browser.
+const TOKEN = localStorage.getItem('stvballot-token') || crypto.randomUUID();
+localStorage.setItem('stvballot-token', TOKEN);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => values[k]);
 const formatTime = t => new Date(t).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
@@ -509,11 +512,17 @@ net.on.replaced = async other => {
         : 'Tuto volbu teď řídí jiná záložka nebo okno prohlížeče. Pokud ji chcete řídit zde, zavřete je a zkuste to znovu.', 'Rozumím', '');
 };
 
-net.on.client = msg => {
+net.on.client = async msg => {
     const client = S.clients.find(c => c.sid == msg.sid);
     switch (msg.command) {
     case 'hand_shake': {
-        const fresh = {sid: msg.sid, name: msg.name}, renamed = S.clients.find(c => c.sid == msg.sid);
+        const fresh = {sid: msg.sid, name: msg.name, token: msg.token}, renamed = S.clients.find(c => c.sid == msg.sid);
+        const orig = S.clients.find(c => c.name == msg.name && c != renamed);
+        if (orig && (renamed || orig.token != msg.token && !await confirmDialog(fill('Člen komise „{name}“ se připojuje z jiného prohlížeče. ' +
+                'Pokud to opravdu je on(a), povolte to; dosavadní připojení se odpojí.', {name: msg.name}), 'Povolit', 'Odmítnout'))) {
+            net.toClient(msg.sid, {command: 'taken'});
+            break;
+        }
         if (renamed) {
             // Piles kept from before going back to the setup follow the new name.
             for (const [own, check] of S.kept || []) {
@@ -524,7 +533,6 @@ net.on.client = msg => {
             renamed.name = msg.name;
             break;
         }
-        const orig = S.clients.find(c => c.name == msg.name);
         if (!orig) {
             S.clients.push(fresh);
         } else { // the same member again, e.g. after reloading the page
@@ -543,8 +551,8 @@ net.on.client = msg => {
         if (S.phase >= 2 && !hasPiles(fresh)) net.toClient(fresh.sid, {command: 'late'});
         break;
     }
-    case 'pile_change': {
-        const d = msg.data.pile, p = S.groups.flat().find(p => p.name == d.name && p.note == d.note);
+    case 'pile_change': { // only from the member the pile was given to
+        const d = msg.data.pile, p = S.groups.flat().find(p => p.name == d.name && p.note == d.note && p.client == msg.sid);
         if (p) p.ballots = pileFromData(d).ballots, mark(S.groups.find(g => g.includes(p)));
         break;
     }
@@ -573,7 +581,7 @@ net.on.server = msg => {
     case 'connected':
         S.status = 'connected';
         resendPiles();
-        net.toServer({command: 'hand_shake', name: S.name});
+        net.toServer({command: 'hand_shake', name: S.name, token: TOKEN});
         break;
     case 'resend':
         resendPiles();
@@ -611,11 +619,13 @@ net.on.server = msg => {
     case 'late': // joined after the start
         S.late = true;
         break;
+    case 'taken':
     case 'disconnect':
         net.stop();
         localStorage.removeItem(memberKey(S.joinCode));
         S.joinCode = '';
         go('start');
+        if (msg.command == 'taken') confirmDialog('Předseda komise nepovolil připojení pod tímto jménem, používá ho jiný člen komise.', 'Rozumím', '');
         return;
     }
     render();
@@ -687,7 +697,7 @@ const actions = {
     rename() {
         localStorage.setItem(NAME_KEY, S.name);
         saveMember();
-        net.toServer({command: 'hand_shake', name: S.name});
+        net.toServer({command: 'hand_shake', name: S.name, token: TOKEN});
     },
     copyLink() {
         navigator.clipboard.writeText(S.room.link).then(() => {
